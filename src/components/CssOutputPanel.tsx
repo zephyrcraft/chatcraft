@@ -246,14 +246,14 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
 
   return (
     <aside
-      className="flex flex-col h-full w-full xl:w-[448px] shrink-0 border-t xl:border-t-0 xl:border-l overflow-hidden transition-[width] duration-200 ease-out"
+      className="flex flex-col h-full w-full xl:w-[424px] shrink-0 border-t xl:border-t-0 xl:border-l overflow-hidden transition-[width] duration-200 ease-out"
       style={{
         backgroundColor: 'var(--color-card)',
         borderColor: 'var(--color-border)',
       }}
     >
       <div
-        className="flex h-14 items-center gap-2 p-3 border-b shrink-0"
+        className="flex h-14 items-center justify-end gap-2 p-3 border-b shrink-0"
         style={{ borderColor: 'var(--color-border)' }}
       >
         <button
