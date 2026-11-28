@@ -31,6 +31,8 @@ interface LivePreviewPanelProps {
   css: string;
   messageLayout?: ChatThemeConfig['layout']['messageLayout'];
   testMessageSignal?: number;
+  testExitSignal?: number;
+  exitDurationMs?: number;
 }
 
 type StreamMode = 'off' | '1x' | '2x' | 'raid';
@@ -73,6 +75,8 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
   css,
   messageLayout = 'stacked',
   testMessageSignal = 0,
+  testExitSignal = 0,
+  exitDurationMs = 500,
 }) => {
   const { locale, t } = useI18n();
   const [messages, setMessages] = useState<PreviewMessage[]>(() => [...SAMPLE_MESSAGES]);
@@ -187,6 +191,40 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
     ]);
     setCustomMsgText('');
   };
+
+  const [exitPreviewActive, setExitPreviewActive] = useState(false);
+  const exitPreviewTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (testExitSignal <= 0) return;
+    const rafId = window.requestAnimationFrame(() => {
+      const kind = RANDOM_TEST_KINDS[Math.floor(Math.random() * RANDOM_TEST_KINDS.length)];
+      const tempMsg = createSampleMessage(kind);
+      setMessages((prev) => [...prev.slice(-49), tempMsg]);
+      setExitPreviewActive(true);
+      if (exitPreviewTimerRef.current !== null) {
+        window.clearTimeout(exitPreviewTimerRef.current);
+      }
+      exitPreviewTimerRef.current = window.setTimeout(() => {
+        setExitPreviewActive(false);
+        setMessages((prev) => prev.filter((m) => m.id !== tempMsg.id));
+      }, Math.max(400, exitDurationMs) + 750);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [testExitSignal, exitDurationMs]);
+
+  useEffect(() => {
+    return () => {
+      if (exitPreviewTimerRef.current !== null) {
+        window.clearTimeout(exitPreviewTimerRef.current);
+      }
+    };
+  }, []);
+
+  const previewCss = useMemo(() => {
+    if (!exitPreviewActive) return css;
+    return `${css}\n/* Live Exit Preview Override */\nyt-live-chat-item-list-renderer #items > *:last-child {\n  animation: chatcraft-out ${exitDurationMs}ms ease-out 0.35s forwards !important;\n}`;
+  }, [css, exitPreviewActive, exitDurationMs]);
 
   useEffect(() => {
     if (testMessageSignal <= 0) return;
@@ -627,7 +665,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
                     }}
                   >
                     <PreviewFrame
-                      css={css}
+                      css={previewCss}
                       messages={localizedMessages}
                       width={viewport.width}
                       height={viewport.height}
@@ -645,7 +683,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
         ) : (
           <div className="relative z-[1]">
             <PreviewFrame
-              css={css}
+              css={previewCss}
               messages={localizedMessages}
               width={viewport.width}
               height={viewport.height}

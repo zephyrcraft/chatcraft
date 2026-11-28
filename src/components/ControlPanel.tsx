@@ -62,6 +62,7 @@ interface ControlPanelProps {
   onPaletteMatched?: (ok: boolean) => void;
   onOpenDonate?: () => void;
   onTestAnimation?: () => void;
+  onTestExitAnimation?: () => void;
 }
 
 const TABS: Array<{ id: TabId; labelKey: TranslationKey; icon: React.ComponentType<{ className?: string }> }> = [
@@ -90,6 +91,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   onPaletteMatched,
   onOpenDonate,
   onTestAnimation,
+  onTestExitAnimation,
 }) => {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<TabId>('presets');
@@ -1201,12 +1203,15 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                   { value: 'flip-x', label: t('anim.exitFlipX') },
                   { value: 'wipe-left', label: t('anim.exitWipeLeft') },
                 ]}
-                onChange={(v) =>
+                onChange={(v) => {
                   updateAnimation(
                     'exitStyle',
                     v as NonNullable<ChatThemeConfig['animation']['exitStyle']>
-                  )
-                }
+                  );
+                  if (config.animation.autoHideEnabled) {
+                    onTestExitAnimation?.();
+                  }
+                }}
               />
               <SliderControl
                 label={t('anim.autoHideDelaySec')}

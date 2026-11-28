@@ -34,6 +34,7 @@ const ChatCraftWorkspace: React.FC = () => {
   const [guideOpen, setGuideOpen] = useState(false);
   const [donateOpen, setDonateOpen] = useState(false);
   const [testMessageSignal, setTestMessageSignal] = useState(0);
+  const [testExitSignal, setTestExitSignal] = useState(0);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -274,6 +275,7 @@ const ChatCraftWorkspace: React.FC = () => {
               }
               onOpenDonate={() => setDonateOpen(true)}
               onTestAnimation={() => setTestMessageSignal((n) => n + 1)}
+              onTestExitAnimation={() => setTestExitSignal((n) => n + 1)}
             />
           </div>
 
@@ -282,6 +284,8 @@ const ChatCraftWorkspace: React.FC = () => {
               css={generatedCss}
               messageLayout={config.layout.messageLayout}
               testMessageSignal={testMessageSignal}
+              testExitSignal={testExitSignal}
+              exitDurationMs={config.animation.autoHideFadeMs}
             />
           </div>
         </div>
