@@ -1,0 +1,170 @@
+import React, { useId } from 'react';
+
+export const SectionCard: React.FC<{ title: string; children: React.ReactNode }> = ({
+  title,
+  children,
+}) => (
+  <section
+    className="flex flex-col gap-3 border p-3"
+    style={{
+      backgroundColor: 'var(--color-card)',
+      borderColor: 'var(--color-border)',
+    }}
+  >
+    <h3
+      className="text-xs font-semibold uppercase tracking-wider"
+      style={{ color: 'var(--color-muted-foreground)' }}
+    >
+      {title}
+    </h3>
+    <div className="flex flex-col gap-3">{children}</div>
+  </section>
+);
+
+export const SliderControl: React.FC<{
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  unit?: string;
+  onChange: (value: number) => void;
+}> = ({ label, value, min, max, step = 1, unit = 'px', onChange }) => {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <label htmlFor={id} className="font-medium" style={{ color: 'var(--color-foreground)' }}>
+          {label}
+        </label>
+        <span
+          className="font-mono-code px-1.5 py-0.5 text-[11px]"
+          style={{
+            backgroundColor: 'var(--color-muted)',
+            color: 'var(--color-foreground)',
+          }}
+        >
+          {value}
+          {unit}
+        </span>
+      </div>
+      <input
+        id={id}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full h-1.5"
+      />
+    </div>
+  );
+};
+
+export const ColorControl: React.FC<{
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}> = ({ label, value, onChange }) => {
+  const id = useId();
+  const isValidHex = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value.trim());
+  const safeHex = /^#[0-9a-fA-F]{6}$/.test(value) ? value : '#000000';
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <label htmlFor={id} className="text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
+        {label}
+      </label>
+      <div className="flex items-center gap-2">
+        <input
+          type="color"
+          aria-label={label}
+          title={label}
+          value={safeHex}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-8 w-8 border p-0.5 bg-transparent transition-colors hover:border-white/30"
+          style={{ borderColor: 'var(--color-border)' }}
+        />
+        <input
+          id={id}
+          type="text"
+          value={value}
+          aria-invalid={!isValidHex}
+          onChange={(e) => onChange(e.target.value)}
+          className="font-mono-code h-8 w-20 border px-2 text-xs transition-colors"
+          style={{
+            backgroundColor: 'var(--color-input-bg)',
+            borderColor: isValidHex ? 'var(--color-border)' : 'var(--color-destructive)',
+            color: 'var(--color-foreground)',
+          }}
+        />
+      </div>
+    </div>
+  );
+};
+
+export const ToggleControl: React.FC<{
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}> = ({ label, checked, onChange }) => {
+  const id = useId();
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <label htmlFor={id} className="text-xs font-medium cursor-pointer" style={{ color: 'var(--color-foreground)' }}>
+        {label}
+      </label>
+      <button
+        id={id}
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className="relative inline-flex h-5 w-9 shrink-0 items-center transition-colors duration-200"
+        style={{
+          backgroundColor: checked ? 'var(--color-accent)' : 'var(--color-muted)',
+        }}
+      >
+        <span
+          className="inline-block h-3.5 w-3.5 bg-white shadow transition-transform duration-200"
+          style={{
+            transform: checked ? 'translateX(18px)' : 'translateX(3px)',
+          }}
+        />
+      </button>
+    </div>
+  );
+};
+
+export const SelectControl: React.FC<{
+  label: string;
+  value: string;
+  options: Array<{ value: string; label: string }>;
+  onChange: (value: string) => void;
+}> = ({ label, value, options, onChange }) => {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="block text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-8 w-full border px-2.5 text-xs transition-colors"
+        style={{
+          backgroundColor: 'var(--color-input-bg)',
+          borderColor: 'var(--color-border)',
+          color: 'var(--color-foreground)',
+        }}
+      >
+        {options.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+};

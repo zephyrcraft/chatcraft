@@ -1,0 +1,49 @@
+import React from 'react';
+import { AlertCircle, CheckCircle2, X } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
+
+export interface ToastState {
+  message: string;
+  tone: 'success' | 'error';
+}
+
+export const Toast: React.FC<{ toast: ToastState | null; onDismiss?: () => void }> = ({
+  toast,
+  onDismiss,
+}) => {
+  const { t } = useI18n();
+  if (!toast) return null;
+  const isError = toast.tone === 'error';
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="animate-toast-in fixed bottom-4 right-4 z-50 flex items-center gap-2.5 border border-l-4 px-3.5 py-2.5 text-xs font-medium shadow-2xl backdrop-blur-md"
+      style={{
+        backgroundColor: 'color-mix(in srgb, var(--color-card) 95%, transparent)',
+        borderColor: 'var(--color-border)',
+        borderLeftColor: isError ? 'var(--color-destructive)' : 'var(--color-accent)',
+        color: 'var(--color-foreground)',
+      }}
+    >
+      {isError ? (
+        <AlertCircle className="h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />
+      ) : (
+        <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
+      )}
+      <span>{toast.message}</span>
+      {onDismiss && (
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label={t('toast.dismiss')}
+          className="ml-1 inline-flex h-5 w-5 items-center justify-center transition-colors hover:bg-white/10"
+          style={{ color: 'var(--color-muted-foreground)' }}
+        >
+          <X className="h-3 w-3" aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+};

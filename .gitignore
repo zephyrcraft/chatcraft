@@ -1,0 +1,32 @@
+# Dependencies & Build
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.tsbuildinfo
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment & Local Files
+.env
+.env.*
+*.local
+
+# Editor & OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Internal Docs, Design Notes & AI Agent Tooling
+docs/
+design-system/
+.agents/
+.opencode/
