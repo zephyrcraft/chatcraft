@@ -789,50 +789,54 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
             );
           })()
         ) : (
-          <div className="relative z-[1]">
+          <div
+            className="relative z-[1]"
+            style={{
+              transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${effectiveScale})`,
+              transformOrigin: 'center center',
+              transition: isDragging || isResizing ? 'none' : 'transform 150ms ease-out',
+              willChange: 'transform',
+            }}
+          >
             <PreviewFrame
               css={previewCss}
               messages={localizedMessages}
               width={viewport.width}
               height={viewport.height}
-              scale={effectiveScale}
-              panX={pan.x}
-              panY={pan.y}
-              isDragging={isDragging}
+              scale={1}
+              panX={0}
+              panY={0}
+              isDragging={isDragging || isResizing}
               disablePointerEvents={panMode || isResizing}
             />
-            {!panMode && (
-              <>
-                <div
-                  role="separator"
-                  aria-label="Resize preview width"
-                  onPointerDown={(e) => startResize('chat', 'right', effectiveScale, e)}
-                  onPointerMove={moveResize}
-                  onPointerUp={endResize}
-                  onPointerCancel={endResize}
-                  className="absolute top-0 -right-1.5 h-full w-3 cursor-ew-resize hover:bg-[var(--color-accent)]/30 transition-colors"
-                />
-                <div
-                  role="separator"
-                  aria-label="Resize preview height"
-                  onPointerDown={(e) => startResize('chat', 'bottom', effectiveScale, e)}
-                  onPointerMove={moveResize}
-                  onPointerUp={endResize}
-                  onPointerCancel={endResize}
-                  className="absolute -bottom-1.5 left-0 h-3 w-full cursor-ns-resize hover:bg-[var(--color-accent)]/30 transition-colors"
-                />
-                <div
-                  role="separator"
-                  aria-label="Resize preview corner"
-                  title="Drag to resize (hold Shift for proportional)"
-                  onPointerDown={(e) => startResize('chat', 'corner', effectiveScale, e)}
-                  onPointerMove={moveResize}
-                  onPointerUp={endResize}
-                  onPointerCancel={endResize}
-                  className="absolute -right-1.5 -bottom-1.5 h-3.5 w-3.5 cursor-nwse-resize border border-[var(--color-accent)] bg-[var(--color-background)] opacity-75 transition-opacity hover:opacity-100"
-                />
-              </>
-            )}
+            <div
+              role="separator"
+              aria-label="Resize preview width"
+              onPointerDown={(e) => startResize('chat', 'right', effectiveScale, e)}
+              onPointerMove={moveResize}
+              onPointerUp={endResize}
+              onPointerCancel={endResize}
+              className="absolute top-0 -right-1.5 h-full w-3 cursor-ew-resize hover:bg-[var(--color-accent)]/30 transition-colors"
+            />
+            <div
+              role="separator"
+              aria-label="Resize preview height"
+              onPointerDown={(e) => startResize('chat', 'bottom', effectiveScale, e)}
+              onPointerMove={moveResize}
+              onPointerUp={endResize}
+              onPointerCancel={endResize}
+              className="absolute -bottom-1.5 left-0 h-3 w-full cursor-ns-resize hover:bg-[var(--color-accent)]/30 transition-colors"
+            />
+            <div
+              role="separator"
+              aria-label="Resize preview corner"
+              title="Drag to resize (hold Shift for proportional)"
+              onPointerDown={(e) => startResize('chat', 'corner', effectiveScale, e)}
+              onPointerMove={moveResize}
+              onPointerUp={endResize}
+              onPointerCancel={endResize}
+              className="absolute -right-2 -bottom-2 h-4 w-4 cursor-nwse-resize border border-[var(--color-accent)] bg-[var(--color-background)] opacity-80 transition-opacity hover:opacity-100"
+            />
           </div>
         )}
 
