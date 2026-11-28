@@ -772,12 +772,13 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                   onChange={(v) => updateTypography('fontFamily', v)}
                 />
               ) : (
-                <div className="space-y-1">
-                  <label className="block text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
+                <div className="flex flex-col gap-1.5">
+                  <span id="custom-font-label" className="block text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
                     {t('typo.customFont')}
-                  </label>
+                  </span>
                   <input
                     type="text"
+                    aria-labelledby="custom-font-label"
                     value={config.typography.fontFamily}
                     onChange={(e) => updateTypography('fontFamily', e.target.value)}
                     placeholder={t('typo.customFontPlaceholder')}
@@ -826,11 +827,12 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     />
                   ) : (
                     <div className="flex flex-col gap-1.5">
-                      <label className="block text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
+                      <span id="custom-author-font-label" className="block text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
                         {t('typo.authorCustomFont')}
-                      </label>
+                      </span>
                       <input
                         type="text"
+                        aria-labelledby="custom-author-font-label"
                         value={config.typography.authorFontFamily ?? ''}
                         onChange={(e) => updateTypography('authorFontFamily', e.target.value)}
                         placeholder={t('typo.customFontPlaceholder')}
@@ -1058,11 +1060,12 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     </>
                   )}
                   <div className="flex flex-col gap-1.5">
-                    <label className="block text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
+                    <span id={`role-tag-${roleKey}-label`} className="block text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
                       {t('roles.tagText')}
-                    </label>
+                    </span>
                     <input
                       type="text"
+                      aria-labelledby={`role-tag-${roleKey}-label`}
                       maxLength={12}
                       value={role.tagText ?? ''}
                       onChange={(e) => updateRole(roleKey, { tagText: e.target.value })}

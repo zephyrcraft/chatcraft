@@ -30,13 +30,13 @@ export const SliderControl: React.FC<{
   unit?: string;
   onChange: (value: number) => void;
 }> = ({ label, value, min, max, step = 1, unit = 'px', onChange }) => {
-  const id = useId();
+  const labelId = useId();
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2 text-xs">
-        <label htmlFor={id} className="font-medium" style={{ color: 'var(--color-foreground)' }}>
+        <span id={labelId} className="font-medium" style={{ color: 'var(--color-foreground)' }}>
           {label}
-        </label>
+        </span>
         <span
           className="font-mono-code px-1.5 py-0.5 text-[11px]"
           style={{
@@ -49,8 +49,8 @@ export const SliderControl: React.FC<{
         </span>
       </div>
       <input
-        id={id}
         type="range"
+        aria-labelledby={labelId}
         min={min}
         max={max}
         step={step}
@@ -67,14 +67,14 @@ export const ColorControl: React.FC<{
   value: string;
   onChange: (value: string) => void;
 }> = ({ label, value, onChange }) => {
-  const id = useId();
+  const labelId = useId();
   const isValidHex = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value.trim());
   const safeHex = /^#[0-9a-fA-F]{6}$/.test(value) ? value : '#000000';
   return (
     <div className="flex items-center justify-between gap-2">
-      <label htmlFor={id} className="text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
+      <span id={labelId} className="text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
         {label}
-      </label>
+      </span>
       <div className="flex items-center gap-2">
         <input
           type="color"
@@ -86,8 +86,8 @@ export const ColorControl: React.FC<{
           style={{ borderColor: 'var(--color-border)' }}
         />
         <input
-          id={id}
           type="text"
+          aria-labelledby={labelId}
           value={value}
           aria-invalid={!isValidHex}
           onChange={(e) => onChange(e.target.value)}
@@ -108,16 +108,16 @@ export const ToggleControl: React.FC<{
   checked: boolean;
   onChange: (checked: boolean) => void;
 }> = ({ label, checked, onChange }) => {
-  const id = useId();
+  const labelId = useId();
   return (
     <div className="flex items-center justify-between gap-3">
-      <label htmlFor={id} className="text-xs font-medium cursor-pointer" style={{ color: 'var(--color-foreground)' }}>
+      <span id={labelId} className="text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
         {label}
-      </label>
+      </span>
       <button
-        id={id}
         type="button"
         role="switch"
+        aria-labelledby={labelId}
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className="relative inline-flex h-5 w-9 shrink-0 items-center transition-colors duration-200"
@@ -142,14 +142,14 @@ export const SelectControl: React.FC<{
   options: Array<{ value: string; label: string }>;
   onChange: (value: string) => void;
 }> = ({ label, value, options, onChange }) => {
-  const id = useId();
+  const labelId = useId();
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="block text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
+      <span id={labelId} className="block text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
         {label}
-      </label>
+      </span>
       <select
-        id={id}
+        aria-labelledby={labelId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="h-8 w-full border px-2.5 text-xs transition-colors"
