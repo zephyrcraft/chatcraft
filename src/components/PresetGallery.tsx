@@ -190,7 +190,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
       )}
 
       {subTab === 'saved' && (
-        <div key="saved" className="flex flex-col gap-3 animate-panel-in">
+        <div key="saved" className="flex flex-col gap-2 animate-panel-in">
           <div className="flex items-baseline justify-between gap-2">
             <h3
               className="text-[11px] font-bold uppercase tracking-wider"
@@ -275,7 +275,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
 
           {savedPresets.length === 0 ? (
             <div
-              className="border border-dashed p-5 text-center text-[11px] leading-relaxed"
+              className="border border-dashed p-8 text-center text-[11px] leading-relaxed"
               style={{
                 backgroundColor: 'var(--color-background)',
                 borderColor: 'var(--color-border)',
@@ -285,7 +285,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
               {t('presets.emptySaved')}
             </div>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className="grid grid-cols-2 gap-2">
               {savedPresets.map((item) => {
                 const isActive = activePresetId === item.id;
                 const accent =
@@ -295,7 +295,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
                 return (
                   <li
                     key={item.id}
-                    className={`flex flex-col gap-2 border p-2 transition-all duration-150 hover:-translate-y-0.5 animate-panel-in ${
+                    className={`flex min-w-0 flex-col gap-2 border p-2 transition-all duration-150 hover:-translate-y-0.5 animate-panel-in ${
                       isActive
                         ? 'bg-[var(--color-card)]'
                         : 'bg-[var(--color-background)] border-[var(--color-border)] hover:bg-white/[0.04] hover:border-white/30'
@@ -303,8 +303,8 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
                     style={
                       isActive
                         ? {
-                            borderColor: 'var(--color-accent)',
-                            boxShadow: '0 0 0 1px var(--color-accent)',
+                            borderColor: accent,
+                            boxShadow: `0 0 0 1px ${accent}`,
                           }
                         : undefined
                     }
@@ -312,7 +312,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectPreset(item.id, structuredClone(item.config))}
-                      className="flex flex-col gap-2 text-left w-full"
+                      className="flex flex-col gap-2 text-left w-full min-w-0"
                     >
                       <div
                         className="p-1.5 border border-white/10"
@@ -334,11 +334,12 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
                         </div>
                       </div>
                     </button>
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-1.5 min-w-0">
                       <button
                         type="button"
                         onClick={() => onSelectPreset(item.id, structuredClone(item.config))}
-                        className="min-w-0 flex-1 text-left text-xs font-semibold truncate"
+                        title={item.name}
+                        className="min-w-0 flex-1 text-left text-[11px] font-semibold truncate"
                         style={{ color: 'var(--color-foreground)' }}
                       >
                         {item.name}
@@ -348,7 +349,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
                         aria-label={`${t('presets.delete')} ${item.name}`}
                         title={`${t('presets.delete')} ${item.name}`}
                         onClick={() => onDeleteCustomPreset(item.id)}
-                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-transparent text-[var(--color-destructive)] transition-colors hover:border-red-500/40 hover:bg-red-500/15"
+                        className="inline-flex h-6 w-6 shrink-0 items-center justify-center border border-transparent text-[var(--color-destructive)] transition-colors hover:border-red-500/40 hover:bg-red-500/15"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
