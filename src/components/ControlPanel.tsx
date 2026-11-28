@@ -140,7 +140,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       <div
         className={`flex sm:flex-col border-b sm:border-b-0 shrink-0 ${
           collapsed
-            ? 'gap-2 p-2 sm:w-12 sm:items-center overflow-x-auto sm:overflow-x-visible sm:overflow-y-auto'
+            ? 'sm:w-12 overflow-x-auto sm:overflow-hidden'
             : 'sm:border-r sm:w-[180px] overflow-x-auto sm:overflow-hidden'
         }`}
         style={{
@@ -151,7 +151,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         <div
           className={`flex items-center shrink-0 ${
             collapsed
-              ? 'justify-center'
+              ? 'justify-center p-2 sm:h-14 sm:w-full sm:border-b'
               : 'justify-between p-3 sm:h-14 sm:border-b'
           }`}
           style={{ borderColor: 'var(--color-border)' }}
@@ -181,7 +181,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
         <div
           className={`flex sm:flex-col flex-1 gap-2 sm:overflow-y-auto ${
-            collapsed ? 'items-center' : 'p-3'
+            collapsed ? 'items-center p-2' : 'p-3'
           }`}
         >
         <div
@@ -296,7 +296,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
           <div
             className={`flex items-center shrink-0 ${
               collapsed
-                ? 'justify-center sm:mt-auto sm:pt-3 sm:border-t'
+                ? 'justify-center p-2 sm:h-14 sm:w-full sm:border-t'
                 : 'p-3 sm:h-14 sm:border-t'
             }`}
             style={{ borderColor: 'var(--color-border)' }}

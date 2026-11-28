@@ -117,13 +117,16 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
   if (collapsed) {
     return (
       <aside
-        className="flex xl:flex-col h-14 xl:h-full w-full xl:w-12 shrink-0 items-center justify-between xl:justify-start gap-2 border-t xl:border-t-0 xl:border-l p-2 overflow-hidden"
+        className="flex xl:flex-col h-14 xl:h-full w-full xl:w-12 shrink-0 items-center justify-between xl:justify-start border-t xl:border-t-0 xl:border-l overflow-hidden"
         style={{
           backgroundColor: 'var(--color-background)',
           borderColor: 'var(--color-border)',
         }}
       >
-        <div className="flex xl:flex-col items-center gap-2 shrink-0">
+        <div
+          className="flex items-center justify-center p-2 xl:h-14 xl:w-full xl:border-b shrink-0"
+          style={{ borderColor: 'var(--color-border)' }}
+        >
           <button
             type="button"
             onClick={() => setCollapsed(false)}
@@ -133,7 +136,9 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
           >
             <PanelRightOpen className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
+        </div>
 
+        <div className="flex xl:flex-col xl:flex-1 items-center gap-2 p-2 xl:overflow-y-auto">
           <button
             type="button"
             onClick={() => setCollapsed(false)}
@@ -190,25 +195,25 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
               <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
             )}
           </button>
+
+          <div
+            className="hidden xl:block my-1 h-px w-full shrink-0"
+            style={{ backgroundColor: 'var(--color-border)' }}
+          />
+
+          <span
+            className="font-mono-code hidden xl:block text-[10px] font-bold uppercase tracking-widest select-none"
+            style={{
+              color: 'var(--color-muted-foreground)',
+              writingMode: 'vertical-rl',
+            }}
+          >
+            CSS · {lines.length}
+          </span>
         </div>
 
         <div
-          className="hidden xl:block my-1 h-px w-full shrink-0"
-          style={{ backgroundColor: 'var(--color-border)' }}
-        />
-
-        <span
-          className="font-mono-code hidden xl:block text-[10px] font-bold uppercase tracking-widest select-none"
-          style={{
-            color: 'var(--color-muted-foreground)',
-            writingMode: 'vertical-rl',
-          }}
-        >
-          CSS · {lines.length}
-        </span>
-
-        <div
-          className="xl:mt-auto xl:pt-3 xl:border-t shrink-0"
+          className="flex items-center justify-center p-2 xl:h-14 xl:w-full xl:border-t shrink-0"
           style={{ borderColor: 'var(--color-border)' }}
         >
           <a
