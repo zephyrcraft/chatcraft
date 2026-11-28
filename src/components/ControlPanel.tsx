@@ -4,11 +4,13 @@ import {
   Code2,
   Download,
   Gift,
+  ImagePlus,
   LayoutTemplate,
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
   Sparkles,
+  Trash2,
   Type,
   Upload,
   UserCircle2,
@@ -17,6 +19,7 @@ import {
 import { GOOGLE_FONTS } from '../data/fonts';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
+import { compressImageFileToDataUrl, estimateDataUrlKb } from '../lib/imageCodec';
 import type {
   ChatThemeConfig,
   RoleStyleConfig,
@@ -83,7 +86,26 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<TabId>('presets');
   const [collapsed, setCollapsed] = useState(false);
+  const [cardImageError, setCardImageError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cardImageInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleCardImageUpload = async (file: File) => {
+    setCardImageError(null);
+    const result = await compressImageFileToDataUrl(file);
+    if (!result.ok) {
+      setCardImageError(t('layout.cardImageError'));
+      return;
+    }
+    onChange({
+      ...config,
+      layout: {
+        ...config.layout,
+        cardImageEnabled: true,
+        cardImageUrl: result.dataUrl,
+      },
+    });
+  };
 
   const updateLayout = <K extends keyof ChatThemeConfig['layout']>(
     key: K,
@@ -428,6 +450,136 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     onChange={(v) => updateLayout('gradientAngle', v)}
                   />
                 </>
+              )}
+              <ToggleControl
+                label={t('layout.cardImageEnabled')}
+                checked={Boolean(config.layout.cardImageEnabled)}
+                onChange={(v) => {
+                  setCardImageError(null);
+                  updateLayout('cardImageEnabled', v);
+                }}
+              />
+              {config.layout.cardImageEnabled && (
+                <div
+                  className="flex flex-col gap-2.5 border p-2.5"
+                  style={{
+                    backgroundColor: 'var(--color-background)',
+                    borderColor: 'var(--color-border)',
+                  }}
+                >
+                  <SelectControl
+                    label={t('layout.cardImageMode')}
+                    value={config.layout.cardImageMode ?? 'fill'}
+                    options={[
+                      { value: 'fill', label: t('layout.cardImageFill') },
+                      { value: 'frame', label: t('layout.cardImageFrame') },
+                    ]}
+                    onChange={(v) => updateLayout('cardImageMode', v as 'fill' | 'frame')}
+                  />
+
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={cardImageInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void handleCardImageUpload(file);
+                        e.target.value = '';
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => cardImageInputRef.current?.click()}
+                      className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:bg-white/10"
+                    >
+                      <ImagePlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t('layout.cardImageUpload')}</span>
+                    </button>
+                    {config.layout.cardImageUrl && (
+                      <button
+                        type="button"
+                        aria-label={t('layout.cardImageRemove')}
+                        title={t('layout.cardImageRemove')}
+                        onClick={() => {
+                          setCardImageError(null);
+                          updateLayout('cardImageUrl', '');
+                        }}
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-destructive)] transition-colors hover:border-[var(--color-destructive)] hover:bg-red-500/15"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+
+                  {config.layout.cardImageUrl?.startsWith('data:') ? (
+                    <div
+                      className="flex items-center gap-2 border p-1.5"
+                      style={{
+                        backgroundColor: 'var(--color-card)',
+                        borderColor: 'var(--color-border)',
+                      }}
+                    >
+                      <img
+                        src={config.layout.cardImageUrl}
+                        alt="Card image preview"
+                        className="h-8 w-12 shrink-0 border border-white/10 object-cover"
+                      />
+                      <span
+                        className="font-mono-code text-[11px] truncate"
+                        style={{ color: 'var(--color-muted-foreground)' }}
+                      >
+                        {t('layout.cardImageEmbedded')} ({estimateDataUrlKb(config.layout.cardImageUrl)} KB)
+                      </span>
+                    </div>
+                  ) : (
+                    <input
+                      type="url"
+                      value={config.layout.cardImageUrl ?? ''}
+                      onChange={(e) => {
+                        setCardImageError(null);
+                        updateLayout('cardImageUrl', e.target.value);
+                      }}
+                      placeholder={t('layout.cardImageUrlPlaceholder')}
+                      className="h-8 w-full border px-2.5 text-xs"
+                      style={{
+                        backgroundColor: 'var(--color-input-bg)',
+                        borderColor: 'var(--color-border)',
+                        color: 'var(--color-foreground)',
+                      }}
+                    />
+                  )}
+
+                  <p className="text-[10px] leading-snug" style={{ color: 'var(--color-muted-foreground)' }}>
+                    {t('layout.cardImageHint')}
+                  </p>
+
+                  {cardImageError && (
+                    <p className="text-[11px] font-medium" style={{ color: 'var(--color-destructive)' }}>
+                      {cardImageError}
+                    </p>
+                  )}
+
+                  {(config.layout.cardImageMode ?? 'fill') === 'frame' && (
+                    <>
+                      <SliderControl
+                        label={t('layout.cardImageFrameWidth')}
+                        value={config.layout.cardImageBorderWidth ?? 14}
+                        min={4}
+                        max={36}
+                        onChange={(v) => updateLayout('cardImageBorderWidth', v)}
+                      />
+                      <SliderControl
+                        label={t('layout.cardImageSlice')}
+                        value={config.layout.cardImageSlice ?? 24}
+                        min={4}
+                        max={64}
+                        onChange={(v) => updateLayout('cardImageSlice', v)}
+                      />
+                    </>
+                  )}
+                </div>
               )}
               <SliderControl
                 label={t('layout.backdropBlur')}

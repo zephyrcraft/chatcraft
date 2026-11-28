@@ -23,7 +23,19 @@ function urlSafeBase64ToBytes(encoded: string): Uint8Array {
 }
 
 export function encodeConfigToHash(config: ChatThemeConfig): string {
-  const json = JSON.stringify(config);
+  // Omit large local Base64 data URIs from shareable URL hash to keep links compact
+  const shareable: ChatThemeConfig =
+    config.layout.cardImageUrl && config.layout.cardImageUrl.startsWith('data:')
+      ? {
+          ...config,
+          layout: {
+            ...config.layout,
+            cardImageEnabled: false,
+            cardImageUrl: '',
+          },
+        }
+      : config;
+  const json = JSON.stringify(shareable);
   const bytes = new TextEncoder().encode(json);
   return `config=${bytesToUrlSafeBase64(bytes)}`;
 }

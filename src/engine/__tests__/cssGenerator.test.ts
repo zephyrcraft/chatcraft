@@ -217,4 +217,44 @@ describe('cssGenerator', () => {
     });
     expect(horizontalCss).toContain('mask-image: linear-gradient(to right, transparent 0%, #000 15%, #000 100%) !important;');
   });
+
+  it('supports hybrid custom card images in Fill and 9-Slice Frame modes and rejects unsafe URLs', () => {
+    const fillCss = generateYouTubeChatCss({
+      ...DEFAULT_THEME_CONFIG,
+      layout: {
+        ...DEFAULT_THEME_CONFIG.layout,
+        cardImageEnabled: true,
+        cardImageMode: 'fill',
+        cardImageUrl: 'https://example.com/card.webp',
+      },
+    });
+    expect(fillCss).toContain('url("https://example.com/card.webp") !important;');
+    expect(fillCss).toContain('background-size: cover !important;');
+
+    const frameCss = generateYouTubeChatCss({
+      ...DEFAULT_THEME_CONFIG,
+      layout: {
+        ...DEFAULT_THEME_CONFIG.layout,
+        cardImageEnabled: true,
+        cardImageMode: 'frame',
+        cardImageUrl: 'data:image/webp;base64,UklGRiIAAABXRUJQ',
+        cardImageBorderWidth: 16,
+        cardImageSlice: 28,
+      },
+    });
+    expect(frameCss).toContain('border-image-source: url("data:image/webp;base64,UklGRiIAAABXRUJQ") !important;');
+    expect(frameCss).toContain('border-image-slice: 28 fill !important;');
+    expect(frameCss).toContain('border-width: 16px !important;');
+
+    const unsafeCss = generateYouTubeChatCss({
+      ...DEFAULT_THEME_CONFIG,
+      layout: {
+        ...DEFAULT_THEME_CONFIG.layout,
+        cardImageEnabled: true,
+        cardImageMode: 'fill',
+        cardImageUrl: 'javascript:alert(1)',
+      },
+    });
+    expect(unsafeCss).not.toContain('javascript:');
+  });
 });

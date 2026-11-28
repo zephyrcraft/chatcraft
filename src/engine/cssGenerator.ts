@@ -1,4 +1,5 @@
 import { buildGoogleFontImportUrl } from '../data/fonts';
+import { sanitizeCssImageUrl } from '../lib/imageCodec';
 import type { ChatThemeConfig, RoleStyleConfig, SpecialEventConfig } from '../types/theme';
 
 export function hexToRgba(hex: string, opacity: number): string {
@@ -435,6 +436,11 @@ yt-live-chat-author-chip #chat-badges:empty {
   }
 
   const containerBg = hexToRgba(layout.containerBgColor, layout.containerBgOpacity);
+  const safeCardImageUrl = layout.cardImageEnabled ? sanitizeCssImageUrl(layout.cardImageUrl) : '';
+  const cardImageMode = layout.cardImageMode ?? 'fill';
+  const hasImageFill = Boolean(safeCardImageUrl && cardImageMode === 'fill');
+  const hasImageFrame = Boolean(safeCardImageUrl && cardImageMode === 'frame');
+
   const containerGradient = layout.useGradientBg
     ? `linear-gradient(${layout.gradientAngle ?? 135}deg, ${containerBg}, ${hexToRgba(layout.gradientColor2 ?? '#132A27', layout.containerBgOpacity)})`
     : null;
@@ -452,16 +458,34 @@ yt-live-chat-author-chip #chat-badges:empty {
     ...(isHorizontal ? [`  flex-shrink: 0 !important;`, `  white-space: nowrap !important;`] : []),
     `  margin: 0 !important;`,
     `  padding: ${layout.paddingY}px ${layout.paddingX}px !important;`,
-    `  background-color: ${containerBg} !important;`,
-    ...(containerGradient ? [`  background-image: ${containerGradient} !important;`] : []),
-    `  border: ${borderRule} !important;`,
+    `  background-color: ${hasImageFrame ? 'transparent' : containerBg} !important;`,
+    ...(hasImageFill
+      ? [
+          `  background-image: linear-gradient(${containerBg}, ${containerBg}), url("${safeCardImageUrl}") !important;`,
+          `  background-size: cover !important;`,
+          `  background-position: center !important;`,
+          `  background-repeat: no-repeat !important;`,
+        ]
+      : containerGradient
+        ? [`  background-image: ${containerGradient} !important;`]
+        : []),
+    ...(hasImageFrame
+      ? [
+          `  border-style: solid !important;`,
+          `  border-width: ${Math.max(4, Math.min(48, layout.cardImageBorderWidth ?? 14))}px !important;`,
+          `  border-color: transparent !important;`,
+          `  border-image-source: url("${safeCardImageUrl}") !important;`,
+          `  border-image-slice: ${Math.max(4, Math.min(96, layout.cardImageSlice ?? 24))} fill !important;`,
+          `  border-image-repeat: stretch !important;`,
+        ]
+      : [`  border: ${borderRule} !important;`]),
     `  border-radius: ${layout.borderRadius}px !important;`,
     `  box-shadow: ${boxShadow} !important;`,
     `  box-sizing: border-box !important;`,
     `  overflow: visible !important;`,
   ];
 
-  if (layout.accentBorderLeftWidth > 0) {
+  if (layout.accentBorderLeftWidth > 0 && !hasImageFrame) {
     itemRules.push(
       `  border-left: ${layout.accentBorderLeftWidth}px solid ${layout.accentBorderLeftColor} !important;`
     );

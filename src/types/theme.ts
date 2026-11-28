@@ -70,6 +70,11 @@ export interface ChatLayoutConfig {
   useGradientBg?: boolean;
   gradientColor2?: string;
   gradientAngle?: number;
+  cardImageEnabled?: boolean;
+  cardImageMode?: 'fill' | 'frame';
+  cardImageUrl?: string;
+  cardImageSlice?: number;
+  cardImageBorderWidth?: number;
   backdropBlur: number;
   borderWidth: number;
   borderColor: string;

@@ -18,12 +18,23 @@ interface CssOutputPanelProps {
   onDownloadSuccess: () => void;
 }
 
+function abbreviateDataUriForDisplay(line: string): string {
+  return line.replace(
+    /(data:image\/[a-zA-Z0-9.+-]+;base64,)([a-zA-Z0-9+/=]{32,})/g,
+    (_m, prefix: string, b64: string) => {
+      const kb = Math.max(1, Math.round((b64.length * 3) / 4 / 1024));
+      return `${prefix}${b64.slice(0, 18)}...[${kb}KB]`;
+    }
+  );
+}
+
 function renderHighlightedLine(line: string, index: number): React.ReactNode {
-  const trimmed = line.trim();
+  const displayLine = abbreviateDataUriForDisplay(line);
+  const trimmed = displayLine.trim();
   if (trimmed.startsWith('/*') || trimmed.startsWith('*') || trimmed.startsWith('*/')) {
     return (
       <span key={index} className="text-zinc-500 italic">
-        {line}
+        {displayLine}
         {'\n'}
       </span>
     );
@@ -31,12 +42,12 @@ function renderHighlightedLine(line: string, index: number): React.ReactNode {
   if (trimmed.startsWith('@import') || trimmed.startsWith('@keyframes')) {
     return (
       <span key={index} className="text-zinc-100 font-semibold">
-        {line}
+        {displayLine}
         {'\n'}
       </span>
     );
   }
-  const propMatch = line.match(/^(\s*)([a-zA-Z-]+)(\s*:\s*)(.+)$/);
+  const propMatch = displayLine.match(/^(\s*)([a-zA-Z-]+)(\s*:\s*)(.+)$/);
   if (propMatch) {
     const [, indent, prop, sep, rest] = propMatch;
     return (
@@ -52,14 +63,14 @@ function renderHighlightedLine(line: string, index: number): React.ReactNode {
   if (trimmed.endsWith('{') || trimmed === '}') {
     return (
       <span key={index} className="text-zinc-200 font-medium">
-        {line}
+        {displayLine}
         {'\n'}
       </span>
     );
   }
   return (
     <span key={index} className="text-zinc-300">
-      {line}
+      {displayLine}
       {'\n'}
     </span>
   );
