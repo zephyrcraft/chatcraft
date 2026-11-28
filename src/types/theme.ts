@@ -48,6 +48,8 @@ export interface RoleStyleConfig {
   cardBgColor?: string;
   cardBorderColor?: string;
   tagText?: string;
+  tagTextColor?: string;
+  tagBgColor?: string;
 }
 
 export interface SpecialEventConfig {

@@ -178,6 +178,8 @@ const en = {
   'roles.cardBgColor': 'Card Background',
   'roles.cardBorderColor': 'Card Border / Accent',
   'roles.tagText': 'Role Tag Prefix (e.g. HOST, MOD)',
+  'roles.tagTextColor': 'Tag Text Color',
+  'roles.tagBgColor': 'Tag Background Color',
 
   // Events
   'events.superChat': 'Super Chat',
@@ -509,6 +511,8 @@ const id: Record<TranslationKey, string> = {
   'roles.cardBgColor': 'Latar Kartu Khusus',
   'roles.cardBorderColor': 'Border / Aksen Kartu',
   'roles.tagText': 'Tag Awalan Peran (mis. HOST, MOD)',
+  'roles.tagTextColor': 'Warna Teks Tag',
+  'roles.tagBgColor': 'Warna Latar Tag',
 
   // Events
   'events.superChat': 'Super Chat',

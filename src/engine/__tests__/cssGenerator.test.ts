@@ -277,7 +277,12 @@ describe('cssGenerator', () => {
       },
       roles: {
         ...DEFAULT_THEME_CONFIG.roles,
-        owner: { ...DEFAULT_THEME_CONFIG.roles.owner, tagText: 'HOST' },
+        owner: {
+          ...DEFAULT_THEME_CONFIG.roles.owner,
+          tagText: 'HOST',
+          tagTextColor: '#0B0C0E',
+          tagBgColor: '#D4F92A',
+        },
       },
       events: {
         ...DEFAULT_THEME_CONFIG.events,
@@ -299,7 +304,10 @@ describe('cssGenerator', () => {
     expect(css).toContain('yt-live-chat-text-message-renderer[author-type="owner"] yt-live-chat-author-chip #author-name::before,');
     expect(css).toContain('yt-live-chat-author-chip #author-name[type="owner"]::before {');
     expect(css).toContain('content: "HOST" !important;');
+    expect(css).toContain('background-color: #D4F92A !important;');
+    expect(css).toContain('color: #0B0C0E !important;');
     expect(css).toContain('@keyframes chatcraft-shimmer');
+    expect(css).not.toContain('transform: translateX(-120%) !important;');
     expect(css).toContain('filter: blur(8px)');
   });
 });

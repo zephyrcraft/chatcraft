@@ -122,8 +122,10 @@ function buildRoleCss(
     lines.push(`  font-weight: 800 !important;`);
     lines.push(`  letter-spacing: 0.04em !important;`);
     lines.push(`  line-height: 1.2 !important;`);
-    lines.push(`  background-color: ${role.usePill ? 'rgba(0, 0, 0, 0.22)' : role.pillBgColor} !important;`);
-    lines.push(`  color: ${role.authorColor} !important;`);
+    const tagBg = role.tagBgColor ?? (role.usePill ? 'rgba(0, 0, 0, 0.22)' : role.pillBgColor);
+    const tagColor = role.tagTextColor ?? role.authorColor;
+    lines.push(`  background-color: ${tagBg} !important;`);
+    lines.push(`  color: ${tagColor} !important;`);
     lines.push(`  border-radius: 3px !important;`);
     lines.push(`}`);
   }
@@ -206,9 +208,9 @@ function buildSpecialEventCss(
     lines.push(`  content: "" !important;`);
     lines.push(`  position: absolute !important;`);
     lines.push(`  inset: 0 !important;`);
-    lines.push(`  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.24) 48%, transparent 76%) !important;`);
-    lines.push(`  transform: translateX(-120%) !important;`);
-    lines.push(`  animation: chatcraft-shimmer 3.2s ease-in-out infinite !important;`);
+    lines.push(`  z-index: 2 !important;`);
+    lines.push(`  background: linear-gradient(110deg, transparent 15%, rgba(255, 255, 255, 0.36) 48%, transparent 80%) !important;`);
+    lines.push(`  animation: chatcraft-shimmer 2.6s ease-in-out infinite !important;`);
     lines.push(`  pointer-events: none !important;`);
     lines.push(`}`);
   }
@@ -313,9 +315,9 @@ function buildGiftCss(
     lines.push(`  content: "" !important;`);
     lines.push(`  position: absolute !important;`);
     lines.push(`  inset: 0 !important;`);
-    lines.push(`  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.24) 48%, transparent 76%) !important;`);
-    lines.push(`  transform: translateX(-120%) !important;`);
-    lines.push(`  animation: chatcraft-shimmer 3.2s ease-in-out infinite !important;`);
+    lines.push(`  z-index: 2 !important;`);
+    lines.push(`  background: linear-gradient(110deg, transparent 15%, rgba(255, 255, 255, 0.36) 48%, transparent 80%) !important;`);
+    lines.push(`  animation: chatcraft-shimmer 2.6s ease-in-out infinite !important;`);
     lines.push(`  pointer-events: none !important;`);
     lines.push(`}`);
   }
@@ -864,7 +866,7 @@ yt-live-chat-paid-sticker-renderer #sticker img {
     events.gift.shimmer;
   if (hasAnyShimmer) {
     keyframeBlocks.push(
-      `@keyframes chatcraft-shimmer {\n  0%, 70% { transform: translateX(-120%); }\n  100% { transform: translateX(120%); }\n}`
+      `@keyframes chatcraft-shimmer {\n  0% { transform: translateX(-130%); }\n  38%, 100% { transform: translateX(130%); }\n}`
     );
   }
   if (keyframeBlocks.length > 0) {

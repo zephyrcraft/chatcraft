@@ -1067,6 +1067,20 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                       }}
                     />
                   </div>
+                  {Boolean(role.tagText?.trim()) && (
+                    <>
+                      <ColorControl
+                        label={t('roles.tagTextColor')}
+                        value={role.tagTextColor ?? role.authorColor}
+                        onChange={(v) => updateRole(roleKey, { tagTextColor: v })}
+                      />
+                      <ColorControl
+                        label={t('roles.tagBgColor')}
+                        value={role.tagBgColor ?? role.pillBgColor}
+                        onChange={(v) => updateRole(roleKey, { tagBgColor: v })}
+                      />
+                    </>
+                  )}
                 </SectionCard>
               );
             })}
