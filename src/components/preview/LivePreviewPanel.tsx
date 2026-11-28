@@ -504,17 +504,28 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               : undefined
         }
       >
-        <PreviewFrame
-          css={css}
-          messages={localizedMessages}
-          width={viewport.width}
-          height={viewport.height}
-          scale={effectiveScale}
-          panX={pan.x}
-          panY={pan.y}
-          isDragging={isDragging}
-          disablePointerEvents={panMode}
-        />
+        {backdrop === 'gameplay-dark' && (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            <span className="gameplay-blob gameplay-blob-1" />
+            <span className="gameplay-blob gameplay-blob-2" />
+            <span className="gameplay-blob gameplay-blob-3" />
+            <span className="gameplay-blob gameplay-blob-4" />
+          </div>
+        )}
+
+        <div className="relative z-[1]">
+          <PreviewFrame
+            css={css}
+            messages={localizedMessages}
+            width={viewport.width}
+            height={viewport.height}
+            scale={effectiveScale}
+            panX={pan.x}
+            panY={pan.y}
+            isDragging={isDragging}
+            disablePointerEvents={panMode}
+          />
+        </div>
 
         {/* Bottom-Left OBS Pill Badge */}
         <span
