@@ -125,6 +125,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
   const [webcamPos, setWebcamPos] = useState({ x: 40, y: 800 });
   const [webcamSize, setWebcamSize] = useState({ width: 384, height: 216 });
   const [chatPos, setChatPos] = useState({ x: 1460, y: 240 });
+  const [snapGuides, setSnapGuides] = useState<{ x: number | null; y: number | null }>({ x: null, y: null });
   const [isResizing, setIsResizing] = useState(false);
   const mockupDragRef = useRef<{
     target: 'webcam' | 'chat';
@@ -678,17 +679,71 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               if (!drag) return;
               const dx = (e.clientX - drag.startX) / drag.scale;
               const dy = (e.clientY - drag.startY) / drag.scale;
-              const maxW = drag.target === 'webcam' ? Math.max(0, 1920 - webcamSize.width) : Math.max(0, 1920 - viewport.width);
-              const maxH = drag.target === 'webcam' ? Math.max(0, 1080 - webcamSize.height) : Math.max(0, 1080 - viewport.height);
-              const next = {
-                x: Math.max(0, Math.min(maxW, Math.round(drag.originX + dx))),
-                y: Math.max(0, Math.min(maxH, Math.round(drag.originY + dy))),
-              };
-              if (drag.target === 'webcam') setWebcamPos(next);
+              const isWebcam = drag.target === 'webcam';
+              const w = isWebcam ? webcamSize.width : viewport.width;
+              const h = isWebcam ? webcamSize.height : viewport.height;
+              const maxW = Math.max(0, 1920 - w);
+              const maxH = Math.max(0, 1080 - h);
+
+              let nextX = Math.max(0, Math.min(maxW, Math.round(drag.originX + dx)));
+              let nextY = Math.max(0, Math.min(maxH, Math.round(drag.originY + dy)));
+              let guideX: number | null = null;
+              let guideY: number | null = null;
+
+              if (!e.altKey) {
+                const SNAP = 24;
+                const ow = isWebcam ? viewport.width : webcamSize.width;
+                const oh = isWebcam ? viewport.height : webcamSize.height;
+                const ox = Math.min(isWebcam ? chatPos.x : webcamPos.x, Math.max(0, 1920 - ow));
+                const oy = Math.min(isWebcam ? chatPos.y : webcamPos.y, Math.max(0, 1080 - oh));
+
+                const xCandidates: Array<{ pos: number; guide: number }> = [
+                  { pos: ox + ow, guide: ox + ow }, // flush right of other
+                  { pos: ox - w, guide: ox },       // flush left of other
+                  { pos: ox, guide: ox },           // align left edges
+                  { pos: ox + ow - w, guide: ox + ow }, // align right edges
+                  { pos: 0, guide: 0 },             // canvas left edge
+                  { pos: maxW, guide: 1920 },       // canvas right edge
+                ];
+                let bestXDist = SNAP + 1;
+                for (const c of xCandidates) {
+                  if (c.pos < 0 || c.pos > maxW) continue;
+                  const dist = Math.abs(nextX - c.pos);
+                  if (dist < bestXDist) {
+                    bestXDist = dist;
+                    nextX = c.pos;
+                    guideX = c.guide;
+                  }
+                }
+
+                const yCandidates: Array<{ pos: number; guide: number }> = [
+                  { pos: oy + oh, guide: oy + oh }, // flush below other
+                  { pos: oy - h, guide: oy },       // flush above other
+                  { pos: oy, guide: oy },           // align top edges
+                  { pos: oy + oh - h, guide: oy + oh }, // align bottom edges
+                  { pos: 0, guide: 0 },             // canvas top edge
+                  { pos: maxH, guide: 1080 },       // canvas bottom edge
+                ];
+                let bestYDist = SNAP + 1;
+                for (const c of yCandidates) {
+                  if (c.pos < 0 || c.pos > maxH) continue;
+                  const dist = Math.abs(nextY - c.pos);
+                  if (dist < bestYDist) {
+                    bestYDist = dist;
+                    nextY = c.pos;
+                    guideY = c.guide;
+                  }
+                }
+              }
+
+              setSnapGuides({ x: guideX, y: guideY });
+              const next = { x: nextX, y: nextY };
+              if (isWebcam) setWebcamPos(next);
               else setChatPos(next);
             };
             const endMockupDrag = () => {
               mockupDragRef.current = null;
+              setSnapGuides({ x: null, y: null });
             };
             return (
               <div
@@ -709,6 +764,32 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
                   <span className="font-mono-code pointer-events-none absolute top-4 left-4 border border-white/15 bg-black/60 px-2.5 py-1 text-lg font-semibold text-white/60">
                     1920 × 1080 (16:9)
                   </span>
+
+                  {/* Magnetic Snap Guide Lines */}
+                  {snapGuides.x !== null && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-0 bottom-0 z-20"
+                      style={{
+                        left: `${Math.min(1918, Math.max(0, snapGuides.x))}px`,
+                        width: '2px',
+                        backgroundColor: 'var(--color-accent)',
+                        boxShadow: '0 0 8px var(--color-accent)',
+                      }}
+                    />
+                  )}
+                  {snapGuides.y !== null && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-0 right-0 z-20"
+                      style={{
+                        top: `${Math.min(1078, Math.max(0, snapGuides.y))}px`,
+                        height: '2px',
+                        backgroundColor: 'var(--color-accent)',
+                        boxShadow: '0 0 8px var(--color-accent)',
+                      }}
+                    />
+                  )}
 
                   {/* Draggable & Resizable (16:9) Webcam Placeholder */}
                   <div
