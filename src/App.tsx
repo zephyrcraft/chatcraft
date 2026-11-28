@@ -65,7 +65,10 @@ const ChatCraftWorkspace: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    saveActiveConfig(config);
+    const timer = window.setTimeout(() => {
+      saveActiveConfig(config);
+    }, 300);
+    return () => window.clearTimeout(timer);
   }, [config]);
 
   const generatedCss = useMemo(() => generateYouTubeChatCss(config), [config]);

@@ -87,8 +87,17 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
   const [collapsed, setCollapsed] = useState(false);
 
   const outputCss = useMemo(() => (minified ? minifyCss(css) : css), [css, minified]);
-  const lines = useMemo(() => outputCss.split('\n'), [outputCss]);
-  const highlightedCode = useMemo(() => lines.map((line, i) => renderHighlightedLine(line, i)), [lines]);
+  const lineCount = useMemo(() => {
+    let count = 1;
+    for (let i = 0; i < outputCss.length; i += 1) {
+      if (outputCss.charCodeAt(i) === 10) count += 1;
+    }
+    return count;
+  }, [outputCss]);
+  const highlightedCode = useMemo(
+    () => (collapsed ? null : outputCss.split('\n').map((line, i) => renderHighlightedLine(line, i))),
+    [collapsed, outputCss]
+  );
 
   const handleCopy = async () => {
     try {
@@ -153,8 +162,8 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
           <button
             type="button"
             onClick={() => setCollapsed(false)}
-            aria-label={`${t('output.expand')} (${lines.length} ${t('output.lines')})`}
-            title={`${t('output.expand')} (${lines.length} ${t('output.lines')})`}
+            aria-label={`${t('output.expand')} (${lineCount} ${t('output.lines')})`}
+            title={`${t('output.expand')} (${lineCount} ${t('output.lines')})`}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center transition-colors hover:bg-white/[0.07]"
             style={{ color: 'var(--color-accent)' }}
           >
@@ -219,7 +228,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
               writingMode: 'vertical-rl',
             }}
           >
-            CSS · {lines.length}
+            CSS · {lineCount}
           </span>
         </div>
 
@@ -273,7 +282,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
           >
             <Code2 className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
             <span>
-              {lines.length} {t('output.lines')}
+              {lineCount} {t('output.lines')}
             </span>
           </span>
 

@@ -144,58 +144,58 @@ input[type="range"],
 
 .gameplay-bg {
   background: linear-gradient(215deg, #090C10 0%, #0E131B 52%, #0A0E14 100%);
+  contain: layout style paint;
 }
 
 .gameplay-blob {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(56px);
-  opacity: 0.34;
-  mix-blend-mode: screen;
+  opacity: 0.36;
   will-change: transform;
+  pointer-events: none;
 }
 
 .gameplay-blob-1 {
-  top: 4%;
-  right: 4%;
-  width: 44%;
-  height: 44%;
-  min-width: 240px;
-  min-height: 240px;
-  background: radial-gradient(circle, #d4f92a 0%, rgba(212, 249, 42, 0) 68%);
+  top: -4%;
+  right: -4%;
+  width: 58%;
+  height: 58%;
+  min-width: 300px;
+  min-height: 300px;
+  background: radial-gradient(circle, rgba(212, 249, 42, 0.72) 0%, rgba(212, 249, 42, 0.28) 32%, rgba(212, 249, 42, 0.06) 56%, rgba(212, 249, 42, 0) 74%);
   animation: blob-swim-1 13s cubic-bezier(0.45, 0.05, 0.55, 0.95) -2s infinite;
 }
 
 .gameplay-blob-2 {
-  bottom: 4%;
-  left: 4%;
-  width: 46%;
-  height: 46%;
-  min-width: 250px;
-  min-height: 250px;
-  background: radial-gradient(circle, #38bdf8 0%, rgba(56, 189, 248, 0) 68%);
+  bottom: -4%;
+  left: -4%;
+  width: 60%;
+  height: 60%;
+  min-width: 320px;
+  min-height: 320px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.72) 0%, rgba(56, 189, 248, 0.28) 32%, rgba(56, 189, 248, 0.06) 56%, rgba(56, 189, 248, 0) 74%);
   animation: blob-swim-2 17s cubic-bezier(0.45, 0.05, 0.55, 0.95) -7s infinite;
 }
 
 .gameplay-blob-3 {
-  top: 6%;
-  left: 6%;
-  width: 42%;
-  height: 42%;
-  min-width: 230px;
-  min-height: 230px;
-  background: radial-gradient(circle, #fb923c 0%, rgba(251, 146, 60, 0) 68%);
+  top: -2%;
+  left: -2%;
+  width: 56%;
+  height: 56%;
+  min-width: 290px;
+  min-height: 290px;
+  background: radial-gradient(circle, rgba(251, 146, 60, 0.7) 0%, rgba(251, 146, 60, 0.26) 32%, rgba(251, 146, 60, 0.06) 56%, rgba(251, 146, 60, 0) 74%);
   animation: blob-swim-3 19s cubic-bezier(0.45, 0.05, 0.55, 0.95) -11s infinite;
 }
 
 .gameplay-blob-4 {
-  bottom: 6%;
-  right: 6%;
-  width: 40%;
-  height: 40%;
-  min-width: 220px;
-  min-height: 220px;
-  background: radial-gradient(circle, #f43f5e 0%, rgba(244, 63, 94, 0) 68%);
+  bottom: -2%;
+  right: -2%;
+  width: 54%;
+  height: 54%;
+  min-width: 280px;
+  min-height: 280px;
+  background: radial-gradient(circle, rgba(244, 63, 94, 0.7) 0%, rgba(244, 63, 94, 0.26) 32%, rgba(244, 63, 94, 0.06) 56%, rgba(244, 63, 94, 0) 74%);
   animation: blob-swim-4 23s cubic-bezier(0.45, 0.05, 0.55, 0.95) -5s infinite;
 }
 

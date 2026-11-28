@@ -210,6 +210,7 @@ const IFRAME_SRCDOC = `<!doctype html>
     <meta charset="utf-8" />
     <meta name="color-scheme" content="dark light" />
     <style id="chatcraft-base">${BASE_IFRAME_CSS}</style>
+    <style id="chatcraft-font-imports"></style>
     <style id="chatcraft-generated-css"></style>
     <style id="chatcraft-preview-scroll-override">${PREVIEW_SCROLL_OVERRIDE_CSS}</style>
   </head>
@@ -533,9 +534,23 @@ export const PreviewFrame: React.FC<PreviewFrameProps> = React.memo(({
   useEffect(() => {
     const doc = iframeRef.current?.contentDocument;
     if (!doc) return;
+    const importLines: string[] = [];
+    const ruleLines: string[] = [];
+    for (const line of css.split('\n')) {
+      if (line.trimStart().startsWith('@import ')) {
+        importLines.push(line);
+      } else {
+        ruleLines.push(line);
+      }
+    }
+    const nextImports = importLines.join('\n');
+    const fontStyleEl = doc.getElementById('chatcraft-font-imports');
+    if (fontStyleEl && fontStyleEl.textContent !== nextImports) {
+      fontStyleEl.textContent = nextImports;
+    }
     const styleEl = doc.getElementById('chatcraft-generated-css');
     if (styleEl) {
-      styleEl.textContent = css;
+      styleEl.textContent = ruleLines.join('\n');
     }
   }, [css, loaded]);
 
