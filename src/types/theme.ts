@@ -78,8 +78,6 @@ export interface ChatLayoutConfig {
   cardImageUrl?: string;
   cardImageSlice?: number;
   cardImageBorderWidth?: number;
-  bubbleTail?: boolean;
-  zebraRows?: boolean;
   backdropBlur: number;
   borderWidth: number;
   borderColor: string;

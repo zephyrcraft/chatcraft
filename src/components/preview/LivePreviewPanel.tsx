@@ -122,7 +122,9 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
   const [stageWidth, setStageWidth] = useState<number>(800);
   const [mockup16x9, setMockup16x9] = useState(false);
   const [webcamPos, setWebcamPos] = useState({ x: 40, y: 800 });
+  const [webcamSize, setWebcamSize] = useState({ width: 384, height: 216 });
   const [chatPos, setChatPos] = useState({ x: 1460, y: 240 });
+  const [isResizing, setIsResizing] = useState(false);
   const mockupDragRef = useRef<{
     target: 'webcam' | 'chat';
     startX: number;
@@ -131,6 +133,71 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
     originY: number;
     scale: number;
   } | null>(null);
+  const resizeRef = useRef<{
+    target: 'chat' | 'webcam';
+    edges: 'right' | 'bottom' | 'corner';
+    startX: number;
+    startY: number;
+    originW: number;
+    originH: number;
+    scale: number;
+  } | null>(null);
+
+  const startResize = (
+    target: 'chat' | 'webcam',
+    edges: 'right' | 'bottom' | 'corner',
+    scale: number,
+    e: React.PointerEvent<HTMLDivElement>
+  ) => {
+    e.stopPropagation();
+    const originW = target === 'webcam' ? webcamSize.width : viewport.width;
+    const originH = target === 'webcam' ? webcamSize.height : viewport.height;
+    resizeRef.current = {
+      target,
+      edges,
+      startX: e.clientX,
+      startY: e.clientY,
+      originW,
+      originH,
+      scale: Math.max(0.15, scale),
+    };
+    setIsResizing(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const moveResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = resizeRef.current;
+    if (!r) return;
+    e.stopPropagation();
+    const dx = (e.clientX - r.startX) / r.scale;
+    const dy = (e.clientY - r.startY) / r.scale;
+
+    if (r.target === 'webcam') {
+      // Keep strict 16:9 aspect ratio for webcam
+      const deltaW = Math.abs(dx) >= Math.abs(dy * (16 / 9)) ? dx : dy * (16 / 9);
+      const nextW = Math.max(192, Math.min(960, Math.round(r.originW + deltaW)));
+      const nextH = Math.round((nextW * 9) / 16);
+      setWebcamSize({ width: nextW, height: nextH });
+      return;
+    }
+
+    let nextW = r.edges === 'bottom' ? r.originW : Math.round(r.originW + dx);
+    let nextH = r.edges === 'right' ? r.originH : Math.round(r.originH + dy);
+    if (r.edges === 'corner' && e.shiftKey && r.originW > 0 && r.originH > 0) {
+      const ratio = r.originW / r.originH;
+      nextH = Math.round(nextW / ratio);
+    }
+    nextW = Math.max(260, Math.min(1920, nextW));
+    nextH = Math.max(64, Math.min(1080, nextH));
+    setViewport({ width: nextW, height: nextH, preset: 'custom' });
+  };
+
+  const endResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!resizeRef.current) return;
+    e.stopPropagation();
+    resizeRef.current = null;
+    setIsResizing(false);
+  };
   const [panMode, setPanMode] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -602,8 +669,8 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               if (!drag) return;
               const dx = (e.clientX - drag.startX) / drag.scale;
               const dy = (e.clientY - drag.startY) / drag.scale;
-              const maxW = drag.target === 'webcam' ? 1920 - 384 : Math.max(0, 1920 - viewport.width);
-              const maxH = drag.target === 'webcam' ? 1080 - 216 : Math.max(0, 1080 - viewport.height);
+              const maxW = drag.target === 'webcam' ? Math.max(0, 1920 - webcamSize.width) : Math.max(0, 1920 - viewport.width);
+              const maxH = drag.target === 'webcam' ? Math.max(0, 1080 - webcamSize.height) : Math.max(0, 1080 - viewport.height);
               const next = {
                 x: Math.max(0, Math.min(maxW, Math.round(drag.originX + dx))),
                 y: Math.max(0, Math.min(maxH, Math.round(drag.originY + dy))),
@@ -634,34 +701,48 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
                     1920 × 1080 (16:9)
                   </span>
 
-                  {/* Draggable Webcam Placeholder */}
+                  {/* Draggable & Resizable (16:9) Webcam Placeholder */}
                   <div
                     onPointerDown={(e) => startMockupDrag('webcam', e)}
                     onPointerMove={moveMockupDrag}
                     onPointerUp={endMockupDrag}
                     onPointerCancel={endMockupDrag}
-                    className="absolute flex cursor-grab active:cursor-grabbing flex-col items-center justify-center gap-2 border-2 border-dashed border-white/35 bg-zinc-900/80 text-white/75 select-none"
+                    className="group absolute flex cursor-grab active:cursor-grabbing flex-col items-center justify-center gap-2 border-2 border-dashed border-white/35 bg-zinc-900/80 text-white/75 select-none"
                     style={{
-                      left: `${webcamPos.x}px`,
-                      top: `${webcamPos.y}px`,
-                      width: '384px',
-                      height: '216px',
+                      left: `${Math.min(webcamPos.x, Math.max(0, 1920 - webcamSize.width))}px`,
+                      top: `${Math.min(webcamPos.y, Math.max(0, 1080 - webcamSize.height))}px`,
+                      width: `${webcamSize.width}px`,
+                      height: `${webcamSize.height}px`,
                     }}
                   >
                     <Video className="h-10 w-10" aria-hidden="true" />
                     <span className="font-mono-code text-lg font-semibold">{t('preview.webcamLabel')}</span>
+                    <span className="font-mono-code text-sm text-white/50">
+                      {webcamSize.width} × {webcamSize.height}
+                    </span>
+                    <div
+                      role="separator"
+                      aria-label="Resize webcam"
+                      onPointerDown={(e) => startResize('webcam', 'corner', mockupScale, e)}
+                      onPointerMove={moveResize}
+                      onPointerUp={endResize}
+                      onPointerCancel={endResize}
+                      className="absolute -right-2 -bottom-2 h-6 w-6 cursor-nwse-resize border-2 border-[var(--color-accent)] bg-[var(--color-background)] opacity-80 transition-opacity hover:opacity-100"
+                    />
                   </div>
 
-                  {/* Draggable Live Chat Box at Real 1080p Proportion */}
+                  {/* Draggable & Resizable Live Chat Box at Real 1080p Proportion */}
                   <div
                     onPointerDown={(e) => startMockupDrag('chat', e)}
                     onPointerMove={moveMockupDrag}
                     onPointerUp={endMockupDrag}
                     onPointerCancel={endMockupDrag}
-                    className="absolute cursor-grab active:cursor-grabbing"
+                    className="group absolute cursor-grab active:cursor-grabbing"
                     style={{
                       left: `${Math.min(chatPos.x, Math.max(0, 1920 - viewport.width))}px`,
                       top: `${Math.min(chatPos.y, Math.max(0, 1080 - viewport.height))}px`,
+                      width: `${viewport.width}px`,
+                      height: `${viewport.height}px`,
                     }}
                   >
                     <PreviewFrame
@@ -674,6 +755,33 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
                       panY={0}
                       isDragging={false}
                       disablePointerEvents={true}
+                    />
+                    <div
+                      role="separator"
+                      aria-label="Resize chat width"
+                      onPointerDown={(e) => startResize('chat', 'right', mockupScale, e)}
+                      onPointerMove={moveResize}
+                      onPointerUp={endResize}
+                      onPointerCancel={endResize}
+                      className="absolute top-0 -right-2 h-full w-4 cursor-ew-resize hover:bg-[var(--color-accent)]/35 transition-colors"
+                    />
+                    <div
+                      role="separator"
+                      aria-label="Resize chat height"
+                      onPointerDown={(e) => startResize('chat', 'bottom', mockupScale, e)}
+                      onPointerMove={moveResize}
+                      onPointerUp={endResize}
+                      onPointerCancel={endResize}
+                      className="absolute -bottom-2 left-0 h-4 w-full cursor-ns-resize hover:bg-[var(--color-accent)]/35 transition-colors"
+                    />
+                    <div
+                      role="separator"
+                      aria-label="Resize chat corner"
+                      onPointerDown={(e) => startResize('chat', 'corner', mockupScale, e)}
+                      onPointerMove={moveResize}
+                      onPointerUp={endResize}
+                      onPointerCancel={endResize}
+                      className="absolute -right-2.5 -bottom-2.5 h-6 w-6 cursor-nwse-resize border-2 border-[var(--color-accent)] bg-[var(--color-background)] opacity-85 transition-opacity hover:opacity-100"
                     />
                   </div>
                 </div>
@@ -691,8 +799,40 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               panX={pan.x}
               panY={pan.y}
               isDragging={isDragging}
-              disablePointerEvents={panMode}
+              disablePointerEvents={panMode || isResizing}
             />
+            {!panMode && (
+              <>
+                <div
+                  role="separator"
+                  aria-label="Resize preview width"
+                  onPointerDown={(e) => startResize('chat', 'right', effectiveScale, e)}
+                  onPointerMove={moveResize}
+                  onPointerUp={endResize}
+                  onPointerCancel={endResize}
+                  className="absolute top-0 -right-1.5 h-full w-3 cursor-ew-resize hover:bg-[var(--color-accent)]/30 transition-colors"
+                />
+                <div
+                  role="separator"
+                  aria-label="Resize preview height"
+                  onPointerDown={(e) => startResize('chat', 'bottom', effectiveScale, e)}
+                  onPointerMove={moveResize}
+                  onPointerUp={endResize}
+                  onPointerCancel={endResize}
+                  className="absolute -bottom-1.5 left-0 h-3 w-full cursor-ns-resize hover:bg-[var(--color-accent)]/30 transition-colors"
+                />
+                <div
+                  role="separator"
+                  aria-label="Resize preview corner"
+                  title="Drag to resize (hold Shift for proportional)"
+                  onPointerDown={(e) => startResize('chat', 'corner', effectiveScale, e)}
+                  onPointerMove={moveResize}
+                  onPointerUp={endResize}
+                  onPointerCancel={endResize}
+                  className="absolute -right-1.5 -bottom-1.5 h-3.5 w-3.5 cursor-nwse-resize border border-[var(--color-accent)] bg-[var(--color-background)] opacity-75 transition-opacity hover:opacity-100"
+                />
+              </>
+            )}
           </div>
         )}
 

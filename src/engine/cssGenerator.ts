@@ -108,7 +108,11 @@ function buildRoleCss(
 
   const safeTag = role.tagText ? sanitizeCssString(role.tagText) : '';
   if (safeTag) {
-    lines.push(`${selector}::before {`);
+    const beforeSelector = selector
+      .split(',')
+      .map((part) => `${part.trim()}::before`)
+      .join(',\n');
+    lines.push(`${beforeSelector} {`);
     lines.push(`  content: "${safeTag}" !important;`);
     lines.push(`  display: inline-flex !important;`);
     lines.push(`  align-items: center !important;`);
@@ -596,33 +600,6 @@ yt-live-chat-author-chip #chat-badges:empty {
     );
   }
   parts.push(`yt-live-chat-text-message-renderer {\n${itemRules.join('\n')}\n}`);
-
-  if (layout.bubbleTail && !isHorizontal && !hasImageFrame) {
-    const isRight = layout.alignment === 'right';
-    const tailColor = layout.accentBorderLeftWidth > 0 && !isRight ? layout.accentBorderLeftColor : containerBg;
-    parts.push(`yt-live-chat-text-message-renderer {
-  position: relative !important;
-  margin-${isRight ? 'right' : 'left'}: 8px !important;
-}
-
-yt-live-chat-text-message-renderer::before {
-  content: "" !important;
-  position: absolute !important;
-  top: 12px !important;
-  ${isRight ? 'right: -7px !important;' : 'left: -7px !important;'}
-  width: 0 !important;
-  height: 0 !important;
-  border-top: 6px solid transparent !important;
-  border-bottom: 6px solid transparent !important;
-  ${isRight ? `border-left: 7px solid ${tailColor} !important;` : `border-right: 7px solid ${tailColor} !important;`}
-}`);
-  }
-
-  if (layout.zebraRows) {
-    parts.push(`yt-live-chat-text-message-renderer:nth-child(even) {
-  box-shadow: inset 0 0 0 999px rgba(255, 255, 255, 0.045), ${boxShadow} !important;
-}`);
-  }
 
   if (animDecls.length > 0) {
     parts.push(`yt-live-chat-text-message-renderer,

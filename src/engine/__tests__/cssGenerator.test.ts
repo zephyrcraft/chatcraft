@@ -258,15 +258,13 @@ describe('cssGenerator', () => {
     expect(unsafeCss).not.toContain('javascript:');
   });
 
-  it('supports exit animation styles, max lines, font pairing, role tags, shimmer, bubble tail, and zebra rows', () => {
+  it('supports exit animation styles, max lines, font pairing, role tags, and event shimmer', () => {
     const css = generateYouTubeChatCss({
       ...DEFAULT_THEME_CONFIG,
       layout: {
         ...DEFAULT_THEME_CONFIG.layout,
         messageLayout: 'stacked',
         maxMessageLines: 3,
-        bubbleTail: true,
-        zebraRows: true,
         hideSystemMessages: true,
       },
       typography: {
@@ -297,10 +295,11 @@ describe('cssGenerator', () => {
     expect(css).toContain('family=Space+Grotesk:');
     expect(css).toContain('-webkit-line-clamp: 3 !important;');
     expect(css).toContain('yt-live-chat-viewer-engagement-message-renderer');
+    // Both comma-separated owner selectors must target ::before so #author-name text is preserved
+    expect(css).toContain('yt-live-chat-text-message-renderer[author-type="owner"] yt-live-chat-author-chip #author-name::before,');
+    expect(css).toContain('yt-live-chat-author-chip #author-name[type="owner"]::before {');
     expect(css).toContain('content: "HOST" !important;');
     expect(css).toContain('@keyframes chatcraft-shimmer');
-    expect(css).toContain('yt-live-chat-text-message-renderer::before');
-    expect(css).toContain('yt-live-chat-text-message-renderer:nth-child(even)');
     expect(css).toContain('filter: blur(8px)');
   });
 });

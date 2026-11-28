@@ -698,16 +698,6 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 onChange={(v) => updateLayout('shadowColor', v)}
               />
               <ToggleControl
-                label={t('layout.bubbleTail')}
-                checked={Boolean(config.layout.bubbleTail)}
-                onChange={(v) => updateLayout('bubbleTail', v)}
-              />
-              <ToggleControl
-                label={t('layout.zebraRows')}
-                checked={Boolean(config.layout.zebraRows)}
-                onChange={(v) => updateLayout('zebraRows', v)}
-              />
-              <ToggleControl
                 label={t('layout.edgeFadeEnabled')}
                 checked={Boolean(config.layout.edgeFadeEnabled)}
                 onChange={(v) => updateLayout('edgeFadeEnabled', v)}
