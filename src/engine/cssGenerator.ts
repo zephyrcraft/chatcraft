@@ -458,7 +458,7 @@ yt-live-chat-author-chip #chat-badges:empty {
     ...(isHorizontal ? [`  flex-shrink: 0 !important;`, `  white-space: nowrap !important;`] : []),
     `  margin: 0 !important;`,
     `  padding: ${layout.paddingY}px ${layout.paddingX}px !important;`,
-    `  background-color: ${hasImageFrame ? 'transparent' : containerBg} !important;`,
+    `  background-color: ${containerBg} !important;`,
     ...(hasImageFill
       ? [
           `  background-image: linear-gradient(${containerBg}, ${containerBg}), url("${safeCardImageUrl}") !important;`,

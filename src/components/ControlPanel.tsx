@@ -346,11 +346,16 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         role="tabpanel"
         id={`panel-${activeTab}`}
         aria-labelledby={`tab-${activeTab}`}
-        className={`flex-1 md:flex-none md:w-[290px] lg:w-[320px] xl:w-[380px] min-w-0 p-3 flex flex-col gap-2 animate-panel-in ${
+        className={`flex-1 md:flex-none md:w-[290px] lg:w-[320px] xl:w-[380px] min-w-0 flex flex-col animate-panel-in ${
           activeTab === 'customCss' ? 'h-full overflow-hidden' : 'md:overflow-y-auto'
         }`}
       >
-        <div key={activeTab} className="flex flex-col gap-2 flex-1 min-h-0 animate-panel-in">
+        <div
+          key={activeTab}
+          className={`flex flex-col gap-2 p-3 animate-panel-in ${
+            activeTab === 'customCss' ? 'flex-1 min-h-0' : ''
+          }`}
+        >
         {activeTab === 'presets' && (
           <PresetGallery
             activePresetId={activePresetId}
@@ -461,7 +466,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
               />
               {config.layout.cardImageEnabled && (
                 <div
-                  className="flex flex-col gap-2.5 border p-2.5"
+                  className="flex flex-col gap-2 border p-2.5"
                   style={{
                     backgroundColor: 'var(--color-background)',
                     borderColor: 'var(--color-border)',
