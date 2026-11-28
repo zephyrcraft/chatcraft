@@ -173,12 +173,61 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
     e.stopPropagation();
     const dx = (e.clientX - r.startX) / r.scale;
     const dy = (e.clientY - r.startY) / r.scale;
+    const SNAP = 24;
 
     if (r.target === 'webcam') {
       // Keep strict 16:9 aspect ratio for webcam
       const deltaW = Math.abs(dx) >= Math.abs(dy * (16 / 9)) ? dx : dy * (16 / 9);
-      const nextW = Math.max(192, Math.min(960, Math.round(r.originW + deltaW)));
-      const nextH = Math.round((nextW * 9) / 16);
+      let nextW = Math.max(192, Math.min(960, Math.round(r.originW + deltaW)));
+      let nextH = Math.round((nextW * 9) / 16);
+      let guideX: number | null = null;
+      let guideY: number | null = null;
+
+      if (!e.altKey) {
+        const wx = Math.min(webcamPos.x, Math.max(0, 1920 - r.originW));
+        const wy = Math.min(webcamPos.y, Math.max(0, 1080 - r.originH));
+        const cx = Math.min(chatPos.x, Math.max(0, 1920 - viewport.width));
+        const cy = Math.min(chatPos.y, Math.max(0, 1080 - viewport.height));
+        const cw = viewport.width;
+        const ch = viewport.height;
+
+        const candidates: Array<{ w: number; h: number; gx: number | null; gy: number | null; dist: number }> = [];
+        const addWidthCandidate = (targetW: number, gx: number) => {
+          if (targetW < 192 || targetW > 960) return;
+          const dist = Math.abs(nextW - targetW);
+          if (dist <= SNAP) {
+            candidates.push({ w: targetW, h: Math.round((targetW * 9) / 16), gx, gy: null, dist });
+          }
+        };
+        const addHeightCandidate = (targetH: number, gy: number) => {
+          const targetW = Math.round((targetH * 16) / 9);
+          if (targetW < 192 || targetW > 960) return;
+          const dist = Math.abs(nextH - targetH);
+          if (dist <= SNAP) {
+            candidates.push({ w: targetW, h: targetH, gx: null, gy, dist });
+          }
+        };
+
+        addWidthCandidate(cw, wx + cw); // match chat width
+        addWidthCandidate(cx - wx, cx); // right edge flush to chat left
+        addWidthCandidate(cx + cw - wx, cx + cw); // right edge aligned to chat right
+        addWidthCandidate(1920 - wx, 1920); // right edge flush to canvas
+        addHeightCandidate(ch, wy + ch); // match chat height
+        addHeightCandidate(cy - wy, cy); // bottom edge flush to chat top
+        addHeightCandidate(cy + ch - wy, cy + ch); // bottom edge aligned to chat bottom
+        addHeightCandidate(1080 - wy, 1080); // bottom edge flush to canvas
+
+        if (candidates.length > 0) {
+          candidates.sort((a, b) => a.dist - b.dist);
+          const best = candidates[0];
+          nextW = best.w;
+          nextH = best.h;
+          guideX = best.gx;
+          guideY = best.gy;
+        }
+      }
+
+      setSnapGuides({ x: guideX, y: guideY });
       setWebcamSize({ width: nextW, height: nextH });
       return;
     }
@@ -191,6 +240,61 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
     }
     nextW = Math.max(260, Math.min(1920, nextW));
     nextH = Math.max(64, Math.min(1080, nextH));
+
+    if (mockup16x9) {
+      let guideX: number | null = null;
+      let guideY: number | null = null;
+
+      if (!e.altKey) {
+        const cx = Math.min(chatPos.x, Math.max(0, 1920 - r.originW));
+        const cy = Math.min(chatPos.y, Math.max(0, 1080 - r.originH));
+        const wx = Math.min(webcamPos.x, Math.max(0, 1920 - webcamSize.width));
+        const wy = Math.min(webcamPos.y, Math.max(0, 1080 - webcamSize.height));
+        const ww = webcamSize.width;
+        const wh = webcamSize.height;
+
+        if (r.edges !== 'bottom') {
+          const wCandidates: Array<{ w: number; guide: number }> = [
+            { w: ww, guide: cx + ww },             // match webcam width
+            { w: wx - cx, guide: wx },             // right edge flush to webcam left
+            { w: wx + ww - cx, guide: wx + ww },   // right edge aligned to webcam right
+            { w: 1920 - cx, guide: 1920 },         // right edge flush to canvas
+          ];
+          let bestWDist = SNAP + 1;
+          for (const c of wCandidates) {
+            if (c.w < 260 || c.w > 1920) continue;
+            const dist = Math.abs(nextW - c.w);
+            if (dist < bestWDist) {
+              bestWDist = dist;
+              nextW = c.w;
+              guideX = c.guide;
+            }
+          }
+        }
+
+        if (r.edges !== 'right') {
+          const hCandidates: Array<{ h: number; guide: number }> = [
+            { h: wh, guide: cy + wh },             // match webcam height
+            { h: wy - cy, guide: wy },             // bottom edge flush to webcam top
+            { h: wy + wh - cy, guide: wy + wh },   // bottom edge aligned to webcam bottom
+            { h: 1080 - cy, guide: 1080 },         // bottom edge flush to canvas
+          ];
+          let bestHDist = SNAP + 1;
+          for (const c of hCandidates) {
+            if (c.h < 64 || c.h > 1080) continue;
+            const dist = Math.abs(nextH - c.h);
+            if (dist < bestHDist) {
+              bestHDist = dist;
+              nextH = c.h;
+              guideY = c.guide;
+            }
+          }
+        }
+      }
+
+      setSnapGuides({ x: guideX, y: guideY });
+    }
+
     setViewport({ width: nextW, height: nextH, preset: 'custom' });
   };
 
@@ -199,6 +303,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
     e.stopPropagation();
     resizeRef.current = null;
     setIsResizing(false);
+    setSnapGuides({ x: null, y: null });
   };
   const [panMode, setPanMode] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
