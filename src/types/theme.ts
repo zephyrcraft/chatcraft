@@ -47,6 +47,7 @@ export interface RoleStyleConfig {
   useCardHighlight?: boolean;
   cardBgColor?: string;
   cardBorderColor?: string;
+  tagText?: string;
 }
 
 export interface SpecialEventConfig {
@@ -56,6 +57,7 @@ export interface SpecialEventConfig {
   useCustomBg: boolean;
   customBgColor: string;
   customTextColor: string;
+  shimmer?: boolean;
 }
 
 export interface ChatLayoutConfig {
@@ -65,6 +67,7 @@ export interface ChatLayoutConfig {
   paddingX: number;
   paddingY: number;
   maxWidth: number;
+  maxMessageLines?: number;
   containerBgColor: string;
   containerBgOpacity: number;
   useGradientBg?: boolean;
@@ -75,6 +78,8 @@ export interface ChatLayoutConfig {
   cardImageUrl?: string;
   cardImageSlice?: number;
   cardImageBorderWidth?: number;
+  bubbleTail?: boolean;
+  zebraRows?: boolean;
   backdropBlur: number;
   borderWidth: number;
   borderColor: string;
@@ -90,11 +95,15 @@ export interface ChatLayoutConfig {
   hideInput: boolean;
   hideTicker: boolean;
   hidePinned: boolean;
+  hideSystemMessages?: boolean;
 }
 
 export interface ChatTypographyConfig {
   fontSource: 'google' | 'custom';
   fontFamily: string;
+  useSeparateAuthorFont?: boolean;
+  authorFontSource?: 'google' | 'custom';
+  authorFontFamily?: string;
   authorSize: number;
   authorWeight: number;
   messageSize: number;
@@ -149,6 +158,16 @@ export interface ChatAnimationConfig {
     | 'wipe-right';
   durationMs: number;
   autoHideEnabled: boolean;
+  exitStyle?:
+    | 'fade'
+    | 'slide-up'
+    | 'slide-down'
+    | 'slide-left'
+    | 'slide-right'
+    | 'zoom-out'
+    | 'blur-out'
+    | 'flip-x'
+    | 'wipe-left';
   autoHideDelaySec: number;
   autoHideFadeMs: number;
 }

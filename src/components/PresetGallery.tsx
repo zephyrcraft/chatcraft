@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Download, Trash2, Upload } from 'lucide-react';
 import { BUILT_IN_PRESETS } from '../data/presets';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -11,6 +11,8 @@ interface PresetGalleryProps {
   onSelectPreset: (presetId: string, config: ChatThemeConfig) => void;
   onSaveCustomPreset: (name: string) => void;
   onDeleteCustomPreset: (id: string) => void;
+  onExportAllPresets?: () => void;
+  onImportAllPresetsFile?: (file: File) => void;
 }
 
 export const PresetGallery: React.FC<PresetGalleryProps> = ({
@@ -19,10 +21,13 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
   onSelectPreset,
   onSaveCustomPreset,
   onDeleteCustomPreset,
+  onExportAllPresets,
+  onImportAllPresetsFile,
 }) => {
   const { t } = useI18n();
   const [presetName, setPresetName] = useState('');
   const [subTab, setSubTab] = useState<'builtIn' | 'saved'>('builtIn');
+  const importAllInputRef = useRef<HTMLInputElement | null>(null);
 
   const activeBuiltIn = BUILT_IN_PRESETS.find((p) => p.id === activePresetId);
   const activeSaved = savedPresets.find((p) => p.id === activePresetId);
@@ -228,6 +233,45 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
               {t('presets.saveButton')}
             </button>
           </form>
+
+          {(onExportAllPresets || onImportAllPresetsFile) && (
+            <div className="grid grid-cols-2 gap-2">
+              {onImportAllPresetsFile && (
+                <>
+                  <input
+                    ref={importAllInputRef}
+                    type="file"
+                    accept="application/json,.json"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) onImportAllPresetsFile(file);
+                      e.target.value = '';
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => importAllInputRef.current?.click()}
+                    className="inline-flex h-8 items-center justify-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-medium text-[var(--color-foreground)] transition-colors hover:bg-white/10"
+                  >
+                    <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{t('presets.importAll')}</span>
+                  </button>
+                </>
+              )}
+              {onExportAllPresets && (
+                <button
+                  type="button"
+                  disabled={savedPresets.length === 0}
+                  onClick={onExportAllPresets}
+                  className="inline-flex h-8 items-center justify-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-medium text-[var(--color-foreground)] transition-colors hover:bg-white/10 disabled:opacity-40"
+                >
+                  <Upload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t('presets.exportAll')}</span>
+                </button>
+              )}
+            </div>
+          )}
 
           {savedPresets.length === 0 ? (
             <div

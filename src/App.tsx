@@ -11,7 +11,9 @@ import { generateYouTubeChatCss } from './engine/cssGenerator';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import {
   deleteCustomPreset,
+  exportAllPresetsToJson,
   exportConfigToJson,
+  importAllPresetsFromJson,
   loadActiveConfig,
   loadSavedPresets,
   parseImportedJson,
@@ -158,6 +160,35 @@ const ChatCraftWorkspace: React.FC = () => {
     showToast(t('toast.resetDone'), 'success');
   };
 
+  const handleExportAllPresets = () => {
+    const json = exportAllPresetsToJson(savedPresets);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'chatcraft-presets-backup.json';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast(t('toast.presetsExported'), 'success');
+  };
+
+  const handleImportAllPresetsFile = async (file: File) => {
+    try {
+      const text = await file.text();
+      const parsed = importAllPresetsFromJson(text);
+      if (!parsed.ok) {
+        showToast(t('toast.jsonError'), 'error');
+        return;
+      }
+      setSavedPresets(parsed.presets);
+      showToast(t('toast.presetsImported'), 'success');
+    } catch {
+      showToast(t('toast.jsonError'), 'error');
+    }
+  };
+
   const handleExportJson = () => {
     const json = exportConfigToJson(config, activePresetId ?? 'ChatCraft Theme');
     const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
@@ -236,6 +267,11 @@ const ChatCraftWorkspace: React.FC = () => {
               onDeleteCustomPreset={handleDeleteCustomPreset}
               onImportJsonFile={handleImportJsonFile}
               onExportJson={handleExportJson}
+              onExportAllPresets={handleExportAllPresets}
+              onImportAllPresetsFile={handleImportAllPresetsFile}
+              onPaletteMatched={(ok) =>
+                showToast(ok ? t('toast.paletteMatched') : t('toast.paletteError'), ok ? 'success' : 'error')
+              }
               onOpenDonate={() => setDonateOpen(true)}
               onTestAnimation={() => setTestMessageSignal((n) => n + 1)}
             />

@@ -188,6 +188,73 @@ export function deleteCustomPreset(id: string): SavedPreset[] {
   return next;
 }
 
+export function exportAllPresetsToJson(presets: SavedPreset[]): string {
+  return JSON.stringify(
+    {
+      app: 'ChatCraft',
+      type: 'presets-backup',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      presets,
+    },
+    null,
+    2
+  );
+}
+
+export function importAllPresetsFromJson(
+  raw: string
+): { ok: true; presets: SavedPreset[]; importedCount: number } | { ok: false; error: string } {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    const list = Array.isArray(parsed)
+      ? parsed
+      : isRecord(parsed) && Array.isArray(parsed.presets)
+        ? parsed.presets
+        : null;
+    if (!list) {
+      return { ok: false, error: 'Backup file does not contain a presets array.' };
+    }
+
+    const incoming: SavedPreset[] = list
+      .filter(
+        (item): item is Record<string, unknown> =>
+          isRecord(item) && typeof item.name === 'string' && isLikelyConfigObject(item.config)
+      )
+      .map((item) => ({
+        id:
+          typeof item.id === 'string' && item.id.trim()
+            ? item.id
+            : `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name: (item.name as string).trim() || 'Imported Preset',
+        updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt : new Date().toISOString(),
+        config: mergeWithDefaults(item.config),
+      }));
+
+    if (incoming.length === 0) {
+      return { ok: false, error: 'No valid presets found in backup file.' };
+    }
+
+    const existing = loadSavedPresets();
+    const byName = new Map<string, SavedPreset>();
+    for (const p of existing) {
+      byName.set(p.name.toLowerCase(), p);
+    }
+    for (const p of incoming) {
+      byName.set(p.name.toLowerCase(), p);
+    }
+    const merged = Array.from(byName.values());
+    try {
+      localStorage.setItem(SAVED_PRESETS_KEY, JSON.stringify(merged));
+    } catch {
+      // Ignore storage quota errors
+    }
+    return { ok: true, presets: merged, importedCount: incoming.length };
+  } catch {
+    return { ok: false, error: 'Invalid JSON syntax.' };
+  }
+}
+
 export function exportConfigToJson(config: ChatThemeConfig, name?: string): string {
   const payload = {
     app: 'ChatCraft',

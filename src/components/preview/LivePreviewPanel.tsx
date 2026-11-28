@@ -7,11 +7,13 @@ import {
   MessageSquarePlus,
   Minimize2,
   Minus,
+  Monitor,
   Pause,
   Play,
   Plus,
   Send,
   Trash2,
+  Video,
   Zap,
 } from 'lucide-react';
 import { createSampleMessage, localizePreviewMessage, SAMPLE_MESSAGES } from '../../data/sampleMessages';
@@ -114,6 +116,17 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
   }, [messageLayout]);
   const [zoom, setZoom] = useState<number>(1);
   const [stageWidth, setStageWidth] = useState<number>(800);
+  const [mockup16x9, setMockup16x9] = useState(false);
+  const [webcamPos, setWebcamPos] = useState({ x: 40, y: 800 });
+  const [chatPos, setChatPos] = useState({ x: 1460, y: 240 });
+  const mockupDragRef = useRef<{
+    target: 'webcam' | 'chat';
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    scale: number;
+  } | null>(null);
   const [panMode, setPanMode] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -416,6 +429,20 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               />
             </div>
           )}
+          <button
+            type="button"
+            onClick={() => setMockup16x9((v) => !v)}
+            aria-pressed={mockup16x9}
+            title={t('preview.mockup16x9')}
+            className={`inline-flex h-8 items-center gap-1.5 border px-2 text-[11px] font-semibold transition-colors ${
+              mockup16x9
+                ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-[var(--color-on-accent)]'
+                : 'border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-foreground)] hover:bg-white/10'
+            }`}
+          >
+            <Monitor className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="hidden 2xl:inline">16:9</span>
+          </button>
         </div>
 
         {/* Stream Mode Controls */}
@@ -513,19 +540,123 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
           </div>
         )}
 
-        <div className="relative z-[1]">
-          <PreviewFrame
-            css={css}
-            messages={localizedMessages}
-            width={viewport.width}
-            height={viewport.height}
-            scale={effectiveScale}
-            panX={pan.x}
-            panY={pan.y}
-            isDragging={isDragging}
-            disablePointerEvents={panMode}
-          />
-        </div>
+        {mockup16x9 ? (
+          (() => {
+            const mockupScale = Math.max(0.2, Math.min((stageWidth - 36) / 1920, 0.48) * zoom);
+            const startMockupDrag = (
+              target: 'webcam' | 'chat',
+              e: React.PointerEvent<HTMLDivElement>
+            ) => {
+              e.stopPropagation();
+              const origin = target === 'webcam' ? webcamPos : chatPos;
+              mockupDragRef.current = {
+                target,
+                startX: e.clientX,
+                startY: e.clientY,
+                originX: origin.x,
+                originY: origin.y,
+                scale: mockupScale,
+              };
+              e.currentTarget.setPointerCapture(e.pointerId);
+            };
+            const moveMockupDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+              const drag = mockupDragRef.current;
+              if (!drag) return;
+              const dx = (e.clientX - drag.startX) / drag.scale;
+              const dy = (e.clientY - drag.startY) / drag.scale;
+              const maxW = drag.target === 'webcam' ? 1920 - 384 : Math.max(0, 1920 - viewport.width);
+              const maxH = drag.target === 'webcam' ? 1080 - 216 : Math.max(0, 1080 - viewport.height);
+              const next = {
+                x: Math.max(0, Math.min(maxW, Math.round(drag.originX + dx))),
+                y: Math.max(0, Math.min(maxH, Math.round(drag.originY + dy))),
+              };
+              if (drag.target === 'webcam') setWebcamPos(next);
+              else setChatPos(next);
+            };
+            const endMockupDrag = () => {
+              mockupDragRef.current = null;
+            };
+            return (
+              <div
+                className="relative z-[1] border border-white/20 bg-black/35 shadow-2xl overflow-hidden"
+                style={{
+                  width: `${Math.round(1920 * mockupScale)}px`,
+                  height: `${Math.round(1080 * mockupScale)}px`,
+                }}
+              >
+                <div
+                  className="relative origin-top-left"
+                  style={{
+                    width: '1920px',
+                    height: '1080px',
+                    transform: `scale(${mockupScale})`,
+                  }}
+                >
+                  <span className="font-mono-code pointer-events-none absolute top-4 left-4 border border-white/15 bg-black/60 px-2.5 py-1 text-lg font-semibold text-white/60">
+                    1920 × 1080 (16:9)
+                  </span>
+
+                  {/* Draggable Webcam Placeholder */}
+                  <div
+                    onPointerDown={(e) => startMockupDrag('webcam', e)}
+                    onPointerMove={moveMockupDrag}
+                    onPointerUp={endMockupDrag}
+                    onPointerCancel={endMockupDrag}
+                    className="absolute flex cursor-grab active:cursor-grabbing flex-col items-center justify-center gap-2 border-2 border-dashed border-white/35 bg-zinc-900/80 text-white/75 select-none"
+                    style={{
+                      left: `${webcamPos.x}px`,
+                      top: `${webcamPos.y}px`,
+                      width: '384px',
+                      height: '216px',
+                    }}
+                  >
+                    <Video className="h-10 w-10" aria-hidden="true" />
+                    <span className="font-mono-code text-lg font-semibold">{t('preview.webcamLabel')}</span>
+                  </div>
+
+                  {/* Draggable Live Chat Box at Real 1080p Proportion */}
+                  <div
+                    onPointerDown={(e) => startMockupDrag('chat', e)}
+                    onPointerMove={moveMockupDrag}
+                    onPointerUp={endMockupDrag}
+                    onPointerCancel={endMockupDrag}
+                    className="absolute cursor-grab active:cursor-grabbing"
+                    style={{
+                      left: `${Math.min(chatPos.x, Math.max(0, 1920 - viewport.width))}px`,
+                      top: `${Math.min(chatPos.y, Math.max(0, 1080 - viewport.height))}px`,
+                    }}
+                  >
+                    <PreviewFrame
+                      css={css}
+                      messages={localizedMessages}
+                      width={viewport.width}
+                      height={viewport.height}
+                      scale={1}
+                      panX={0}
+                      panY={0}
+                      isDragging={false}
+                      disablePointerEvents={true}
+                    />
+                  </div>
+                </div>
+              </div>
+            );
+          })()
+        ) : (
+          <div className="relative z-[1]">
+            <PreviewFrame
+              css={css}
+              messages={localizedMessages}
+              width={viewport.width}
+              height={viewport.height}
+              scale={effectiveScale}
+              panX={pan.x}
+              panY={pan.y}
+              isDragging={isDragging}
+              disablePointerEvents={panMode}
+            />
+          </div>
+        )}
 
         {/* Bottom-Left OBS Pill Badge */}
         <span

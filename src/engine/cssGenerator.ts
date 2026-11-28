@@ -78,6 +78,10 @@ function avatarBorderRadius(shape: ChatThemeConfig['avatarAndMeta']['avatarShape
   }
 }
 
+function sanitizeCssString(raw: string): string {
+  return raw.replace(/["'\\\r\n]/g, '').trim().slice(0, 12);
+}
+
 function buildRoleCss(
   selector: string,
   role: RoleStyleConfig,
@@ -101,6 +105,24 @@ function buildRoleCss(
     lines.push(`  border-radius: 0 !important;`);
   }
   lines.push(`}`);
+
+  const safeTag = role.tagText ? sanitizeCssString(role.tagText) : '';
+  if (safeTag) {
+    lines.push(`${selector}::before {`);
+    lines.push(`  content: "${safeTag}" !important;`);
+    lines.push(`  display: inline-flex !important;`);
+    lines.push(`  align-items: center !important;`);
+    lines.push(`  margin-right: 5px !important;`);
+    lines.push(`  padding: 1px 5px !important;`);
+    lines.push(`  font-size: 0.72em !important;`);
+    lines.push(`  font-weight: 800 !important;`);
+    lines.push(`  letter-spacing: 0.04em !important;`);
+    lines.push(`  line-height: 1.2 !important;`);
+    lines.push(`  background-color: ${role.usePill ? 'rgba(0, 0, 0, 0.22)' : role.pillBgColor} !important;`);
+    lines.push(`  color: ${role.authorColor} !important;`);
+    lines.push(`  border-radius: 3px !important;`);
+    lines.push(`}`);
+  }
 
   if (role.useMessageOverride) {
     lines.push(`${baseMsgSelector} {`);
@@ -169,6 +191,21 @@ function buildSpecialEventCss(
     lines.push(`${tag} #content {`);
     lines.push(`  background-color: ${cfg.customBgColor} !important;`);
     lines.push(`  color: ${cfg.customTextColor} !important;`);
+    lines.push(`}`);
+  }
+
+  if (cfg.shimmer) {
+    lines.push(`${tag} {`);
+    lines.push(`  position: relative !important;`);
+    lines.push(`}`);
+    lines.push(`${tag}::after {`);
+    lines.push(`  content: "" !important;`);
+    lines.push(`  position: absolute !important;`);
+    lines.push(`  inset: 0 !important;`);
+    lines.push(`  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.24) 48%, transparent 76%) !important;`);
+    lines.push(`  transform: translateX(-120%) !important;`);
+    lines.push(`  animation: chatcraft-shimmer 3.2s ease-in-out infinite !important;`);
+    lines.push(`  pointer-events: none !important;`);
     lines.push(`}`);
   }
   return lines.join('\n');
@@ -261,7 +298,48 @@ function buildGiftCss(
     lines.push(`  color: ${textColor} !important;`);
   }
   lines.push(`}`);
+  if (cfg.shimmer) {
+    lines.push(`yt-gift-message-view-model #gift-message-v2,`);
+    lines.push(`#gift-message-v2 {`);
+    lines.push(`  position: relative !important;`);
+    lines.push(`  overflow: hidden !important;`);
+    lines.push(`}`);
+    lines.push(`yt-gift-message-view-model #gift-message-v2::after,`);
+    lines.push(`#gift-message-v2::after {`);
+    lines.push(`  content: "" !important;`);
+    lines.push(`  position: absolute !important;`);
+    lines.push(`  inset: 0 !important;`);
+    lines.push(`  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.24) 48%, transparent 76%) !important;`);
+    lines.push(`  transform: translateX(-120%) !important;`);
+    lines.push(`  animation: chatcraft-shimmer 3.2s ease-in-out infinite !important;`);
+    lines.push(`  pointer-events: none !important;`);
+    lines.push(`}`);
+  }
   return lines.join('\n');
+}
+
+function buildExitKeyframes(exitStyle: NonNullable<ChatThemeConfig['animation']['exitStyle']>): string {
+  switch (exitStyle) {
+    case 'slide-up':
+      return `@keyframes chatcraft-out {\n  from { opacity: 1; transform: translateY(0); }\n  to { opacity: 0; transform: translateY(-16px); }\n}`;
+    case 'slide-down':
+      return `@keyframes chatcraft-out {\n  from { opacity: 1; transform: translateY(0); }\n  to { opacity: 0; transform: translateY(16px); }\n}`;
+    case 'slide-left':
+      return `@keyframes chatcraft-out {\n  from { opacity: 1; transform: translateX(0); }\n  to { opacity: 0; transform: translateX(-28px); }\n}`;
+    case 'slide-right':
+      return `@keyframes chatcraft-out {\n  from { opacity: 1; transform: translateX(0); }\n  to { opacity: 0; transform: translateX(28px); }\n}`;
+    case 'zoom-out':
+      return `@keyframes chatcraft-out {\n  from { opacity: 1; transform: scale(1); }\n  to { opacity: 0; transform: scale(0.75); }\n}`;
+    case 'blur-out':
+      return `@keyframes chatcraft-out {\n  from { opacity: 1; filter: blur(0); transform: translateY(0); }\n  to { opacity: 0; filter: blur(8px); transform: translateY(-4px); }\n}`;
+    case 'flip-x':
+      return `@keyframes chatcraft-out {\n  from { opacity: 1; transform: perspective(420px) rotateX(0deg); transform-origin: bottom center; }\n  to { opacity: 0; transform: perspective(420px) rotateX(55deg); transform-origin: bottom center; }\n}`;
+    case 'wipe-left':
+      return `@keyframes chatcraft-out {\n  from { opacity: 1; clip-path: inset(0 0 0 0); }\n  to { opacity: 0.2; clip-path: inset(0 100% 0 0); }\n}`;
+    case 'fade':
+    default:
+      return `@keyframes chatcraft-out {\n  from { opacity: 1; }\n  to { opacity: 0; }\n}`;
+  }
 }
 
 function buildEntranceKeyframes(entrance: ChatThemeConfig['animation']['entrance']): string {
@@ -315,10 +393,21 @@ function getEntranceEasing(entrance: ChatThemeConfig['animation']['entrance']): 
 export function generateYouTubeChatCss(config: ChatThemeConfig): string {
   const { layout, typography, avatarAndMeta, roles, events, animation, customCss } = config;
   const safeFont = sanitizeFontFamily(typography.fontFamily);
+  const useSeparateAuthorFont = Boolean(typography.useSeparateAuthorFont && typography.authorFontFamily?.trim());
+  const safeAuthorFont = useSeparateAuthorFont
+    ? sanitizeFontFamily(typography.authorFontFamily ?? typography.fontFamily)
+    : safeFont;
   const parts: string[] = [];
 
   if (typography.fontSource === 'google') {
     parts.push(`@import url('${buildGoogleFontImportUrl(safeFont)}');`);
+  }
+  if (
+    useSeparateAuthorFont &&
+    (typography.authorFontSource ?? 'google') === 'google' &&
+    safeAuthorFont.toLowerCase() !== safeFont.toLowerCase()
+  ) {
+    parts.push(`@import url('${buildGoogleFontImportUrl(safeAuthorFont)}');`);
   }
 
   parts.push(`/* Generated by ChatCraft — YouTube Live Chat OBS CSS */`);
@@ -334,9 +423,10 @@ export function generateYouTubeChatCss(config: ChatThemeConfig): string {
     hideSelectors.push('yt-live-chat-ticker-renderer');
   }
   if (layout.hidePinned) {
+    hideSelectors.push('#pinned-message', 'yt-live-chat-banner-manager', 'yt-live-chat-banner-renderer');
+  }
+  if (layout.hideSystemMessages !== false) {
     hideSelectors.push(
-      '#pinned-message',
-      'yt-live-chat-banner-manager',
       'yt-live-chat-viewer-engagement-message-renderer',
       'yt-live-chat-mode-change-message-renderer'
     );
@@ -507,6 +597,33 @@ yt-live-chat-author-chip #chat-badges:empty {
   }
   parts.push(`yt-live-chat-text-message-renderer {\n${itemRules.join('\n')}\n}`);
 
+  if (layout.bubbleTail && !isHorizontal && !hasImageFrame) {
+    const isRight = layout.alignment === 'right';
+    const tailColor = layout.accentBorderLeftWidth > 0 && !isRight ? layout.accentBorderLeftColor : containerBg;
+    parts.push(`yt-live-chat-text-message-renderer {
+  position: relative !important;
+  margin-${isRight ? 'right' : 'left'}: 8px !important;
+}
+
+yt-live-chat-text-message-renderer::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 12px !important;
+  ${isRight ? 'right: -7px !important;' : 'left: -7px !important;'}
+  width: 0 !important;
+  height: 0 !important;
+  border-top: 6px solid transparent !important;
+  border-bottom: 6px solid transparent !important;
+  ${isRight ? `border-left: 7px solid ${tailColor} !important;` : `border-right: 7px solid ${tailColor} !important;`}
+}`);
+  }
+
+  if (layout.zebraRows) {
+    parts.push(`yt-live-chat-text-message-renderer:nth-child(even) {
+  box-shadow: inset 0 0 0 999px rgba(255, 255, 255, 0.045), ${boxShadow} !important;
+}`);
+  }
+
   if (animDecls.length > 0) {
     parts.push(`yt-live-chat-text-message-renderer,
 yt-live-chat-paid-message-renderer,
@@ -548,7 +665,7 @@ yt-gift-message-view-model {
 }
 
 yt-live-chat-author-chip #author-name {
-  font-size: ${typography.authorSize}px !important;
+  ${useSeparateAuthorFont ? `font-family: '${safeAuthorFont}', 'Inter', system-ui, sans-serif !important;\n  ` : ''}font-size: ${typography.authorSize}px !important;
   font-weight: ${typography.authorWeight} !important;
   line-height: 1.25 !important;
   text-shadow: ${textShadow} !important;
@@ -556,8 +673,8 @@ yt-live-chat-author-chip #author-name {
 }
 
 yt-live-chat-text-message-renderer #message {
-  display: ${layout.messageLayout === 'stacked' ? 'block' : 'inline'} !important;
-  font-size: ${typography.messageSize}px !important;
+  display: ${!isHorizontal && (layout.maxMessageLines ?? 0) > 0 ? '-webkit-box' : layout.messageLayout === 'stacked' ? 'block' : 'inline'} !important;
+  ${!isHorizontal && (layout.maxMessageLines ?? 0) > 0 ? `-webkit-line-clamp: ${layout.maxMessageLines} !important;\n  -webkit-box-orient: vertical !important;\n  overflow: hidden !important;\n  ` : ''}font-size: ${typography.messageSize}px !important;
   font-weight: ${typography.messageWeight} !important;
   line-height: ${typography.lineHeight} !important;
   color: ${typography.messageColor} !important;
@@ -761,7 +878,17 @@ yt-live-chat-paid-sticker-renderer #sticker img {
     keyframeBlocks.push(inKf);
   }
   if (animation.autoHideEnabled) {
-    keyframeBlocks.push(`@keyframes chatcraft-out {\n  from { opacity: 1; }\n  to { opacity: 0; }\n}`);
+    keyframeBlocks.push(buildExitKeyframes(animation.exitStyle ?? 'fade'));
+  }
+  const hasAnyShimmer =
+    events.superChat.shimmer ||
+    events.superSticker.shimmer ||
+    events.membership.shimmer ||
+    events.gift.shimmer;
+  if (hasAnyShimmer) {
+    keyframeBlocks.push(
+      `@keyframes chatcraft-shimmer {\n  0%, 70% { transform: translateX(-120%); }\n  100% { transform: translateX(120%); }\n}`
+    );
   }
   if (keyframeBlocks.length > 0) {
     parts.push(keyframeBlocks.join('\n\n'));

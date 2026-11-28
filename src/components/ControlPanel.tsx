@@ -15,11 +15,13 @@ import {
   Upload,
   UserCircle2,
   Users,
+  Wand2,
 } from 'lucide-react';
 import { GOOGLE_FONTS } from '../data/fonts';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { compressImageFileToDataUrl, estimateDataUrlKb } from '../lib/imageCodec';
+import { extractPaletteFromImage } from '../lib/paletteExtractor';
 import type {
   ChatThemeConfig,
   RoleStyleConfig,
@@ -55,6 +57,9 @@ interface ControlPanelProps {
   onDeleteCustomPreset: (id: string) => void;
   onImportJsonFile?: (file: File) => void;
   onExportJson?: () => void;
+  onExportAllPresets?: () => void;
+  onImportAllPresetsFile?: (file: File) => void;
+  onPaletteMatched?: (ok: boolean) => void;
   onOpenDonate?: () => void;
   onTestAnimation?: () => void;
 }
@@ -80,6 +85,9 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   onDeleteCustomPreset,
   onImportJsonFile,
   onExportJson,
+  onExportAllPresets,
+  onImportAllPresetsFile,
+  onPaletteMatched,
   onOpenDonate,
   onTestAnimation,
 }) => {
@@ -105,6 +113,30 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         cardImageUrl: result.dataUrl,
       },
     });
+  };
+
+  const handleMatchColorsFromImage = async () => {
+    const src = config.layout.cardImageUrl?.trim();
+    if (!src) return;
+    const palette = await extractPaletteFromImage(src);
+    if (!palette) {
+      onPaletteMatched?.(false);
+      return;
+    }
+    onChange({
+      ...config,
+      layout: {
+        ...config.layout,
+        containerBgColor: palette.cardBg,
+        borderColor: palette.borderColor,
+        accentBorderLeftColor: palette.accentColor,
+      },
+      typography: {
+        ...config.typography,
+        messageColor: palette.textColor,
+      },
+    });
+    onPaletteMatched?.(true);
   };
 
   const updateLayout = <K extends keyof ChatThemeConfig['layout']>(
@@ -363,6 +395,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             onSelectPreset={onSelectPreset}
             onSaveCustomPreset={onSaveCustomPreset}
             onDeleteCustomPreset={onDeleteCustomPreset}
+            onExportAllPresets={onExportAllPresets}
+            onImportAllPresetsFile={onImportAllPresetsFile}
           />
         )}
 
@@ -416,6 +450,14 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 max={100}
                 unit="%"
                 onChange={(v) => updateLayout('maxWidth', v)}
+              />
+              <SliderControl
+                label={t('layout.maxMessageLines')}
+                value={config.layout.maxMessageLines ?? 0}
+                min={0}
+                max={6}
+                unit=""
+                onChange={(v) => updateLayout('maxMessageLines', v)}
               />
             </SectionCard>
 
@@ -566,6 +608,17 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     </p>
                   )}
 
+                  {config.layout.cardImageUrl && (
+                    <button
+                      type="button"
+                      onClick={() => void handleMatchColorsFromImage()}
+                      className="inline-flex h-8 w-full items-center justify-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 text-[11px] font-semibold text-[var(--color-accent)] transition-colors hover:bg-white/10"
+                    >
+                      <Wand2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t('layout.matchColors')}</span>
+                    </button>
+                  )}
+
                   {(config.layout.cardImageMode ?? 'fill') === 'frame' && (
                     <>
                       <SliderControl
@@ -643,6 +696,16 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 onChange={(v) => updateLayout('shadowColor', v)}
               />
               <ToggleControl
+                label={t('layout.bubbleTail')}
+                checked={Boolean(config.layout.bubbleTail)}
+                onChange={(v) => updateLayout('bubbleTail', v)}
+              />
+              <ToggleControl
+                label={t('layout.zebraRows')}
+                checked={Boolean(config.layout.zebraRows)}
+                onChange={(v) => updateLayout('zebraRows', v)}
+              />
+              <ToggleControl
                 label={t('layout.edgeFadeEnabled')}
                 checked={Boolean(config.layout.edgeFadeEnabled)}
                 onChange={(v) => updateLayout('edgeFadeEnabled', v)}
@@ -680,6 +743,11 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 checked={config.layout.hidePinned}
                 onChange={(v) => updateLayout('hidePinned', v)}
               />
+              <ToggleControl
+                label={t('layout.hideSystemMessages')}
+                checked={config.layout.hideSystemMessages !== false}
+                onChange={(v) => updateLayout('hideSystemMessages', v)}
+              />
             </SectionCard>
           </>
         )}
@@ -713,7 +781,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     value={config.typography.fontFamily}
                     onChange={(e) => updateTypography('fontFamily', e.target.value)}
                     placeholder={t('typo.customFontPlaceholder')}
-                    className="w-full rounded-lg border px-2.5 py-1.5 text-xs"
+                    className="h-8 w-full border px-2.5 text-xs"
                     style={{
                       backgroundColor: 'var(--color-input-bg)',
                       borderColor: 'var(--color-border)',
@@ -721,6 +789,61 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     }}
                   />
                 </div>
+              )}
+
+              <ToggleControl
+                label={t('typo.separateAuthorFont')}
+                checked={Boolean(config.typography.useSeparateAuthorFont)}
+                onChange={(v) => {
+                  onChange({
+                    ...config,
+                    typography: {
+                      ...config.typography,
+                      useSeparateAuthorFont: v,
+                      authorFontSource: config.typography.authorFontSource ?? 'google',
+                      authorFontFamily: config.typography.authorFontFamily ?? 'Space Grotesk',
+                    },
+                  });
+                }}
+              />
+              {config.typography.useSeparateAuthorFont && (
+                <>
+                  <SelectControl
+                    label={t('typo.authorFontSource')}
+                    value={config.typography.authorFontSource ?? 'google'}
+                    options={[
+                      { value: 'google', label: t('typo.sourceGoogle') },
+                      { value: 'custom', label: t('typo.sourceCustom') },
+                    ]}
+                    onChange={(v) => updateTypography('authorFontSource', v as 'google' | 'custom')}
+                  />
+                  {(config.typography.authorFontSource ?? 'google') === 'google' ? (
+                    <SelectControl
+                      label={t('typo.authorGoogleFont')}
+                      value={config.typography.authorFontFamily ?? 'Space Grotesk'}
+                      options={GOOGLE_FONTS.map((f) => ({ value: f.family, label: f.family }))}
+                      onChange={(v) => updateTypography('authorFontFamily', v)}
+                    />
+                  ) : (
+                    <div className="flex flex-col gap-1.5">
+                      <label className="block text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
+                        {t('typo.authorCustomFont')}
+                      </label>
+                      <input
+                        type="text"
+                        value={config.typography.authorFontFamily ?? ''}
+                        onChange={(e) => updateTypography('authorFontFamily', e.target.value)}
+                        placeholder={t('typo.customFontPlaceholder')}
+                        className="h-8 w-full border px-2.5 text-xs"
+                        style={{
+                          backgroundColor: 'var(--color-input-bg)',
+                          borderColor: 'var(--color-border)',
+                          color: 'var(--color-foreground)',
+                        }}
+                      />
+                    </div>
+                  )}
+                </>
               )}
             </SectionCard>
 
@@ -934,6 +1057,24 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                       />
                     </>
                   )}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="block text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
+                      {t('roles.tagText')}
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={12}
+                      value={role.tagText ?? ''}
+                      onChange={(e) => updateRole(roleKey, { tagText: e.target.value })}
+                      placeholder={roleKey === 'owner' ? 'HOST' : roleKey === 'moderator' ? 'MOD' : ''}
+                      className="h-8 w-full border px-2.5 text-xs"
+                      style={{
+                        backgroundColor: 'var(--color-input-bg)',
+                        borderColor: 'var(--color-border)',
+                        color: 'var(--color-foreground)',
+                      }}
+                    />
+                  </div>
                 </SectionCard>
               );
             })}
@@ -973,6 +1114,11 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     step={0.05}
                     unit="x"
                     onChange={(v) => updateEvent(eventKey, { scale: v })}
+                  />
+                  <ToggleControl
+                    label={t('events.shimmer')}
+                    checked={Boolean(evt.shimmer)}
+                    onChange={(v) => updateEvent(eventKey, { shimmer: v })}
                   />
                   <ToggleControl
                     label={t('events.useCustomBg')}
@@ -1040,6 +1186,27 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 label={t('anim.autoHideEnabled')}
                 checked={config.animation.autoHideEnabled}
                 onChange={(v) => updateAnimation('autoHideEnabled', v)}
+              />
+              <SelectControl
+                label={t('anim.exitType')}
+                value={config.animation.exitStyle ?? 'fade'}
+                options={[
+                  { value: 'fade', label: t('anim.exitFade') },
+                  { value: 'slide-up', label: t('anim.exitSlideUp') },
+                  { value: 'slide-down', label: t('anim.exitSlideDown') },
+                  { value: 'slide-left', label: t('anim.exitSlideLeft') },
+                  { value: 'slide-right', label: t('anim.exitSlideRight') },
+                  { value: 'zoom-out', label: t('anim.exitZoomOut') },
+                  { value: 'blur-out', label: t('anim.exitBlurOut') },
+                  { value: 'flip-x', label: t('anim.exitFlipX') },
+                  { value: 'wipe-left', label: t('anim.exitWipeLeft') },
+                ]}
+                onChange={(v) =>
+                  updateAnimation(
+                    'exitStyle',
+                    v as NonNullable<ChatThemeConfig['animation']['exitStyle']>
+                  )
+                }
               />
               <SliderControl
                 label={t('anim.autoHideDelaySec')}

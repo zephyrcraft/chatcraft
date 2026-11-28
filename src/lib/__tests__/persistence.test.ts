@@ -3,7 +3,9 @@ import { DEFAULT_THEME_CONFIG } from '../../data/presets';
 import { buildShareableUrl, decodeConfigFromHash, encodeConfigToHash } from '../urlCodec';
 import {
   deleteCustomPreset,
+  exportAllPresetsToJson,
   exportConfigToJson,
+  importAllPresetsFromJson,
   loadActiveConfig,
   loadSavedPresets,
   parseImportedJson,
@@ -61,5 +63,21 @@ describe('urlCodec and storage', () => {
 
     localStorage.setItem('chatcraft_active_config_v3', '{corrupt');
     expect(loadActiveConfig()).toEqual(DEFAULT_THEME_CONFIG);
+  });
+
+  it('exports and imports all saved presets as a backup bundle', () => {
+    saveCustomPreset('Preset A', DEFAULT_THEME_CONFIG);
+    const saved = saveCustomPreset('Preset B', { ...DEFAULT_THEME_CONFIG, customCss: '/* B */' });
+    const backup = exportAllPresetsToJson(saved);
+    localStorage.clear();
+    expect(loadSavedPresets()).toHaveLength(0);
+
+    const restored = importAllPresetsFromJson(backup);
+    expect(restored.ok).toBe(true);
+    if (restored.ok) {
+      expect(restored.importedCount).toBe(2);
+      expect(restored.presets).toHaveLength(2);
+    }
+    expect(loadSavedPresets()).toHaveLength(2);
   });
 });

@@ -257,4 +257,50 @@ describe('cssGenerator', () => {
     });
     expect(unsafeCss).not.toContain('javascript:');
   });
+
+  it('supports exit animation styles, max lines, font pairing, role tags, shimmer, bubble tail, and zebra rows', () => {
+    const css = generateYouTubeChatCss({
+      ...DEFAULT_THEME_CONFIG,
+      layout: {
+        ...DEFAULT_THEME_CONFIG.layout,
+        messageLayout: 'stacked',
+        maxMessageLines: 3,
+        bubbleTail: true,
+        zebraRows: true,
+        hideSystemMessages: true,
+      },
+      typography: {
+        ...DEFAULT_THEME_CONFIG.typography,
+        fontSource: 'google',
+        fontFamily: 'Inter',
+        useSeparateAuthorFont: true,
+        authorFontSource: 'google',
+        authorFontFamily: 'Space Grotesk',
+      },
+      roles: {
+        ...DEFAULT_THEME_CONFIG.roles,
+        owner: { ...DEFAULT_THEME_CONFIG.roles.owner, tagText: 'HOST' },
+      },
+      events: {
+        ...DEFAULT_THEME_CONFIG.events,
+        superChat: { ...DEFAULT_THEME_CONFIG.events.superChat, shimmer: true },
+      },
+      animation: {
+        ...DEFAULT_THEME_CONFIG.animation,
+        autoHideEnabled: true,
+        exitStyle: 'blur-out',
+        autoHideFadeMs: 600,
+      },
+    });
+
+    expect(css).toContain('family=Inter:');
+    expect(css).toContain('family=Space+Grotesk:');
+    expect(css).toContain('-webkit-line-clamp: 3 !important;');
+    expect(css).toContain('yt-live-chat-viewer-engagement-message-renderer');
+    expect(css).toContain('content: "HOST" !important;');
+    expect(css).toContain('@keyframes chatcraft-shimmer');
+    expect(css).toContain('yt-live-chat-text-message-renderer::before');
+    expect(css).toContain('yt-live-chat-text-message-renderer:nth-child(even)');
+    expect(css).toContain('filter: blur(8px)');
+  });
 });
