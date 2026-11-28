@@ -390,7 +390,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
     >
       {/* Top Canvas Toolbar */}
       <div
-        className="flex h-14 flex-nowrap items-center justify-between gap-2 overflow-x-auto overflow-y-hidden border-b p-3 shrink-0"
+        className="flex h-14 flex-nowrap items-center justify-between gap-2 overflow-x-auto overflow-y-hidden border-b p-3 shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{
           backgroundColor: 'var(--color-card)',
           borderColor: 'var(--color-border)',
@@ -483,7 +483,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               else if (v === 'horizontal-full') setViewport({ width: 1920, height: 120, preset: 'horizontal-full' });
               else setViewport((prev) => ({ ...prev, preset: 'custom' }));
             }}
-            className="h-8 border px-2 text-[11px] font-medium"
+            className="h-8 max-w-[156px] border px-2 text-[11px] font-medium"
             style={{
               backgroundColor: 'var(--color-background)',
               borderColor: 'var(--color-border)',

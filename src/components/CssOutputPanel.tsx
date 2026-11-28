@@ -246,7 +246,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
 
   return (
     <aside
-      className="flex flex-col h-full w-full xl:w-[424px] shrink-0 border-t xl:border-t-0 xl:border-l overflow-hidden transition-[width] duration-200 ease-out"
+      className="flex flex-col h-full w-full xl:w-[404px] shrink-0 border-t xl:border-t-0 xl:border-l overflow-hidden transition-[width] duration-200 ease-out"
       style={{
         backgroundColor: 'var(--color-card)',
         borderColor: 'var(--color-border)',
@@ -297,7 +297,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex h-8 box-border items-center gap-1.5 border border-transparent px-2.5 text-[11px] font-bold transition-opacity hover:opacity-90"
+            className="inline-flex h-8 box-border items-center gap-1.5 border border-transparent px-2 text-[11px] font-bold transition-opacity hover:opacity-90"
             style={{
               backgroundColor: 'var(--color-accent)',
               color: 'var(--color-on-accent)',
