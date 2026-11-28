@@ -375,15 +375,23 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         )}
       </div>
 
-      {!collapsed && (
       <div
-        role="tabpanel"
-        id={`panel-${activeTab}`}
-        aria-labelledby={`tab-${activeTab}`}
-        className={`flex-1 md:flex-none md:w-[290px] lg:w-[320px] xl:w-[380px] min-w-0 flex flex-col animate-panel-in ${
-          activeTab === 'customCss' ? 'h-full overflow-hidden' : 'md:overflow-y-auto'
+        aria-hidden={collapsed}
+        className={`min-w-0 flex flex-col overflow-hidden transition-[width,opacity] duration-200 ease-out ${
+          collapsed
+            ? 'w-0 opacity-0 pointer-events-none'
+            : 'flex-1 md:flex-none md:w-[290px] lg:w-[320px] xl:w-[380px] opacity-100'
         }`}
       >
+        {!collapsed && (
+          <div
+            role="tabpanel"
+            id={`panel-${activeTab}`}
+            aria-labelledby={`tab-${activeTab}`}
+            className={`w-full md:w-[290px] lg:w-[320px] xl:w-[380px] flex-1 min-h-0 flex flex-col animate-panel-in ${
+              activeTab === 'customCss' ? 'h-full overflow-hidden' : 'md:overflow-y-auto'
+            }`}
+          >
         <div
           key={activeTab}
           className={`flex flex-col gap-2 p-3 animate-panel-in ${
@@ -1271,7 +1279,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         )}
         </div>
       </div>
-      )}
+        )}
+      </div>
     </aside>
   );
 };
