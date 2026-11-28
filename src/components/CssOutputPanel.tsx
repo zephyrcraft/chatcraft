@@ -117,7 +117,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
   if (collapsed) {
     return (
       <aside
-        className="flex xl:flex-col h-14 xl:h-full w-full xl:w-14 shrink-0 items-center justify-between xl:justify-start border-t xl:border-t-0 xl:border-l overflow-hidden"
+        className="flex xl:flex-col h-14 xl:h-full w-full xl:w-14 shrink-0 items-center justify-between xl:justify-start border-t xl:border-t-0 xl:border-l overflow-hidden transition-[width] duration-200 ease-out"
         style={{
           backgroundColor: 'var(--color-background)',
           borderColor: 'var(--color-border)',
@@ -162,7 +162,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
             }}
           >
             {copied ? (
-              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              <Check className="h-3.5 w-3.5 animate-pop-in" aria-hidden="true" />
             ) : (
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
             )}
@@ -235,7 +235,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
 
   return (
     <aside
-      className="flex flex-col h-full w-full xl:w-[448px] shrink-0 border-t xl:border-t-0 xl:border-l overflow-hidden"
+      className="flex flex-col h-full w-full xl:w-[448px] shrink-0 border-t xl:border-t-0 xl:border-l overflow-hidden transition-[width] duration-200 ease-out"
       style={{
         backgroundColor: 'var(--color-card)',
         borderColor: 'var(--color-border)',
@@ -294,7 +294,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
           >
             {copied ? (
               <>
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                <Check className="h-3.5 w-3.5 animate-pop-in" aria-hidden="true" />
                 {t('output.copied')}
               </>
             ) : (
@@ -325,7 +325,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
 
       <pre
         data-testid="css-output-code"
-        className="font-mono-code m-0 flex-1 max-h-80 xl:max-h-none overflow-auto p-3 text-[11px] leading-relaxed"
+        className="font-mono-code m-0 flex-1 max-h-80 xl:max-h-none overflow-auto p-3 text-[11px] leading-relaxed animate-panel-in"
         style={{ backgroundColor: 'var(--color-code-bg)' }}
       >
         <code>{highlightedCode}</code>

@@ -526,7 +526,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
           }}
         >
           <span
-            className="h-1.5 w-1.5"
+            className={`h-1.5 w-1.5 ${streamMode !== 'off' ? 'animate-live-pulse' : ''}`}
             style={{ backgroundColor: 'var(--color-accent)' }}
           />
           <span className="hidden sm:inline">OBS Browser Source · </span>
@@ -627,7 +627,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
       {customComposerOpen && (
         <form
           onSubmit={handleSendCustomMessage}
-          className="flex items-center gap-2 border-t px-3 py-2 shrink-0"
+          className="flex items-center gap-2 border-t px-3 py-2 shrink-0 animate-panel-in"
           style={{
             backgroundColor: 'var(--color-background)',
             borderColor: 'var(--color-border)',

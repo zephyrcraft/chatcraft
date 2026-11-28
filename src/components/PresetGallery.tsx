@@ -102,7 +102,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
       </div>
 
       {subTab === 'builtIn' && (
-        <div className="flex flex-col gap-2">
+        <div key="builtIn" className="flex flex-col gap-2 animate-panel-in">
           <div className="flex items-baseline justify-between gap-2">
             <h3
               className="text-[11px] font-bold uppercase tracking-wider"
@@ -132,7 +132,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => onSelectPreset(preset.id, structuredClone(preset.config))}
-                  className={`group flex cursor-pointer flex-col gap-2 text-left border p-2 transition-colors duration-150 ${
+                  className={`group flex cursor-pointer flex-col gap-2 text-left border p-2 transition-all duration-150 hover:-translate-y-0.5 ${
                     isActive
                       ? 'bg-[var(--color-card)]'
                       : 'bg-[var(--color-background)] border-[var(--color-border)] hover:bg-white/[0.04] hover:border-white/30'
@@ -185,7 +185,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
       )}
 
       {subTab === 'saved' && (
-        <div className="flex flex-col gap-3">
+        <div key="saved" className="flex flex-col gap-3 animate-panel-in">
           <div className="flex items-baseline justify-between gap-2">
             <h3
               className="text-[11px] font-bold uppercase tracking-wider"
@@ -251,7 +251,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
                 return (
                   <li
                     key={item.id}
-                    className={`flex flex-col gap-2 border p-2 transition-colors duration-150 ${
+                    className={`flex flex-col gap-2 border p-2 transition-all duration-150 hover:-translate-y-0.5 animate-panel-in ${
                       isActive
                         ? 'bg-[var(--color-card)]'
                         : 'bg-[var(--color-background)] border-[var(--color-border)] hover:bg-white/[0.04] hover:border-white/30'

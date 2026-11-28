@@ -119,7 +119,7 @@ export const ObsGuideModal: React.FC<ObsGuideModalProps> = ({
             type="button"
             onClick={handleCopyTemplate}
             aria-label={t('guide.copyUrlTemplate')}
-            className="inline-flex h-8 items-center gap-1.5 border-l px-3 text-[11px] font-semibold transition-colors shrink-0 hover:bg-white/[0.08]"
+            className="inline-flex items-center gap-2 border-l px-3 text-[11px] font-semibold transition-colors shrink-0 hover:bg-white/[0.08]"
             style={{
               borderColor: 'var(--color-border)',
               backgroundColor: copiedUrl ? 'var(--color-accent)' : 'var(--color-muted)',
@@ -128,7 +128,7 @@ export const ObsGuideModal: React.FC<ObsGuideModalProps> = ({
           >
             {copiedUrl ? (
               <>
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                <Check className="h-3.5 w-3.5 animate-pop-in" aria-hidden="true" />
                 <span>{t('output.copied')}</span>
               </>
             ) : (

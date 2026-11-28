@@ -138,7 +138,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       }}
     >
       <div
-        className={`flex sm:flex-col border-b sm:border-b-0 shrink-0 ${
+        className={`flex sm:flex-col border-b sm:border-b-0 shrink-0 transition-[width] duration-200 ease-out ${
           collapsed
             ? 'sm:w-14 overflow-x-auto sm:overflow-hidden'
             : 'sm:border-r sm:w-[180px] overflow-x-auto sm:overflow-hidden'
@@ -324,10 +324,11 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         role="tabpanel"
         id={`panel-${activeTab}`}
         aria-labelledby={`tab-${activeTab}`}
-        className={`flex-1 md:flex-none md:w-[290px] lg:w-[320px] xl:w-[380px] min-w-0 p-3 flex flex-col gap-2 ${
+        className={`flex-1 md:flex-none md:w-[290px] lg:w-[320px] xl:w-[380px] min-w-0 p-3 flex flex-col gap-2 animate-panel-in ${
           activeTab === 'customCss' ? 'h-full overflow-hidden' : 'md:overflow-y-auto'
         }`}
       >
+        <div key={activeTab} className="flex flex-col gap-2 flex-1 min-h-0 animate-panel-in">
         {activeTab === 'presets' && (
           <PresetGallery
             activePresetId={activePresetId}
@@ -935,6 +936,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             />
           </section>
         )}
+        </div>
       </div>
       )}
     </aside>
