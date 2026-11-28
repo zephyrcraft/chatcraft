@@ -156,107 +156,122 @@ input[type="range"],
 }
 
 .gameplay-blob-1 {
-  top: -6%;
-  right: -4%;
-  width: 46%;
-  height: 46%;
+  top: 4%;
+  right: 4%;
+  width: 44%;
+  height: 44%;
   min-width: 240px;
   min-height: 240px;
   background: radial-gradient(circle, #d4f92a 0%, rgba(212, 249, 42, 0) 68%);
-  animation: blob-swim-1 12s ease-in-out infinite;
+  animation: blob-swim-1 13s cubic-bezier(0.45, 0.05, 0.55, 0.95) -2s infinite;
 }
 
 .gameplay-blob-2 {
-  bottom: -8%;
-  left: -4%;
-  width: 48%;
-  height: 48%;
-  min-width: 260px;
-  min-height: 260px;
+  bottom: 4%;
+  left: 4%;
+  width: 46%;
+  height: 46%;
+  min-width: 250px;
+  min-height: 250px;
   background: radial-gradient(circle, #38bdf8 0%, rgba(56, 189, 248, 0) 68%);
-  animation: blob-swim-2 15s ease-in-out infinite;
+  animation: blob-swim-2 17s cubic-bezier(0.45, 0.05, 0.55, 0.95) -7s infinite;
 }
 
 .gameplay-blob-3 {
-  top: 8%;
-  left: 4%;
-  width: 44%;
-  height: 44%;
+  top: 6%;
+  left: 6%;
+  width: 42%;
+  height: 42%;
   min-width: 230px;
   min-height: 230px;
   background: radial-gradient(circle, #a855f7 0%, rgba(168, 85, 247, 0) 68%);
-  animation: blob-swim-3 18s ease-in-out infinite;
+  animation: blob-swim-3 19s cubic-bezier(0.45, 0.05, 0.55, 0.95) -11s infinite;
 }
 
 .gameplay-blob-4 {
   bottom: 6%;
-  right: 4%;
-  width: 42%;
-  height: 42%;
+  right: 6%;
+  width: 40%;
+  height: 40%;
   min-width: 220px;
   min-height: 220px;
   background: radial-gradient(circle, #f43f5e 0%, rgba(244, 63, 94, 0) 68%);
-  animation: blob-swim-4 21s ease-in-out infinite;
+  animation: blob-swim-4 23s cubic-bezier(0.45, 0.05, 0.55, 0.95) -5s infinite;
 }
 
 @keyframes blob-swim-1 {
   0%,
   100% {
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0%, 0%, 0) scale(1);
   }
-  25% {
-    transform: translate3d(-38%, 22%, 0) scale(1.14);
+  20% {
+    transform: translate3d(-115%, 35%, 0) scale(1.16);
   }
-  55% {
-    transform: translate3d(-18%, 54%, 0) scale(0.92);
+  42% {
+    transform: translate3d(-55%, 118%, 0) scale(0.88);
   }
-  80% {
-    transform: translate3d(-46%, 12%, 0) scale(1.08);
+  67% {
+    transform: translate3d(-130%, 95%, 0) scale(1.1);
+  }
+  84% {
+    transform: translate3d(-25%, 42%, 0) scale(0.95);
   }
 }
 
 @keyframes blob-swim-2 {
   0%,
   100% {
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0%, 0%, 0) scale(1);
   }
-  30% {
-    transform: translate3d(42%, -26%, 0) scale(1.12);
+  18% {
+    transform: translate3d(70%, -110%, 0) scale(1.14);
   }
-  60% {
-    transform: translate3d(20%, -52%, 0) scale(0.94);
+  45% {
+    transform: translate3d(135%, -35%, 0) scale(0.9);
   }
-  85% {
-    transform: translate3d(48%, -10%, 0) scale(1.06);
+  71% {
+    transform: translate3d(40%, -65%, 0) scale(1.18);
+  }
+  88% {
+    transform: translate3d(110%, -120%, 0) scale(0.94);
   }
 }
 
 @keyframes blob-swim-3 {
   0%,
   100% {
-    transform: translate3d(0, 0, 0) scale(0.96);
+    transform: translate3d(0%, 0%, 0) scale(0.95);
   }
-  33% {
-    transform: translate3d(45%, 36%, 0) scale(1.15);
+  22% {
+    transform: translate3d(125%, 20%, 0) scale(1.15);
   }
-  66% {
-    transform: translate3d(18%, 58%, 0) scale(1.02);
+  48% {
+    transform: translate3d(80%, 125%, 0) scale(0.92);
+  }
+  74% {
+    transform: translate3d(15%, 85%, 0) scale(1.12);
+  }
+  90% {
+    transform: translate3d(95%, 45%, 0) scale(1.02);
   }
 }
 
 @keyframes blob-swim-4 {
   0%,
   100% {
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0%, 0%, 0) scale(1);
   }
-  28% {
-    transform: translate3d(-44%, -34%, 0) scale(1.16);
+  24% {
+    transform: translate3d(-65%, -120%, 0) scale(1.18);
   }
-  62% {
-    transform: translate3d(-16%, -56%, 0) scale(0.9);
+  51% {
+    transform: translate3d(-135%, -55%, 0) scale(0.88);
   }
-  84% {
-    transform: translate3d(-36%, -14%, 0) scale(1.08);
+  76% {
+    transform: translate3d(-90%, -15%, 0) scale(1.1);
+  }
+  91% {
+    transform: translate3d(-30%, -85%, 0) scale(0.96);
   }
 }
 
