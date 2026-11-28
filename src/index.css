@@ -149,53 +149,54 @@ input[type="range"],
 .gameplay-blob {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(72px);
-  opacity: 0.24;
+  filter: blur(56px);
+  opacity: 0.34;
+  mix-blend-mode: screen;
   will-change: transform;
 }
 
 .gameplay-blob-1 {
-  top: -10%;
-  right: -6%;
-  width: 44%;
-  height: 44%;
+  top: -6%;
+  right: -4%;
+  width: 46%;
+  height: 46%;
   min-width: 240px;
   min-height: 240px;
-  background: radial-gradient(circle, #d4f92a 0%, rgba(212, 249, 42, 0) 70%);
-  animation: blob-swim-1 13s ease-in-out infinite;
+  background: radial-gradient(circle, #d4f92a 0%, rgba(212, 249, 42, 0) 68%);
+  animation: blob-swim-1 12s ease-in-out infinite;
 }
 
 .gameplay-blob-2 {
-  bottom: -12%;
-  left: -8%;
+  bottom: -8%;
+  left: -4%;
   width: 48%;
   height: 48%;
   min-width: 260px;
   min-height: 260px;
-  background: radial-gradient(circle, #38bdf8 0%, rgba(56, 189, 248, 0) 70%);
-  animation: blob-swim-2 16s ease-in-out infinite;
+  background: radial-gradient(circle, #38bdf8 0%, rgba(56, 189, 248, 0) 68%);
+  animation: blob-swim-2 15s ease-in-out infinite;
 }
 
 .gameplay-blob-3 {
-  top: 10%;
-  left: 6%;
-  width: 40%;
-  height: 40%;
-  min-width: 220px;
-  min-height: 220px;
-  background: radial-gradient(circle, #a78bfa 0%, rgba(167, 139, 250, 0) 70%);
-  animation: blob-swim-3 19s ease-in-out infinite;
+  top: 8%;
+  left: 4%;
+  width: 44%;
+  height: 44%;
+  min-width: 230px;
+  min-height: 230px;
+  background: radial-gradient(circle, #a855f7 0%, rgba(168, 85, 247, 0) 68%);
+  animation: blob-swim-3 18s ease-in-out infinite;
 }
 
 .gameplay-blob-4 {
-  bottom: 8%;
-  right: 8%;
-  width: 38%;
-  height: 38%;
-  min-width: 210px;
-  min-height: 210px;
-  background: radial-gradient(circle, #fb7185 0%, rgba(251, 113, 133, 0) 70%);
-  animation: blob-swim-4 22s ease-in-out infinite;
+  bottom: 6%;
+  right: 4%;
+  width: 42%;
+  height: 42%;
+  min-width: 220px;
+  min-height: 220px;
+  background: radial-gradient(circle, #f43f5e 0%, rgba(244, 63, 94, 0) 68%);
+  animation: blob-swim-4 21s ease-in-out infinite;
 }
 
 @keyframes blob-swim-1 {

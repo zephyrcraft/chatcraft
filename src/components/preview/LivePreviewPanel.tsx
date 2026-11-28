@@ -536,10 +536,6 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
             color: 'var(--color-foreground)',
           }}
         >
-          <span
-            className="h-1.5 w-1.5"
-            style={{ backgroundColor: 'var(--color-accent)' }}
-          />
           <span className="hidden sm:inline">OBS Browser Source · </span>
           {viewport.width} × {viewport.height} px
         </span>
