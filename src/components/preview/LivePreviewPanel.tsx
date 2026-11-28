@@ -120,6 +120,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
   }, [messageLayout]);
   const [zoom, setZoom] = useState<number>(1);
   const [stageWidth, setStageWidth] = useState<number>(800);
+  const [stageHeight, setStageHeight] = useState<number>(560);
   const [mockup16x9, setMockup16x9] = useState(false);
   const [webcamPos, setWebcamPos] = useState({ x: 40, y: 800 });
   const [webcamSize, setWebcamSize] = useState({ width: 384, height: 216 });
@@ -209,8 +210,9 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
     const el = stageRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver((entries) => {
-      const w = entries[0]?.contentRect.width;
-      if (w && w > 0) setStageWidth(w);
+      const rect = entries[0]?.contentRect;
+      if (rect?.width && rect.width > 0) setStageWidth(rect.width);
+      if (rect?.height && rect.height > 0) setStageHeight(rect.height);
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -483,7 +485,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               else if (v === 'horizontal-full') setViewport({ width: 1920, height: 120, preset: 'horizontal-full' });
               else setViewport((prev) => ({ ...prev, preset: 'custom' }));
             }}
-            className="h-8 max-w-[156px] border px-2 text-[11px] font-medium"
+            className="h-8 max-w-[180px] border px-2 text-[11px] font-medium"
             style={{
               backgroundColor: 'var(--color-background)',
               borderColor: 'var(--color-border)',
@@ -647,7 +649,14 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
 
         {mockup16x9 ? (
           (() => {
-            const mockupScale = Math.max(0.2, Math.min((stageWidth - 36) / 1920, 0.48) * zoom);
+            const fitWidthScale = (stageWidth - 36) / 1920;
+            const fitHeightScale = (stageHeight - 36) / 1080;
+            const fitScale = Math.min(fitWidthScale, fitHeightScale);
+            const baseMockupScale = Math.max(
+              0.2,
+              Math.min(1, fitScale >= 0.5 ? fitScale : Math.min(0.5, fitWidthScale))
+            );
+            const mockupScale = Math.max(0.2, baseMockupScale * zoom);
             const startMockupDrag = (
               target: 'webcam' | 'chat',
               e: React.PointerEvent<HTMLDivElement>
