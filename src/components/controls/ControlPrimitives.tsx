@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 
 export const SectionCard: React.FC<{ title: string; children: React.ReactNode }> = ({
   title,
@@ -31,6 +31,43 @@ export const SliderControl: React.FC<{
   onChange: (value: number) => void;
 }> = ({ label, value, min, max, step = 1, unit = 'px', onChange }) => {
   const labelId = useId();
+  const [localValue, setLocalValue] = useState(value);
+  const timerRef = useRef<number | null>(null);
+  const lastEmitRef = useRef<number>(0);
+  const latestOnChangeRef = useRef(onChange);
+  latestOnChangeRef.current = onChange;
+
+  useEffect(() => {
+    setLocalValue(value);
+  }, [value]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const handleSliderChange = (next: number) => {
+    setLocalValue(next);
+    const now = performance.now();
+    const elapsed = now - lastEmitRef.current;
+    if (elapsed >= 32) {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      lastEmitRef.current = now;
+      latestOnChangeRef.current(next);
+    } else {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      timerRef.current = window.setTimeout(() => {
+        timerRef.current = null;
+        lastEmitRef.current = performance.now();
+        latestOnChangeRef.current(next);
+      }, 32 - elapsed);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2 text-xs">
@@ -44,7 +81,7 @@ export const SliderControl: React.FC<{
             color: 'var(--color-foreground)',
           }}
         >
-          {value}
+          {localValue}
           {unit}
         </span>
       </div>
@@ -54,8 +91,8 @@ export const SliderControl: React.FC<{
         min={min}
         max={max}
         step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
+        value={localValue}
+        onChange={(e) => handleSliderChange(Number(e.target.value))}
         className="w-full h-1.5"
       />
     </div>
@@ -68,8 +105,55 @@ export const ColorControl: React.FC<{
   onChange: (value: string) => void;
 }> = ({ label, value, onChange }) => {
   const labelId = useId();
-  const isValidHex = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value.trim());
-  const safeHex = /^#[0-9a-fA-F]{6}$/.test(value) ? value : '#000000';
+  const [localValue, setLocalValue] = useState(value);
+  const timerRef = useRef<number | null>(null);
+  const lastEmitRef = useRef<number>(0);
+  const latestOnChangeRef = useRef(onChange);
+  latestOnChangeRef.current = onChange;
+
+  useEffect(() => {
+    setLocalValue(value);
+  }, [value]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const handlePickerChange = (next: string) => {
+    setLocalValue(next);
+    const now = performance.now();
+    const elapsed = now - lastEmitRef.current;
+    if (elapsed >= 64) {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      lastEmitRef.current = now;
+      latestOnChangeRef.current(next);
+    } else {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      timerRef.current = window.setTimeout(() => {
+        timerRef.current = null;
+        lastEmitRef.current = performance.now();
+        latestOnChangeRef.current(next);
+      }, 64 - elapsed);
+    }
+  };
+
+  const handleTextChange = (next: string) => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    setLocalValue(next);
+    lastEmitRef.current = performance.now();
+    onChange(next);
+  };
+
+  const isValidHex = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(localValue.trim());
+  const safeHex = /^#[0-9a-fA-F]{6}$/.test(localValue) ? localValue : '#000000';
   return (
     <div className="flex items-center justify-between gap-2">
       <span id={labelId} className="text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
@@ -81,16 +165,16 @@ export const ColorControl: React.FC<{
           aria-label={label}
           title={label}
           value={safeHex}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => handlePickerChange(e.target.value)}
           className="h-8 w-8 border p-0.5 bg-transparent transition-colors hover:border-white/30"
           style={{ borderColor: 'var(--color-border)' }}
         />
         <input
           type="text"
           aria-labelledby={labelId}
-          value={value}
+          value={localValue}
           aria-invalid={!isValidHex}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => handleTextChange(e.target.value)}
           className="font-mono-code h-8 w-20 border px-2 text-xs transition-colors"
           style={{
             backgroundColor: 'var(--color-input-bg)',

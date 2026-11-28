@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Code2,
@@ -87,16 +87,34 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
   const [collapsed, setCollapsed] = useState(false);
 
   const outputCss = useMemo(() => (minified ? minifyCss(css) : css), [css, minified]);
+  const [displayCss, setDisplayCss] = useState(outputCss);
+  const lastDisplaySyncRef = useRef<number>(0);
+
+  useEffect(() => {
+    const now = performance.now();
+    const elapsed = now - lastDisplaySyncRef.current;
+    if (elapsed >= 120) {
+      lastDisplaySyncRef.current = now;
+      setDisplayCss(outputCss);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      lastDisplaySyncRef.current = performance.now();
+      setDisplayCss(outputCss);
+    }, 120 - elapsed);
+    return () => window.clearTimeout(timer);
+  }, [outputCss]);
+
   const lineCount = useMemo(() => {
     let count = 1;
-    for (let i = 0; i < outputCss.length; i += 1) {
-      if (outputCss.charCodeAt(i) === 10) count += 1;
+    for (let i = 0; i < displayCss.length; i += 1) {
+      if (displayCss.charCodeAt(i) === 10) count += 1;
     }
     return count;
-  }, [outputCss]);
+  }, [displayCss]);
   const highlightedCode = useMemo(
-    () => (collapsed ? null : outputCss.split('\n').map((line, i) => renderHighlightedLine(line, i))),
-    [collapsed, outputCss]
+    () => (collapsed ? null : displayCss.split('\n').map((line, i) => renderHighlightedLine(line, i))),
+    [collapsed, displayCss]
   );
 
   const handleCopy = async () => {
