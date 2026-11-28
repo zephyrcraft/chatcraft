@@ -140,7 +140,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       <div
         className={`flex sm:flex-col border-b sm:border-b-0 shrink-0 ${
           collapsed
-            ? 'sm:w-12 overflow-x-auto sm:overflow-hidden'
+            ? 'sm:w-14 overflow-x-auto sm:overflow-hidden'
             : 'sm:border-r sm:w-[180px] overflow-x-auto sm:overflow-hidden'
         }`}
         style={{
@@ -151,7 +151,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         <div
           className={`flex items-center shrink-0 ${
             collapsed
-              ? 'justify-center p-2 sm:h-14 sm:w-full sm:border-b'
+              ? 'justify-center p-3 sm:h-14 sm:w-full sm:border-b'
               : 'justify-between p-3 sm:h-14 sm:border-b'
           }`}
           style={{ borderColor: 'var(--color-border)' }}
@@ -180,8 +180,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         </div>
 
         <div
-          className={`flex sm:flex-col flex-1 gap-2 sm:overflow-y-auto ${
-            collapsed ? 'items-center p-2' : 'p-3'
+          className={`flex sm:flex-col flex-1 gap-2 p-3 sm:overflow-y-auto ${
+            collapsed ? 'items-center' : ''
           }`}
         >
         <div
@@ -294,10 +294,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
         {onOpenDonate && (
           <div
-            className={`flex items-center shrink-0 ${
-              collapsed
-                ? 'justify-center p-2 sm:h-14 sm:w-full sm:border-t'
-                : 'p-3 sm:h-14 sm:border-t'
+            className={`flex items-center shrink-0 p-3 sm:h-14 sm:border-t ${
+              collapsed ? 'justify-center sm:w-full' : ''
             }`}
             style={{ borderColor: 'var(--color-border)' }}
           >

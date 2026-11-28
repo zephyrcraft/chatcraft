@@ -117,14 +117,14 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
   if (collapsed) {
     return (
       <aside
-        className="flex xl:flex-col h-14 xl:h-full w-full xl:w-12 shrink-0 items-center justify-between xl:justify-start border-t xl:border-t-0 xl:border-l overflow-hidden"
+        className="flex xl:flex-col h-14 xl:h-full w-full xl:w-14 shrink-0 items-center justify-between xl:justify-start border-t xl:border-t-0 xl:border-l overflow-hidden"
         style={{
           backgroundColor: 'var(--color-background)',
           borderColor: 'var(--color-border)',
         }}
       >
         <div
-          className="flex items-center justify-center p-2 xl:h-14 xl:w-full xl:border-b shrink-0"
+          className="flex items-center justify-center p-3 xl:h-14 xl:w-full xl:border-b shrink-0"
           style={{ borderColor: 'var(--color-border)' }}
         >
           <button
@@ -138,7 +138,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
           </button>
         </div>
 
-        <div className="flex xl:flex-col xl:flex-1 items-center gap-2 p-2 xl:overflow-y-auto">
+        <div className="flex xl:flex-col xl:flex-1 items-center gap-2 p-3 xl:overflow-y-auto">
           <button
             type="button"
             onClick={() => setCollapsed(false)}
@@ -213,7 +213,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
         </div>
 
         <div
-          className="flex items-center justify-center p-2 xl:h-14 xl:w-full xl:border-t shrink-0"
+          className="flex items-center justify-center p-3 xl:h-14 xl:w-full xl:border-t shrink-0"
           style={{ borderColor: 'var(--color-border)' }}
         >
           <a
