@@ -270,7 +270,7 @@ const en = {
   'donate.trigger': 'DO NOT CLICK',
   'donate.title': 'Caught You! Support ChatCraft',
   'donate.subtitle': '100% free & ad-free for every streamer.',
-  'donate.desc': 'If ChatCraft helps your stream look cleaner, scan the QR code below to treat the creator to a coffee!',
+  'donate.desc': 'If ChatCraft helps your stream look cleaner,\nscan the QR code below to treat the creator to a coffee!',
   'donate.placeholderTitle': 'QR CODE PLACEHOLDER',
   'donate.placeholderHint': 'Replace this box with your QRIS / donation QR image.',
 
@@ -562,7 +562,7 @@ const id: Record<TranslationKey, string> = {
   'donate.trigger': 'JANGAN DIKLIK',
   'donate.title': 'Ketahuan Ngeklik! Dukung ChatCraft',
   'donate.subtitle': '100% gratis & tanpa iklan untuk semua streamer.',
-  'donate.desc': 'Kalau ChatCraft bikin overlay stream kamu makin keren, scan QR Code di bawah buat traktir kopi kreatornya!',
+  'donate.desc': 'Kalau ChatCraft bikin overlay stream kamu makin keren,\nscan QR Code di bawah buat traktir kopi kreatornya!',
   'donate.placeholderTitle': 'PLACEHOLDER QR CODE',
   'donate.placeholderHint': 'Ganti kotak ini dengan gambar QRIS / QR donasi kamu.',
 

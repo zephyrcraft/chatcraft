@@ -167,7 +167,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({ open, onClose }) =
 
       {/* Body */}
       <div className="flex flex-col items-center gap-4 p-5 text-center">
-        <p className="text-xs leading-relaxed" style={{ color: 'var(--color-muted-foreground)' }}>
+        <p className="whitespace-pre-line text-xs leading-relaxed" style={{ color: 'var(--color-muted-foreground)' }}>
           {t('donate.desc')}
         </p>
 

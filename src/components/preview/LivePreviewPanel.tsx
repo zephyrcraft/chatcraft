@@ -526,7 +526,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
           }}
         >
           <span
-            className={`h-1.5 w-1.5 ${streamMode !== 'off' ? 'animate-live-pulse' : ''}`}
+            className="h-1.5 w-1.5"
             style={{ backgroundColor: 'var(--color-accent)' }}
           />
           <span className="hidden sm:inline">OBS Browser Source · </span>
