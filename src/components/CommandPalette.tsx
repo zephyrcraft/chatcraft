@@ -519,11 +519,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             borderColor: 'var(--color-border)',
           }}
         >
-          <Search
-            className="h-4 w-4 shrink-0"
-            style={{ color: 'var(--color-accent)' }}
-            aria-hidden="true"
-          />
+          <div
+            className="flex h-8 w-8 shrink-0 items-center justify-center"
+            style={{
+              backgroundColor: 'var(--color-accent)',
+              color: 'var(--color-on-accent)',
+            }}
+          >
+            <Search className="h-4 w-4" aria-hidden="true" />
+          </div>
           <input
             ref={inputRef}
             type="text"
@@ -531,14 +535,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('cmd.open')}
             aria-label={t('cmd.open')}
-            className="h-7 w-full bg-transparent text-xs outline-none"
+            className="h-8 w-full bg-transparent text-xs outline-none"
             style={{ color: 'var(--color-foreground)' }}
           />
           <button
             type="button"
             onClick={onClose}
             aria-label={t('guide.close')}
-            className="inline-flex h-6 w-6 shrink-0 items-center justify-center border border-[var(--color-border)] text-[var(--color-muted-foreground)] hover:bg-white/10 hover:text-[var(--color-foreground)]"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--color-border)] text-[var(--color-muted-foreground)] transition-colors hover:bg-white/10 hover:text-[var(--color-foreground)]"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -639,15 +643,25 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         </div>
 
         <div
-          className="flex items-center justify-between border-t p-3 text-[10px]"
+          className="flex items-center justify-between gap-3 border-t p-3"
           style={{
             backgroundColor: 'var(--color-background)',
             borderColor: 'var(--color-border)',
             color: 'var(--color-muted-foreground)',
           }}
         >
-          <span>{t('cmd.hintNavigate')}</span>
-          <span className="font-mono-code">Ctrl+K</span>
+          <span className="font-mono-code text-[10px] uppercase tracking-wider">{t('cmd.hintNavigate')}</span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-8 shrink-0 px-4 text-xs font-bold transition-opacity hover:opacity-90"
+            style={{
+              backgroundColor: 'var(--color-accent)',
+              color: 'var(--color-on-accent)',
+            }}
+          >
+            {t('guide.close')}
+          </button>
         </div>
       </div>
     </div>

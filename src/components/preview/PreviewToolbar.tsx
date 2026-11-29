@@ -269,7 +269,7 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
             <button
               type="button"
               onClick={() => onStreamModeChange((m) => (m === '1x' ? 'off' : '1x'))}
-              className="inline-flex h-full items-center gap-1 px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.07]"
+              className="inline-flex h-full w-[68px] shrink-0 items-center justify-center gap-1.5 text-[11px] font-medium transition-colors hover:bg-white/[0.07]"
               style={{
                 backgroundColor: streamMode === '1x' ? 'var(--color-secondary-subtle)' : undefined,
                 color: streamMode === '1x' ? 'var(--color-secondary)' : 'var(--color-muted-foreground)',
@@ -278,12 +278,12 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
             >
               {streamMode === '1x' ? (
                 <>
-                  <Pause className="h-3 w-3" aria-hidden="true" />
+                  <Pause className="h-3 w-3 shrink-0" aria-hidden="true" />
                   {t('preview.pause')}
                 </>
               ) : (
                 <>
-                  <Play className="h-3 w-3" aria-hidden="true" />
+                  <Play className="h-3 w-3 shrink-0" aria-hidden="true" />
                   {t('preview.autoStream')}
                 </>
               )}
@@ -292,7 +292,7 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
             <button
               type="button"
               onClick={() => onStreamModeChange((m) => (m === '2x' ? 'off' : '2x'))}
-              className="inline-flex h-full items-center gap-1 px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.07]"
+              className="inline-flex h-full items-center gap-1.5 px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.07]"
               style={{
                 backgroundColor: streamMode === '2x' ? 'var(--color-secondary-subtle)' : undefined,
                 color: streamMode === '2x' ? 'var(--color-secondary)' : 'var(--color-muted-foreground)',
@@ -306,7 +306,7 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
             <button
               type="button"
               onClick={() => onStreamModeChange((m) => (m === 'raid' ? 'off' : 'raid'))}
-              className="inline-flex h-full items-center gap-1 px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.07]"
+              className="inline-flex h-full items-center gap-1.5 px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.07]"
               style={{
                 backgroundColor: streamMode === 'raid' ? 'var(--color-destructive)' : undefined,
                 color: streamMode === 'raid' ? 'var(--color-on-destructive)' : 'var(--color-muted-foreground)',
@@ -404,10 +404,10 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
                 bgFileInputRef.current?.click();
                 setOpenMenu(null);
               }}
-              className="mt-1 inline-flex h-8 w-full items-center justify-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:bg-white/10"
+              className="mt-1 inline-flex h-8 w-full items-center justify-center gap-1.5 whitespace-nowrap border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:bg-white/10"
             >
               <ImagePlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{t('preview.uploadBg')}</span>
+              <span className="truncate">{t('preview.uploadBg')}</span>
             </button>
           )}
         </div>
