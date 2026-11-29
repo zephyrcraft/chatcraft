@@ -1,17 +1,32 @@
-import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { CommandPalette } from './components/CommandPalette';
+import React, { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ControlPanel, type ControlTabId } from './components/ControlPanel';
 import { CssOutputPanel } from './components/CssOutputPanel';
-import { DonationModal } from './components/DonationModal';
 import { HeaderBar } from './components/HeaderBar';
-import { ObsGuideModal } from './components/ObsGuideModal';
-import { LivePreviewPanel } from './components/preview/LivePreviewPanel';
+import {
+  LivePreviewPanel,
+  type PreviewCommand,
+  type PreviewCommandType,
+} from './components/preview/LivePreviewPanel';
 import { loadPetState } from './components/pet/petStorage';
-import { StudioPetOverlay, type StudioPetEvent, type StudioPetEventType } from './components/pet/StudioPetOverlay';
+import type { StudioPetEvent, StudioPetEventType } from './components/pet/StudioPetOverlay';
 import { Toast, type ToastState } from './components/Toast';
+
+const CommandPalette = lazy(() =>
+  import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette }))
+);
+const DonationModal = lazy(() =>
+  import('./components/DonationModal').then((m) => ({ default: m.DonationModal }))
+);
+const ObsGuideModal = lazy(() =>
+  import('./components/ObsGuideModal').then((m) => ({ default: m.ObsGuideModal }))
+);
+const StudioPetOverlay = lazy(() =>
+  import('./components/pet/StudioPetOverlay').then((m) => ({ default: m.StudioPetOverlay }))
+);
 import { DEFAULT_PRESET_ID, DEFAULT_THEME_CONFIG } from './data/presets';
 import { generateYouTubeChatCss } from './engine/cssGenerator';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
+import { copyTextToClipboard, downloadBlob } from './lib/browserActions';
 import { evaluateBrightReadability } from './lib/contrast';
 import {
   deleteCustomPreset,
@@ -50,16 +65,16 @@ const ChatCraftWorkspace: React.FC = () => {
     height: 540,
     preset: 'half-height',
   });
-  const [testMessageSignal, setTestMessageSignal] = useState(0);
-  const [testExitSignal, setTestExitSignal] = useState(0);
-  const [toggleStreamSignal, setToggleStreamSignal] = useState(0);
-  const [toggleRaidSignal, setToggleRaidSignal] = useState(0);
-  const [testAllTiersSignal, setTestAllTiersSignal] = useState(0);
+  const [previewCommand, setPreviewCommand] = useState<PreviewCommand | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const [petEvent, setPetEvent] = useState<StudioPetEvent | null>(null);
   const [petHidden, setPetHidden] = useState<boolean>(() => loadPetState().hidden);
   const [pendingSharedConfig, setPendingSharedConfig] = useState<ChatThemeConfig | null>(null);
+
+  const emitPreviewCommand = useCallback((type: PreviewCommandType) => {
+    setPreviewCommand((prev) => ({ type, nonce: (prev?.nonce ?? 0) + 1 }));
+  }, []);
 
   const emitPetEvent = useCallback((type: StudioPetEventType) => {
     setPetEvent((prev) => ({ type, nonce: (prev?.nonce ?? 0) + 1 }));
@@ -73,6 +88,14 @@ const ChatCraftWorkspace: React.FC = () => {
     toastTimerRef.current = window.setTimeout(() => {
       setToast(null);
     }, 3000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
   }, []);
 
   const clearUrlHash = useCallback(() => {
@@ -121,26 +144,22 @@ const ChatCraftWorkspace: React.FC = () => {
   }, [config]);
 
   const handleUndo = useCallback(() => {
-    setPast((prev) => {
-      if (prev.length === 0) return prev;
-      const previous = prev[prev.length - 1];
-      setFuture((f) => [structuredClone(config), ...f.slice(0, 39)]);
-      setConfig(previous);
-      setActivePresetId(null);
-      return prev.slice(0, -1);
-    });
-  }, [config]);
+    if (past.length === 0) return;
+    const previous = past[past.length - 1];
+    setPast((prev) => prev.slice(0, -1));
+    setFuture((f) => [structuredClone(config), ...f.slice(0, 39)]);
+    setConfig(previous);
+    setActivePresetId(null);
+  }, [past, config]);
 
   const handleRedo = useCallback(() => {
-    setFuture((prev) => {
-      if (prev.length === 0) return prev;
-      const next = prev[0];
-      setPast((p) => [...p.slice(-39), structuredClone(config)]);
-      setConfig(next);
-      setActivePresetId(null);
-      return prev.slice(1);
-    });
-  }, [config]);
+    if (future.length === 0) return;
+    const next = future[0];
+    setFuture((prev) => prev.slice(1));
+    setPast((p) => [...p.slice(-39), structuredClone(config)]);
+    setConfig(next);
+    setActivePresetId(null);
+  }, [future, config]);
 
   const handleConfigChange = (next: ChatThemeConfig) => {
     commitConfig(next);
@@ -180,15 +199,7 @@ const ChatCraftWorkspace: React.FC = () => {
 
   const handleExportAllPresets = () => {
     const json = exportAllPresetsToJson(savedPresets);
-    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'chatcraft-presets-backup.json';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadBlob(json, 'chatcraft-presets-backup.json', 'application/json;charset=utf-8');
     showToast(t('toast.presetsExported'), 'success');
   };
 
@@ -215,15 +226,7 @@ const ChatCraftWorkspace: React.FC = () => {
 
   const handleExportJson = () => {
     const json = exportConfigToJson(config, activePresetId ?? 'ChatCraft Theme');
-    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'chatcraft-theme.json';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadBlob(json, 'chatcraft-theme.json', 'application/json;charset=utf-8');
     showToast(t('toast.jsonExported'), 'success');
   };
 
@@ -237,6 +240,10 @@ const ChatCraftWorkspace: React.FC = () => {
       const parsed = parseImportedJson(text);
       if (!parsed.ok) {
         showToast(t('toast.jsonError'), 'error');
+        return;
+      }
+      if (parsed.config.customCss.trim().length > 0) {
+        setPendingSharedConfig(parsed.config);
         return;
       }
       commitConfig(parsed.config, true);
@@ -254,91 +261,85 @@ const ChatCraftWorkspace: React.FC = () => {
     } catch {
       // Ignore history API restrictions
     }
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-      }
-      showToast(t('toast.shareCopied'), 'success');
-    } catch {
-      showToast(t('toast.shareCopied'), 'success');
+    await copyTextToClipboard(shareUrl);
+    showToast(t('toast.shareCopied'), 'success');
+  };
+
+  const keyDownHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyDownHandlerRef.current = (e: KeyboardEvent) => {
+    const target = e.target as HTMLElement | null;
+    const isEditable = Boolean(
+      target &&
+        (target.isContentEditable ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          (target.tagName === 'INPUT' &&
+            ['text', 'number', 'search', 'url'].includes((target as HTMLInputElement).type)))
+    );
+    const mod = e.ctrlKey || e.metaKey;
+    const key = e.key.toLowerCase();
+    const anyModalOpen = guideOpen || donateOpen || commandOpen;
+
+    if (mod && key === 'k') {
+      e.preventDefault();
+      setCommandOpen((open) => !open);
+      return;
+    }
+
+    if (isEditable) return;
+
+    if (mod && key === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      handleUndo();
+    } else if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) {
+      e.preventDefault();
+      handleRedo();
+    } else if (mod && e.shiftKey && key === 'c') {
+      e.preventDefault();
+      void copyTextToClipboard(generatedCss).then((ok) => {
+        if (ok) {
+          showToast(t('toast.cssCopied'), 'success');
+          emitPetEvent('copy-success');
+        } else {
+          emitPetEvent('copy-error');
+        }
+      });
+    } else if (e.altKey && e.shiftKey && !mod && key === 'r') {
+      e.preventDefault();
+      handleReset();
+    } else if (e.altKey && !e.shiftKey && !mod && key === 'l') {
+      e.preventDefault();
+      setLocale(locale === 'en' ? 'id' : 'en');
+    } else if (e.altKey && !e.shiftKey && !mod && key === 's') {
+      e.preventDefault();
+      void handleShareUrl();
+    } else if (e.altKey && !e.shiftKey && !mod && key === 'e') {
+      e.preventDefault();
+      handleExportJson();
+    } else if (!mod && !e.altKey && !anyModalOpen && e.key === '?') {
+      e.preventDefault();
+      setGuideOpen(true);
+    } else if (!mod && !e.altKey && e.shiftKey && !anyModalOpen && key === 'r') {
+      e.preventDefault();
+      emitPreviewCommand('toggle-raid');
+    } else if (
+      !mod &&
+      !e.altKey &&
+      !e.shiftKey &&
+      !anyModalOpen &&
+      e.code === 'Space' &&
+      target?.tagName !== 'BUTTON'
+    ) {
+      e.preventDefault();
+      emitPreviewCommand('toggle-stream');
     }
   };
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const isEditable = Boolean(
-        target &&
-          (target.isContentEditable ||
-            target.tagName === 'TEXTAREA' ||
-            target.tagName === 'SELECT' ||
-            (target.tagName === 'INPUT' &&
-              ['text', 'number', 'search', 'url'].includes((target as HTMLInputElement).type)))
-      );
-      const mod = e.ctrlKey || e.metaKey;
-      const key = e.key.toLowerCase();
-      const anyModalOpen = guideOpen || donateOpen || commandOpen;
-
-      if (mod && key === 'k') {
-        e.preventDefault();
-        setCommandOpen((open) => !open);
-        return;
-      }
-
-      if (isEditable) return;
-
-      if (mod && key === 'z' && !e.shiftKey) {
-        e.preventDefault();
-        handleUndo();
-      } else if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) {
-        e.preventDefault();
-        handleRedo();
-      } else if (mod && e.shiftKey && key === 'c') {
-        e.preventDefault();
-        if (navigator.clipboard?.writeText) {
-          void navigator.clipboard
-            .writeText(generatedCss)
-            .then(() => {
-              showToast(t('toast.cssCopied'), 'success');
-              emitPetEvent('copy-success');
-            })
-            .catch(() => {
-              emitPetEvent('copy-error');
-            });
-        }
-      } else if (e.altKey && e.shiftKey && !mod && key === 'r') {
-        e.preventDefault();
-        handleReset();
-      } else if (e.altKey && !e.shiftKey && !mod && key === 'l') {
-        e.preventDefault();
-        setLocale(locale === 'en' ? 'id' : 'en');
-      } else if (e.altKey && !e.shiftKey && !mod && key === 's') {
-        e.preventDefault();
-        void handleShareUrl();
-      } else if (e.altKey && !e.shiftKey && !mod && key === 'e') {
-        e.preventDefault();
-        handleExportJson();
-      } else if (!mod && !e.altKey && !anyModalOpen && e.key === '?') {
-        e.preventDefault();
-        setGuideOpen(true);
-      } else if (!mod && !e.altKey && e.shiftKey && !anyModalOpen && key === 'r') {
-        e.preventDefault();
-        setToggleRaidSignal((n) => n + 1);
-      } else if (
-        !mod &&
-        !e.altKey &&
-        !e.shiftKey &&
-        !anyModalOpen &&
-        e.code === 'Space' &&
-        target?.tagName !== 'BUTTON'
-      ) {
-        e.preventDefault();
-        setToggleStreamSignal((n) => n + 1);
-      }
-    };
+    const onKeyDown = (e: KeyboardEvent) => keyDownHandlerRef.current(e);
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, []);
 
   const handleApplySharedConfig = useCallback(
     (stripCustomCss: boolean) => {
@@ -472,9 +473,9 @@ const ChatCraftWorkspace: React.FC = () => {
                 showToast(ok ? t('toast.paletteMatched') : t('toast.paletteError'), ok ? 'success' : 'error')
               }
               onOpenDonate={() => setDonateOpen(true)}
-              onTestAnimation={() => setTestMessageSignal((n) => n + 1)}
-              onTestExitAnimation={() => setTestExitSignal((n) => n + 1)}
-              onTestSuperChatTiers={() => setTestAllTiersSignal((n) => n + 1)}
+              onTestAnimation={() => emitPreviewCommand('test-message')}
+              onTestExitAnimation={() => emitPreviewCommand('test-exit')}
+              onTestSuperChatTiers={() => emitPreviewCommand('test-all-tiers')}
             />
           </div>
 
@@ -483,11 +484,7 @@ const ChatCraftWorkspace: React.FC = () => {
               css={generatedCss}
               messageLayout={config.layout.messageLayout}
               chatDirection={config.layout.chatDirection}
-              testMessageSignal={testMessageSignal}
-              testExitSignal={testExitSignal}
-              toggleStreamSignal={toggleStreamSignal}
-              toggleRaidSignal={toggleRaidSignal}
-              testAllTiersSignal={testAllTiersSignal}
+              previewCommand={previewCommand}
               readability={brightReadability}
               exitDurationMs={config.animation.autoHideFadeMs}
               onViewportChange={setPreviewViewport}
@@ -509,55 +506,62 @@ const ChatCraftWorkspace: React.FC = () => {
         />
       </main>
 
-      <ObsGuideModal
-        open={guideOpen}
-        viewport={previewViewport}
-        onClose={() => setGuideOpen(false)}
-        onCopyTemplate={() => showToast(t('toast.templateCopied'), 'success')}
-      />
+      <Suspense fallback={null}>
+        {guideOpen && (
+          <ObsGuideModal
+            open={guideOpen}
+            viewport={previewViewport}
+            onClose={() => setGuideOpen(false)}
+            onCopyTemplate={() => showToast(t('toast.templateCopied'), 'success')}
+          />
+        )}
 
-      <DonationModal open={donateOpen} onClose={() => setDonateOpen(false)} />
+        {donateOpen && (
+          <DonationModal open={donateOpen} onClose={() => setDonateOpen(false)} />
+        )}
 
-      <CommandPalette
-        open={commandOpen}
-        savedPresets={savedPresets}
-        canUndo={past.length > 0}
-        canRedo={future.length > 0}
-        onClose={() => setCommandOpen(false)}
-        onNavigateTab={(tab) => setNavigateTabSignal((prev) => ({ tab, nonce: (prev?.nonce ?? 0) + 1 }))}
-        onSelectPreset={handleSelectPreset}
-        onCopyCss={() => {
-          if (navigator.clipboard?.writeText) {
-            void navigator.clipboard
-              .writeText(generatedCss)
-              .then(() => {
-                showToast(t('toast.cssCopied'), 'success');
-                emitPetEvent('copy-success');
-              })
-              .catch(() => {
-                emitPetEvent('copy-error');
+        {commandOpen && (
+          <CommandPalette
+            open={commandOpen}
+            savedPresets={savedPresets}
+            canUndo={past.length > 0}
+            canRedo={future.length > 0}
+            onClose={() => setCommandOpen(false)}
+            onNavigateTab={(tab) => setNavigateTabSignal((prev) => ({ tab, nonce: (prev?.nonce ?? 0) + 1 }))}
+            onSelectPreset={handleSelectPreset}
+            onCopyCss={() => {
+              void copyTextToClipboard(generatedCss).then((ok) => {
+                if (ok) {
+                  showToast(t('toast.cssCopied'), 'success');
+                  emitPetEvent('copy-success');
+                } else {
+                  emitPetEvent('copy-error');
+                }
               });
-          }
-        }}
-        onToggleStream={() => setToggleStreamSignal((n) => n + 1)}
-        onToggleRaid={() => setToggleRaidSignal((n) => n + 1)}
-        onUndo={handleUndo}
-        onRedo={handleRedo}
-        onReset={handleReset}
-        onShareUrl={handleShareUrl}
-        onExportJson={handleExportJson}
-        onOpenGuide={() => setGuideOpen(true)}
-      />
+            }}
+            onToggleStream={() => emitPreviewCommand('toggle-stream')}
+            onToggleRaid={() => emitPreviewCommand('toggle-raid')}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+            onReset={handleReset}
+            onShareUrl={handleShareUrl}
+            onExportJson={handleExportJson}
+            onOpenGuide={() => setGuideOpen(true)}
+          />
+        )}
+      </Suspense>
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />
 
       {/* Studio-only mascot overlay — strictly isolated from OBS CSS export */}
-      <StudioPetOverlay
-        suppressed={guideOpen || donateOpen || commandOpen}
-        petEvent={petEvent}
-        hidden={petHidden}
-        onHiddenChange={setPetHidden}
-      />
+      <Suspense fallback={null}>
+        <StudioPetOverlay
+          suppressed={guideOpen || donateOpen || commandOpen}
+          petEvent={petEvent}
+          hidden={petHidden}
+          onHiddenChange={setPetHidden}
+        />
+      </Suspense>
     </div>
   );
 };

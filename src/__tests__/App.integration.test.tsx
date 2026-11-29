@@ -30,7 +30,7 @@ describe('ChatCraft App integration', () => {
     expect(langBtn.textContent).not.toBe(beforeText);
 
     await user.click(screen.getByRole('button', { name: /OBS Guide|Panduan OBS/i }));
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', {}, { timeout: 4000 })).toBeInTheDocument();
     const closeButtons = screen.getAllByRole('button', { name: /Close|Tutup/i });
     await user.click(closeButtons[0]);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -41,7 +41,7 @@ describe('ChatCraft App integration', () => {
     render(<App />);
 
     await user.keyboard('{Control>}k{/Control}');
-    const searchInput = screen.getByRole('textbox', { name: /Search settings/i });
+    const searchInput = await screen.findByRole('textbox', { name: /Search settings/i }, { timeout: 4000 });
     expect(searchInput).toBeInTheDocument();
 
     // Bilingual search: Indonesian word "bayangan" finds "Drop Shadow" (Layout tab)
@@ -73,5 +73,22 @@ describe('ChatCraft App integration', () => {
     expect(screen.queryByTestId('shared-theme-banner')).not.toBeInTheDocument();
     expect(screen.getByTestId('css-output-code').textContent).toContain('border-radius: 24px !important;');
     expect(screen.getByTestId('css-output-code').textContent).not.toContain('/* untrusted */');
+  });
+
+  it('toggles language with Alt+L and handles Ctrl+Z undo after preset switch without stale closures', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const langBtn = screen.getByRole('button', { name: /Switch language|Ganti bahasa/i });
+    const initialLang = langBtn.textContent;
+    await user.keyboard('{Alt>}l{/Alt}');
+    expect(langBtn.textContent).not.toBe(initialLang);
+
+    await user.click(screen.getByRole('button', { name: /Frosted Smoke/i }));
+    expect(screen.getByTestId('css-output-code').textContent).toContain('backdrop-filter');
+    await user.keyboard('{Control>}z{/Control}');
+    expect(screen.getByTestId('css-output-code').textContent).not.toContain('backdrop-filter: blur(12px)');
+    await user.keyboard('{Control>}y{/Control}');
+    expect(screen.getByTestId('css-output-code').textContent).toContain('backdrop-filter');
   });
 });
