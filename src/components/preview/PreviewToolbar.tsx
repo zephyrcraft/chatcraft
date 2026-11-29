@@ -107,6 +107,7 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
   return (
     <div
       ref={toolbarRef}
+      data-tour="preview-toolbar"
       className="relative z-30 h-14 border-b shrink-0"
       style={{
         backgroundColor: 'var(--color-card)',

@@ -182,6 +182,7 @@ export const PreviewMessageBar: React.FC<PreviewMessageBarProps> = ({
       )}
 
       <div
+        data-tour="preview-message-bar"
         onWheel={(e) => {
           const el = e.currentTarget;
           if (el.scrollWidth <= el.clientWidth) return;

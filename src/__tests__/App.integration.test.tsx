@@ -3,11 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { DEFAULT_THEME_CONFIG } from '../data/presets';
+import { TOUR_COMPLETED_KEY } from '../lib/storage';
 import { encodeConfigToHash } from '../lib/urlCodec';
 
 describe('ChatCraft App integration', () => {
   beforeEach(() => {
     localStorage.clear();
+    localStorage.setItem(TOUR_COMPLETED_KEY, '1');
     window.location.hash = '';
   });
 
@@ -117,5 +119,23 @@ describe('ChatCraft App integration', () => {
     await waitFor(() => {
       expect(screen.getByTestId('css-output-code').textContent).toContain('backdrop-filter: blur(12px)');
     });
+  });
+
+  it('auto-opens Welcome Tour on first visit, persists dismissal, and replays via HeaderBar', async () => {
+    const user = userEvent.setup();
+    localStorage.removeItem(TOUR_COMPLETED_KEY);
+
+    render(<App />);
+
+    const tour = await screen.findByTestId('onboarding-tour', {}, { timeout: 2000 });
+    expect(tour).toHaveAttribute('data-tour-step', 'welcome');
+
+    await user.click(screen.getByRole('button', { name: /Skip|Lewati/i }));
+    expect(screen.queryByTestId('onboarding-tour')).not.toBeInTheDocument();
+    expect(localStorage.getItem(TOUR_COMPLETED_KEY)).toBe('1');
+
+    await user.click(screen.getByRole('button', { name: /Quick Tour|Tur Singkat/i }));
+    const replayed = await screen.findByTestId('onboarding-tour', {}, { timeout: 2000 });
+    expect(replayed).toHaveAttribute('data-tour-step', 'control-panel');
   });
 });

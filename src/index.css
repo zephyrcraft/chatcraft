@@ -233,6 +233,33 @@ dialog::backdrop {
   animation: pop-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes toast-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.animate-toast-countdown {
+  transform-origin: left center;
+  animation: toast-countdown 3000ms linear forwards;
+}
+
+@keyframes backdrop-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-backdrop-in {
+  animation: backdrop-fade-in 160ms ease-out both;
+}
+
 /* Animation Card Hover Icon Previews */
 @keyframes cc-prev-in-fade {
   0% { opacity: 0; }

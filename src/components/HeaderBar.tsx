@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Check,
+  Compass,
   Copy,
   Globe,
   MoreVertical,
@@ -21,6 +22,7 @@ interface HeaderBarProps {
   onReset: () => void;
   onShareUrl: () => void;
   onOpenGuide: () => void;
+  onOpenTour?: () => void;
   onOpenCommandPalette?: () => void;
   onCopyCss?: () => void;
   copiedCss?: boolean;
@@ -34,6 +36,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
   onReset,
   onShareUrl,
   onOpenGuide,
+  onOpenTour,
   onOpenCommandPalette,
   onCopyCss,
   copiedCss = false,
@@ -69,7 +72,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
       }}
     >
       <div className="flex min-h-12 flex-nowrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 p-2.5 sm:p-3 shrink-0">
+        <div className="flex items-center gap-3 p-3 shrink-0">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center shadow-sm">
             <svg
               viewBox="0 0 32 32"
@@ -164,8 +167,22 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
               <span>{locale.toUpperCase()}</span>
             </button>
 
+            {onOpenTour && (
+              <button
+                type="button"
+                aria-label={t('header.tour')}
+                title={t('header.tour')}
+                onClick={onOpenTour}
+                className="inline-flex h-8 w-8 items-center justify-center transition-colors hover:bg-white/[0.07] hover:text-[var(--color-foreground)]"
+                style={{ color: 'var(--color-muted-foreground)' }}
+              >
+                <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+
             <button
               type="button"
+              data-tour="obs-guide-btn"
               title={t('header.obsGuide')}
               onClick={onOpenGuide}
               className="inline-flex h-8 items-center gap-1.5 border px-2.5 text-[11px] font-medium transition-colors hover:bg-white/[0.08] hover:border-white/25"
@@ -183,6 +200,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
           {onCopyCss && (
             <button
               type="button"
+              data-tour="copy-css-btn"
               title={`${t('output.copy')} (Ctrl+Shift+C)`}
               onClick={onCopyCss}
               className="inline-flex h-8 w-[100px] shrink-0 items-center justify-center gap-1.5 text-[11px] font-bold transition-opacity hover:opacity-90"
@@ -209,6 +227,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
           <div ref={mobileMenuRef} className="relative md:hidden">
             <button
               type="button"
+              data-tour="header-mobile-menu"
               aria-label="More actions"
               aria-expanded={mobileMenuOpen}
               aria-haspopup="menu"
@@ -287,6 +306,22 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
                   <BookOpen className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--color-muted-foreground)' }} aria-hidden="true" />
                   <span>{t('header.obsGuide')}</span>
                 </button>
+
+                {onOpenTour && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      onOpenTour();
+                      setMobileMenuOpen(false);
+                    }}
+                    className="flex h-8 w-full items-center gap-2 px-2 text-left text-[11px] font-medium transition-colors hover:bg-white/[0.07]"
+                    style={{ color: 'var(--color-foreground)' }}
+                  >
+                    <Compass className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--color-muted-foreground)' }} aria-hidden="true" />
+                    <span>{t('header.tour')}</span>
+                  </button>
+                )}
 
                 <button
                   type="button"

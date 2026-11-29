@@ -5,6 +5,7 @@ import type { ChatThemeConfig, RoleStyleConfig, SavedPreset, SpecialEventConfig 
 
 const ACTIVE_CONFIG_KEY = 'chatcraft_active_config_v3';
 const SAVED_PRESETS_KEY = 'chatcraft_saved_presets';
+export const TOUR_COMPLETED_KEY = 'chatcraft_tour_completed_v1';
 const MAX_JSON_IMPORT_CHARS = 2 * 1024 * 1024; // 2 MB cap for JSON imports
 const MAX_CUSTOM_CSS_CHARS = 50_000; // 50 KB cap for custom CSS
 const MAX_IMPORTED_PRESETS = 100;
@@ -521,5 +522,29 @@ export function parseImportedJson(
     };
   } catch {
     return { ok: false, error: 'Invalid JSON syntax.' };
+  }
+}
+
+export function hasCompletedTour(): boolean {
+  try {
+    return localStorage.getItem(TOUR_COMPLETED_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
+
+export function markTourCompleted(): void {
+  try {
+    localStorage.setItem(TOUR_COMPLETED_KEY, '1');
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function resetTourCompleted(): void {
+  try {
+    localStorage.removeItem(TOUR_COMPLETED_KEY);
+  } catch {
+    // Ignore storage quota errors
   }
 }

@@ -343,7 +343,7 @@ const en = {
   'preview.stressTestHint': 'Inject long usernames, unbroken text, emoji spam & CJK',
   'preview.flashCheck': 'Flash',
   'preview.flashCheckHint': 'Toggle bright white flash backdrop to test text readability',
-  'preview.lowReadability': 'Low readability on bright scenes — increase Card Opacity or add a Text Outline',
+  'preview.lowReadability': 'Low readability on bright scenes. Increase Card Opacity or add a Text Outline.',
   'preview.customMsgToggle': 'Custom',
   'preview.customMsgRole': 'Custom message role',
   'preview.customMsgPlaceholder': 'Type a long message or emojis to test...',
@@ -354,7 +354,7 @@ const en = {
   'preview.safeZoneTop': 'YouTube Header Zone',
   'preview.safeZoneBottom': 'Shorts / Chat Input Zone',
   'preview.exportPng': 'Save PNG',
-  'preview.exportPngHint': 'Export current chat preview as a PNG showcase image',
+  'preview.exportPngHint': 'Save the current chat preview as a PNG image',
   'preview.webcamLabel': 'Webcam (Drag me)',
   'preview.clear': 'Clear',
 
@@ -414,7 +414,7 @@ const en = {
   'toast.jsonError': 'Could not import JSON. Make sure the file is a valid config.',
   'toast.shareCopied': 'Share link copied to clipboard!',
   'toast.urlLoaded': 'Loaded shared theme!',
-  'toast.urlError': 'That share link was invalid, so your saved theme was loaded instead.',
+  'toast.urlError': 'That share link is invalid. Loaded your saved theme instead.',
   'toast.templateCopied': 'YouTube pop-out URL template copied!',
   'toast.presetsExported': 'All saved presets exported as JSON.',
   'toast.presetsImported': 'Saved presets imported!',
@@ -423,11 +423,41 @@ const en = {
   'toast.pngExported': 'Preview PNG downloaded.',
   'toast.pngError': 'Could not export PNG in this browser.',
   'toast.dismiss': 'Dismiss notification',
-  'sharedBanner.title': 'A shared theme link was detected. Apply it to replace your current workspace?',
-  'sharedBanner.customCssWarning': 'Includes Custom CSS — review before copying into OBS Studio.',
+  'sharedBanner.title': 'This link includes a shared theme. Apply it to replace your current workspace?',
+  'sharedBanner.customCssWarning': 'Includes Custom CSS. Review it before copying into OBS Studio.',
   'sharedBanner.apply': 'Apply Theme',
   'sharedBanner.applyWithoutCss': 'Apply Without Custom CSS',
   'sharedBanner.discard': 'Discard',
+
+  // Onboarding Tour
+  'header.tour': 'Quick Tour',
+  'tour.dialogLabel': 'ChatCraft Quick Tour',
+  'tour.welcomeBadge': 'QUICK TOUR',
+  'tour.welcomeTitle': 'Welcome to ChatCraft',
+  'tour.welcomeBody':
+    'Customize YouTube Live Chat for OBS Studio without writing CSS. Want a 30-second tour of the workspace?',
+  'tour.start': 'Start Tour',
+  'tour.skip': 'Skip',
+  'tour.back': 'Back',
+  'tour.next': 'Next',
+  'tour.done': 'Done',
+  'tour.close': 'Close tour',
+  'tour.stepCounter': 'Step',
+  'tour.step1Title': 'Presets & Style Controls',
+  'tour.step1Body':
+    'Start with 16 built-in presets, or adjust layout, fonts, roles, Super Chat, animations, and custom CSS across 8 tabs.',
+  'tour.step2Title': 'Live Preview & OBS Canvas',
+  'tour.step2Body':
+    'Change the backdrop or upload a gameplay screenshot, match your OBS viewport size, run auto-stream or raid mode, or save a PNG.',
+  'tour.step3Title': 'Message Simulator',
+  'tour.step3Body':
+    'Send sample messages by role, Super Chat, Stress Test, or your own text to test styling and animations live.',
+  'tour.step4Title': 'One-Click Copy CSS',
+  'tour.step4Body':
+    'Click Copy CSS (Ctrl+Shift+C) to paste straight into OBS, or expand the CSS rail anytime to inspect and download .css.',
+  'tour.step5Title': 'OBS Guide, Share & Shortcuts',
+  'tour.step5Body':
+    'Open OBS Guide for setup steps, share your theme link, switch EN/ID, or press Ctrl+K to jump to any setting or preset.',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -454,7 +484,7 @@ const id: Record<TranslationKey, string> = {
   'cmd.groupSettings': 'Pengaturan',
   'cmd.groupPresets': 'Preset',
   'cmd.groupActions': 'Aksi Cepat',
-  'cmd.actionCopyCss': 'Salin CSS Hasil Generate',
+  'cmd.actionCopyCss': 'Salin Kode CSS',
   'cmd.actionToggleStream': 'Aktifkan / Jeda Auto-Stream',
   'cmd.actionTriggerRaid': 'Aktifkan / Matikan Mode Raid',
   'cmd.hintNavigate': '↑↓ pilih · Enter jalankan · Esc tutup',
@@ -775,7 +805,7 @@ const id: Record<TranslationKey, string> = {
   'preview.stressTestHint': 'Tes nama panjang, teks tanpa spasi, spam emoji & huruf CJK',
   'preview.flashCheck': 'Cek Terang',
   'preview.flashCheckHint': 'Uji keterbacaan teks di atas layar putih terang',
-  'preview.lowReadability': 'Kurang terbaca di layar terang — naikkan Opasitas Kartu atau tambah Outline Teks',
+  'preview.lowReadability': 'Kurang terbaca di layar terang. Naikkan Opasitas Kartu atau tambah Outline Teks.',
   'preview.customMsgToggle': 'Tulis',
   'preview.customMsgRole': 'Peran pesan kustom',
   'preview.customMsgPlaceholder': 'Ketik pesan panjang atau emoji buat tes...',
@@ -846,7 +876,7 @@ const id: Record<TranslationKey, string> = {
   'toast.jsonError': 'Gagal impor JSON. Pastikan file konfigurasinya valid.',
   'toast.shareCopied': 'Link tema disalin ke clipboard!',
   'toast.urlLoaded': 'Tema dari link berhasil dimuat!',
-  'toast.urlError': 'Link tema tidak valid, jadi tema tersimpanmu yang dimuat.',
+  'toast.urlError': 'Link tema tidak valid. Tema tersimpanmu dimuat sebagai gantinya.',
   'toast.templateCopied': 'Template URL pop-out YouTube disalin!',
   'toast.presetsExported': 'Semua preset tersimpan diekspor ke JSON.',
   'toast.presetsImported': 'Preset tersimpan berhasil diimpor!',
@@ -855,11 +885,41 @@ const id: Record<TranslationKey, string> = {
   'toast.pngExported': 'Preview PNG berhasil diunduh.',
   'toast.pngError': 'Gagal mengekspor PNG di browser ini.',
   'toast.dismiss': 'Tutup notifikasi',
-  'sharedBanner.title': 'Tautan tema bersama terdeteksi. Terapkan untuk mengganti workspace saat ini?',
-  'sharedBanner.customCssWarning': 'Mengandung Custom CSS — periksa terlebih dahulu sebelum disalin ke OBS Studio.',
+  'sharedBanner.title': 'Link ini berisi tema yang dibagikan. Terapkan untuk mengganti tampilan saat ini?',
+  'sharedBanner.customCssWarning': 'Berisi Custom CSS. Periksa dulu sebelum disalin ke OBS Studio.',
   'sharedBanner.apply': 'Terapkan Tema',
   'sharedBanner.applyWithoutCss': 'Terapkan Tanpa Custom CSS',
   'sharedBanner.discard': 'Abaikan',
+
+  // Onboarding Tour
+  'header.tour': 'Tur Singkat',
+  'tour.dialogLabel': 'Tur Singkat ChatCraft',
+  'tour.welcomeBadge': 'TUR SINGKAT',
+  'tour.welcomeTitle': 'Selamat Datang di ChatCraft',
+  'tour.welcomeBody':
+    'Atur tampilan YouTube Live Chat untuk OBS Studio tanpa menulis CSS dari nol. Mau ikut tur singkat 30 detik?',
+  'tour.start': 'Mulai Tur',
+  'tour.skip': 'Lewati',
+  'tour.back': 'Kembali',
+  'tour.next': 'Lanjut',
+  'tour.done': 'Selesai',
+  'tour.close': 'Tutup tur',
+  'tour.stepCounter': 'Langkah',
+  'tour.step1Title': 'Preset & Panel Pengaturan',
+  'tour.step1Body':
+    'Mulai dari 16 preset bawaan, atau atur tata letak, font, peran, Super Chat, animasi, dan CSS kustom di 8 tab ini.',
+  'tour.step2Title': 'Live Preview & Ukuran OBS',
+  'tour.step2Body':
+    'Ganti latar atau unggah screenshot gameplay, samakan ukuran dengan Browser Source OBS, nyalakan Auto/Raid, atau simpan PNG.',
+  'tour.step3Title': 'Simulasi Pesan',
+  'tour.step3Body':
+    'Kirim contoh pesan per peran, Super Chat, Uji Ekstrem, atau ketik pesan sendiri untuk mengecek tampilan dan animasinya langsung.',
+  'tour.step4Title': 'Salin CSS Sekali Klik',
+  'tour.step4Body':
+    'Klik Salin CSS (Ctrl+Shift+C) untuk langsung ditempel ke OBS, atau buka panel CSS kapan saja untuk mengunduh file .css.',
+  'tour.step5Title': 'Panduan OBS, Bagikan & Pintasan',
+  'tour.step5Body':
+    'Buka Panduan OBS untuk cara pasang, bagikan link tema, ganti bahasa EN/ID, atau tekan Ctrl+K untuk cari pengaturan dan preset.',
 };
 
 export const translations: Record<Locale, Record<TranslationKey, string>> = {

@@ -203,6 +203,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
   return (
     <aside
+      data-tour="control-panel"
       className="flex flex-col sm:flex-row h-full border-b md:border-b-0 md:border-r overflow-hidden"
       style={{
         backgroundColor: 'var(--color-card)',
@@ -310,11 +311,11 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                   {!collapsed && <span className="flex-1 truncate">{label}</span>}
                   {isModified && (
                     <span
-                      className={
+                      className={`animate-pop-in ${
                         collapsed
                           ? 'absolute top-1.5 right-1.5 h-1.5 w-1.5'
                           : 'inline-block h-1.5 w-1.5 shrink-0'
-                      }
+                      }`}
                       style={{
                         borderRadius: '9999px',
                         backgroundColor: 'var(--color-accent)',
@@ -475,7 +476,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             >
               {activeTab !== 'presets' && modifiedTabs[activeTab] && (
                 <div
-                  className="flex items-center justify-between gap-2 border px-3 py-3 shrink-0"
+                  className="animate-panel-in flex items-center justify-between gap-2 border px-3 py-3 shrink-0"
                   style={{
                     backgroundColor: 'var(--color-background)',
                     borderColor: 'var(--color-border)',

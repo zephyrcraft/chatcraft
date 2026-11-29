@@ -9,6 +9,7 @@ import {
 } from './components/preview/LivePreviewPanel';
 import { loadPetState } from './components/pet/petStorage';
 import type { StudioPetEvent, StudioPetEventType } from './components/pet/StudioPetOverlay';
+import type { TourStepId } from './components/OnboardingTour';
 import { Toast, type ToastState } from './components/Toast';
 
 const CommandPalette = lazy(() =>
@@ -19,6 +20,9 @@ const DonationModal = lazy(() =>
 );
 const ObsGuideModal = lazy(() =>
   import('./components/ObsGuideModal').then((m) => ({ default: m.ObsGuideModal }))
+);
+const OnboardingTour = lazy(() =>
+  import('./components/OnboardingTour').then((m) => ({ default: m.OnboardingTour }))
 );
 const StudioPetOverlay = lazy(() =>
   import('./components/pet/StudioPetOverlay').then((m) => ({ default: m.StudioPetOverlay }))
@@ -32,9 +36,11 @@ import {
   deleteCustomPreset,
   exportAllPresetsToJson,
   exportConfigToJson,
+  hasCompletedTour,
   importAllPresetsFromJson,
   loadActiveConfig,
   loadSavedPresets,
+  markTourCompleted,
   parseImportedJson,
   saveActiveConfig,
   saveCustomPreset,
@@ -56,6 +62,8 @@ const ChatCraftWorkspace: React.FC = () => {
   const [guideOpen, setGuideOpen] = useState(false);
   const [donateOpen, setDonateOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourStartAtWelcome, setTourStartAtWelcome] = useState(true);
   const [navigateTabSignal, setNavigateTabSignal] = useState<{
     tab: ControlTabId;
     nonce: number;
@@ -124,6 +132,41 @@ const ChatCraftWorkspace: React.FC = () => {
     }
     // Run once on initial mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (hasCompletedTour()) return;
+    if (window.location.hash.includes('config=')) return;
+    const timer = window.setTimeout(() => {
+      setTourStartAtWelcome(true);
+      setTourOpen(true);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const handleOpenTour = useCallback(() => {
+    setGuideOpen(false);
+    setDonateOpen(false);
+    setCommandOpen(false);
+    setTourStartAtWelcome(false);
+    setTourOpen(true);
+  }, []);
+
+  const handleCloseTour = useCallback(() => {
+    markTourCompleted();
+    setTourOpen(false);
+  }, []);
+
+  useEffect(() => {
+    if (tourOpen && (guideOpen || donateOpen || commandOpen)) {
+      handleCloseTour();
+    }
+  }, [tourOpen, guideOpen, donateOpen, commandOpen, handleCloseTour]);
+
+  const handleTourBeforeStep = useCallback((stepId: TourStepId) => {
+    if (stepId === 'control-panel') {
+      setNavigateTabSignal((prev) => ({ tab: 'presets', nonce: (prev?.nonce ?? 0) + 1 }));
+    }
   }, []);
 
   useEffect(() => {
@@ -298,7 +341,7 @@ const ChatCraftWorkspace: React.FC = () => {
     );
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
-    const anyModalOpen = guideOpen || donateOpen || commandOpen;
+    const anyModalOpen = guideOpen || donateOpen || commandOpen || tourOpen;
 
     if (mod && key === 'k') {
       e.preventDefault();
@@ -391,6 +434,7 @@ const ChatCraftWorkspace: React.FC = () => {
         onReset={handleReset}
         onShareUrl={handleShareUrl}
         onOpenGuide={() => setGuideOpen(true)}
+        onOpenTour={handleOpenTour}
         onOpenCommandPalette={() => setCommandOpen(true)}
         onCopyCss={() => void handleCopyCss()}
         copiedCss={headerCopied}
@@ -555,6 +599,16 @@ const ChatCraftWorkspace: React.FC = () => {
             onShareUrl={handleShareUrl}
             onExportJson={handleExportJson}
             onOpenGuide={() => setGuideOpen(true)}
+            onOpenTour={handleOpenTour}
+          />
+        )}
+
+        {tourOpen && (
+          <OnboardingTour
+            open={tourOpen}
+            startAtWelcome={tourStartAtWelcome}
+            onClose={handleCloseTour}
+            onBeforeStep={handleTourBeforeStep}
           />
         )}
       </Suspense>
@@ -564,7 +618,7 @@ const ChatCraftWorkspace: React.FC = () => {
       {/* Studio-only mascot overlay — strictly isolated from OBS CSS export */}
       <Suspense fallback={null}>
         <StudioPetOverlay
-          suppressed={false}
+          suppressed={tourOpen}
           petEvent={petEvent}
           hidden={petHidden}
           onHiddenChange={setPetHidden}

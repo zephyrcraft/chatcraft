@@ -17,9 +17,10 @@ export const Toast: React.FC<{ toast: ToastState | null; onDismiss?: () => void 
 
   return (
     <div
+      key={`${toast.tone}:${toast.message}`}
       role="status"
       aria-live="polite"
-      className="animate-toast-in fixed bottom-4 right-4 z-50 flex items-center gap-2.5 border border-l-4 px-3.5 py-2.5 text-xs font-medium shadow-2xl backdrop-blur-md"
+      className="animate-toast-in fixed bottom-4 right-4 z-50 overflow-hidden flex items-center gap-2.5 border border-l-4 px-3.5 py-2.5 text-xs font-medium shadow-2xl backdrop-blur-md"
       style={{
         backgroundColor: 'color-mix(in srgb, var(--color-card) 95%, transparent)',
         borderColor: 'var(--color-border)',
@@ -44,6 +45,14 @@ export const Toast: React.FC<{ toast: ToastState | null; onDismiss?: () => void 
           <X className="h-3 w-3" aria-hidden="true" />
         </button>
       )}
+      <span
+        aria-hidden="true"
+        className="animate-toast-countdown pointer-events-none absolute bottom-0 left-0 right-0 h-[2px]"
+        style={{
+          backgroundColor: isError ? 'var(--color-destructive)' : 'var(--color-success)',
+          opacity: 0.75,
+        }}
+      />
     </div>
   );
 };

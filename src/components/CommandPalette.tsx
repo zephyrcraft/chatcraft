@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Code2,
+  Compass,
   Copy,
   Download,
   Flame,
@@ -44,6 +45,7 @@ interface CommandPaletteProps {
   onShareUrl: () => void;
   onExportJson: () => void;
   onOpenGuide: () => void;
+  onOpenTour?: () => void;
 }
 
 type CommandGroup = 'settings' | 'presets' | 'actions';
@@ -251,6 +253,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onShareUrl,
   onExportJson,
   onOpenGuide,
+  onOpenTour,
 }) => {
   const { locale, setLocale, t } = useI18n();
   const [query, setQuery] = useState('');
@@ -352,6 +355,18 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         icon: <BookOpen className="h-3.5 w-3.5" />,
         run: onOpenGuide,
       },
+      ...(onOpenTour
+        ? [
+            {
+              id: 'act-tour',
+              group: 'actions' as const,
+              label: t('header.tour'),
+              keywords: `${bilingualKeywords('header.tour')} tour walkthrough onboarding guide tur panduan kenalan`.toLowerCase(),
+              icon: <Compass className="h-3.5 w-3.5" />,
+              run: onOpenTour,
+            },
+          ]
+        : []),
       {
         id: 'act-lang',
         group: 'actions',
@@ -435,6 +450,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     onShareUrl,
     onExportJson,
     onOpenGuide,
+    onOpenTour,
   ]);
 
   const filteredItems = useMemo(() => {
@@ -479,7 +495,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={t('cmd.buttonLabel')}
-      className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh] backdrop-blur-[4px]"
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh] backdrop-blur-[4px]"
       style={{ backgroundColor: 'rgba(8, 9, 12, 0.72)' }}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
