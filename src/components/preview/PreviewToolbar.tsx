@@ -72,9 +72,13 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
       if (toolbarEl && btnEl) {
         const tRect = toolbarEl.getBoundingClientRect();
         const bRect = btnEl.getBoundingClientRect();
-        const popoverWidth = menu === 'canvas' ? 256 : 208;
+        const popoverWidth = menu === 'canvas' ? 208 : 144;
         const maxLeft = Math.max(8, tRect.width - popoverWidth - 8);
-        setMenuLeft(Math.max(8, Math.min(maxLeft, Math.round(bRect.left - tRect.left))));
+        const rawLeft =
+          menu === 'canvas'
+            ? bRect.left - tRect.left + bRect.width / 2 - popoverWidth / 2
+            : bRect.left - tRect.left;
+        setMenuLeft(Math.max(8, Math.min(maxLeft, Math.round(rawLeft))));
       } else {
         setMenuLeft(12);
       }
@@ -133,34 +137,36 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
             el.scrollLeft += e.deltaY;
           }
         }}
-        className="no-scrollbar flex h-full w-full flex-nowrap items-center justify-between gap-2 overflow-x-auto overflow-y-hidden px-3"
+        className="no-scrollbar flex h-full w-full flex-nowrap items-center gap-2 overflow-x-auto overflow-y-hidden p-3"
       >
-        {/* Left Group: Backdrop Popover + Flash + Canvas/Scene Popover */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Left Group: Backdrop Popover + Flash + Export PNG */}
+        <div className="flex flex-1 items-center justify-start gap-2 shrink-0">
           <button
             ref={backdropBtnRef}
             type="button"
             aria-expanded={openMenu === 'backdrop'}
             aria-haspopup="menu"
             onClick={() => toggleToolbarMenu('backdrop', backdropBtnRef.current)}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors hover:bg-white/10"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors hover:bg-white/[0.06] hover:border-white/25"
             style={{
               backgroundColor: 'var(--color-background)',
-              borderColor: openMenu === 'backdrop' ? 'var(--color-accent)' : 'var(--color-border)',
+              borderColor: openMenu === 'backdrop' ? 'var(--color-secondary)' : 'var(--color-border)',
               color: 'var(--color-foreground)',
             }}
           >
-            <Palette className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
+            <Palette
+              className="h-3.5 w-3.5 shrink-0"
+              style={{ color: openMenu === 'backdrop' ? 'var(--color-secondary)' : 'var(--color-muted-foreground)' }}
+              aria-hidden="true"
+            />
             <span className="truncate max-w-[92px]">
               {backdrop === 'checkerboard'
                 ? t('preview.bgChecker')
                 : backdrop === 'gameplay-dark'
                   ? t('preview.bgGameplay')
-                  : backdrop === 'light'
-                    ? t('preview.bgLight')
-                    : backdrop === 'custom'
-                      ? t('preview.bgCustom')
-                      : t('preview.bgImage')}
+                  : backdrop === 'custom'
+                    ? t('preview.bgCustom')
+                    : t('preview.bgImage')}
             </span>
             <ChevronDown
               className={`h-3 w-3 shrink-0 transition-transform duration-150 ${
@@ -177,10 +183,9 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
             aria-pressed={flashCheck}
             aria-label={t('preview.flashCheck')}
             title={t('preview.flashCheckHint')}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center border transition-colors"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center transition-colors hover:bg-white/[0.07] hover:text-[var(--color-foreground)]"
             style={{
-              backgroundColor: flashCheck ? '#FFFFFF' : 'var(--color-background)',
-              borderColor: flashCheck ? 'var(--color-accent)' : 'var(--color-border)',
+              backgroundColor: flashCheck ? '#FFFFFF' : undefined,
               color: flashCheck ? '#0B0C0E' : 'var(--color-muted-foreground)',
             }}
           >
@@ -188,28 +193,43 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
           </button>
 
           <button
+            type="button"
+            disabled={exportingPng}
+            onClick={onExportPng}
+            title={t('preview.exportPngHint')}
+            aria-label={t('preview.exportPng')}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center transition-colors hover:bg-white/[0.07] hover:text-[var(--color-foreground)] disabled:opacity-50"
+            style={{ color: 'var(--color-muted-foreground)' }}
+          >
+            <Camera className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Center Group: Canvas / Viewport Popover */}
+        <div className="flex items-center justify-center shrink-0">
+          <button
             ref={canvasBtnRef}
             type="button"
             aria-expanded={openMenu === 'canvas'}
             aria-haspopup="menu"
             aria-label={t('preview.viewport')}
             onClick={() => toggleToolbarMenu('canvas', canvasBtnRef.current)}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors hover:bg-white/10"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors hover:bg-white/[0.06] hover:border-white/25"
             style={{
               backgroundColor: 'var(--color-background)',
               borderColor:
                 openMenu === 'canvas' || sceneMode !== 'off'
-                  ? 'var(--color-accent)'
+                  ? 'var(--color-secondary)'
                   : 'var(--color-border)',
               color: 'var(--color-foreground)',
             }}
           >
             {sceneMode === '9x16' ? (
-              <Smartphone className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
+              <Smartphone className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--color-secondary)' }} aria-hidden="true" />
             ) : (
               <Monitor
                 className="h-3.5 w-3.5 shrink-0"
-                style={{ color: sceneMode === '16x9' ? 'var(--color-accent)' : 'var(--color-muted-foreground)' }}
+                style={{ color: sceneMode === '16x9' ? 'var(--color-secondary)' : 'var(--color-muted-foreground)' }}
                 aria-hidden="true"
               />
             )}
@@ -220,8 +240,8 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
               <span
                 className="font-mono-code px-1 py-0.5 text-[9px] font-bold"
                 style={{
-                  backgroundColor: 'var(--color-accent)',
-                  color: 'var(--color-on-accent)',
+                  backgroundColor: 'var(--color-secondary-subtle)',
+                  color: 'var(--color-secondary)',
                 }}
               >
                 {sceneMode === '16x9' ? '16:9' : '9:16'}
@@ -237,78 +257,75 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
           </button>
         </div>
 
-        {/* Right Group: Stream Simulation (1-click) + Export PNG */}
-        <div className="inline-flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => onStreamModeChange((m) => (m === '1x' ? 'off' : '1x'))}
-            className="inline-flex h-8 items-center gap-1 border px-2 text-[11px] font-semibold transition-colors"
+        {/* Right Group: Stream Simulation (1-click) */}
+        <div className="flex flex-1 items-center justify-end gap-2 shrink-0">
+          <div
+            className="inline-flex h-8 items-center border p-1 gap-1"
             style={{
-              backgroundColor: streamMode === '1x' ? 'var(--color-accent)' : 'var(--color-background)',
-              borderColor: streamMode === '1x' ? 'var(--color-accent)' : 'var(--color-border)',
-              color: streamMode === '1x' ? 'var(--color-on-accent)' : 'var(--color-foreground)',
+              backgroundColor: 'var(--color-background)',
+              borderColor: 'var(--color-border)',
             }}
           >
-            {streamMode === '1x' ? (
-              <>
-                <Pause className="h-3 w-3" aria-hidden="true" />
-                {t('preview.pause')}
-              </>
-            ) : (
-              <>
-                <Play className="h-3 w-3" aria-hidden="true" />
-                {t('preview.autoStream')}
-              </>
-            )}
-          </button>
+            <button
+              type="button"
+              onClick={() => onStreamModeChange((m) => (m === '1x' ? 'off' : '1x'))}
+              className="inline-flex h-full items-center gap-1 px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.07]"
+              style={{
+                backgroundColor: streamMode === '1x' ? 'var(--color-secondary-subtle)' : undefined,
+                color: streamMode === '1x' ? 'var(--color-secondary)' : 'var(--color-muted-foreground)',
+                fontWeight: streamMode === '1x' ? 600 : 500,
+              }}
+            >
+              {streamMode === '1x' ? (
+                <>
+                  <Pause className="h-3 w-3" aria-hidden="true" />
+                  {t('preview.pause')}
+                </>
+              ) : (
+                <>
+                  <Play className="h-3 w-3" aria-hidden="true" />
+                  {t('preview.autoStream')}
+                </>
+              )}
+            </button>
 
-          <button
-            type="button"
-            onClick={() => onStreamModeChange((m) => (m === '2x' ? 'off' : '2x'))}
-            className="inline-flex h-8 items-center gap-1 border px-2 text-[11px] font-semibold transition-colors"
-            style={{
-              backgroundColor: streamMode === '2x' ? 'var(--color-accent)' : 'var(--color-background)',
-              borderColor: streamMode === '2x' ? 'var(--color-accent)' : 'var(--color-border)',
-              color: streamMode === '2x' ? 'var(--color-on-accent)' : 'var(--color-foreground)',
-            }}
-          >
-            <Zap className="h-3 w-3" aria-hidden="true" />
-            {t('preview.autoStream2x')}
-          </button>
+            <button
+              type="button"
+              onClick={() => onStreamModeChange((m) => (m === '2x' ? 'off' : '2x'))}
+              className="inline-flex h-full items-center gap-1 px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.07]"
+              style={{
+                backgroundColor: streamMode === '2x' ? 'var(--color-secondary-subtle)' : undefined,
+                color: streamMode === '2x' ? 'var(--color-secondary)' : 'var(--color-muted-foreground)',
+                fontWeight: streamMode === '2x' ? 600 : 500,
+              }}
+            >
+              <Zap className="h-3 w-3" aria-hidden="true" />
+              {t('preview.autoStream2x')}
+            </button>
 
-          <button
-            type="button"
-            onClick={() => onStreamModeChange((m) => (m === 'raid' ? 'off' : 'raid'))}
-            className="inline-flex h-8 items-center gap-1 border px-2 text-[11px] font-semibold transition-colors"
-            style={{
-              backgroundColor: streamMode === 'raid' ? 'var(--color-destructive)' : 'var(--color-background)',
-              borderColor: streamMode === 'raid' ? 'var(--color-destructive)' : 'var(--color-border)',
-              color: streamMode === 'raid' ? 'var(--color-on-destructive)' : 'var(--color-accent)',
-            }}
-          >
-            {streamMode === 'raid' ? (
-              <>
-                <Pause className="h-3 w-3" aria-hidden="true" />
-                {t('preview.raid')}
-              </>
-            ) : (
-              <>
-                <Flame className="h-3 w-3" aria-hidden="true" />
-                {t('preview.raid')}
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            disabled={exportingPng}
-            onClick={onExportPng}
-            title={t('preview.exportPngHint')}
-            aria-label={t('preview.exportPng')}
-            className="inline-flex h-8 w-8 items-center justify-center border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-foreground)] transition-colors hover:bg-white/10 disabled:opacity-50"
-          >
-            <Camera className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          </button>
+            <button
+              type="button"
+              onClick={() => onStreamModeChange((m) => (m === 'raid' ? 'off' : 'raid'))}
+              className="inline-flex h-full items-center gap-1 px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.07]"
+              style={{
+                backgroundColor: streamMode === 'raid' ? 'var(--color-destructive)' : undefined,
+                color: streamMode === 'raid' ? 'var(--color-on-destructive)' : 'var(--color-muted-foreground)',
+                fontWeight: streamMode === 'raid' ? 600 : 500,
+              }}
+            >
+              {streamMode === 'raid' ? (
+                <>
+                  <Pause className="h-3 w-3" aria-hidden="true" />
+                  {t('preview.raid')}
+                </>
+              ) : (
+                <>
+                  <Flame className="h-3 w-3" aria-hidden="true" />
+                  {t('preview.raid')}
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -317,7 +334,7 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
         <div
           role="menu"
           aria-label={t('preview.backdrop')}
-          className="absolute top-full z-40 mt-1.5 w-52 border p-2 shadow-2xl flex flex-col gap-1 animate-panel-in"
+          className="absolute top-full z-40 mt-3 w-36 border p-2 shadow-2xl flex flex-col gap-1 animate-panel-in"
           style={{
             left: `${menuLeft}px`,
             backgroundColor: 'var(--color-card)',
@@ -326,9 +343,8 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
         >
           {(
             [
-              ['checkerboard', t('preview.bgChecker')],
               ['gameplay-dark', t('preview.bgGameplay')],
-              ['light', t('preview.bgLight')],
+              ['checkerboard', t('preview.bgChecker')],
               ['custom', t('preview.bgCustom')],
               ['image', t('preview.bgImage')],
             ] as Array<[PreviewBackdrop, string]>
@@ -375,7 +391,7 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
                 aria-label={t('preview.backdrop')}
                 value={customBackdropColor}
                 onChange={(e) => onCustomBackdropColorChange(e.target.value)}
-                className="h-7 w-10 border bg-transparent p-0.5"
+                className="h-8 w-8 border p-0.5 bg-transparent transition-colors hover:border-white/30"
                 style={{ borderColor: 'var(--color-border)' }}
               />
             </div>
@@ -402,7 +418,7 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
         <div
           role="menu"
           aria-label={t('preview.viewport')}
-          className="absolute top-full z-40 mt-1.5 w-64 border p-2 shadow-2xl flex flex-col gap-2 animate-panel-in"
+          className="absolute top-full z-40 mt-3 w-52 border p-2 shadow-2xl flex flex-col gap-2 animate-panel-in"
           style={{
             left: `${menuLeft}px`,
             backgroundColor: 'var(--color-card)',

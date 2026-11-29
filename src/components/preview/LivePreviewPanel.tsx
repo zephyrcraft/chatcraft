@@ -224,9 +224,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
       ? 'checkerboard-bg'
       : backdrop === 'gameplay-dark'
         ? 'gameplay-bg'
-        : backdrop === 'light'
-          ? 'bg-[#E3DAC8]'
-          : '';
+        : '';
 
   return (
     <section
@@ -304,23 +302,14 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
             className="pointer-events-none absolute top-2.5 left-1/2 z-20 -translate-x-1/2 inline-flex items-center gap-1.5 border px-2.5 py-1 text-[11px] font-semibold shadow-md"
             style={{
               backgroundColor: 'rgba(17, 19, 22, 0.92)',
-              borderColor: 'var(--color-accent)',
-              color: 'var(--color-accent)',
+              borderColor: 'var(--color-success)',
+              color: 'var(--color-success)',
             }}
           >
             <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="font-mono-code">
               WCAG AA · {readability.ratio.toFixed(1)}:1
             </span>
-          </div>
-        )}
-
-        {!flashCheck && backdrop === 'gameplay-dark' && (
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-            <span className="gameplay-blob gameplay-blob-1" />
-            <span className="gameplay-blob gameplay-blob-2" />
-            <span className="gameplay-blob gameplay-blob-3" />
-            <span className="gameplay-blob gameplay-blob-4" />
           </div>
         )}
 
@@ -544,7 +533,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
             color: 'var(--color-foreground)',
           }}
         >
-          <span className="hidden sm:inline">OBS Browser Source · </span>
+          <span className="hidden xl:inline">OBS Browser Source · </span>
           {layout.viewport.width} × {layout.viewport.height} px
         </span>
 

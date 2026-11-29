@@ -6,49 +6,36 @@ import { LivePreviewPanel } from '../preview/LivePreviewPanel';
 import { I18nProvider } from '../../i18n/I18nContext';
 
 describe('LivePreviewPanel and CssOutputPanel', () => {
-  it('displays generated CSS and copies to clipboard on Copy CSS click', async () => {
+  it('starts collapsed as a smart icon rail and expands to display generated CSS', async () => {
     const user = userEvent.setup();
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText },
-      configurable: true,
-    });
-    const onCopySuccess = vi.fn();
 
     render(
       <I18nProvider initialLocale="en">
         <CssOutputPanel
           css="body { background: transparent !important; }"
-          onCopySuccess={onCopySuccess}
           onDownloadSuccess={vi.fn()}
         />
       </I18nProvider>
     );
 
+    expect(screen.queryByTestId('css-output-code')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^Expand CSS Panel$/i }));
     expect(screen.getByText(/background: transparent !important;/i)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Copy CSS/i }));
-    expect(writeText).toHaveBeenCalledWith('body { background: transparent !important; }');
-    expect(onCopySuccess).toHaveBeenCalledTimes(1);
   });
 
-  it('collapses CssOutputPanel into a smart icon rail with quick actions and auto-expands on code icon click', async () => {
+  it('supports quick actions while collapsed, auto-expands on code icon click, and collapses back', async () => {
     const user = userEvent.setup();
     render(
       <I18nProvider initialLocale="en">
         <CssOutputPanel
           css={'body {\n  background: transparent;\n}'}
-          onCopySuccess={vi.fn()}
           onDownloadSuccess={vi.fn()}
         />
       </I18nProvider>
     );
 
-    expect(screen.getByTestId('css-output-code')).toBeInTheDocument();
-
-    // Collapse to smart icon rail
-    await user.click(screen.getByRole('button', { name: /Collapse CSS Panel/i }));
     expect(screen.queryByTestId('css-output-code')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Copy CSS$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Download \.css/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Pretty/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /GitHub Repository/i })).toBeInTheDocument();
@@ -60,6 +47,10 @@ describe('LivePreviewPanel and CssOutputPanel', () => {
     // Auto-expand via Code2 icon button (minified output = top watermark + body + bottom watermark = 3 lines)
     await user.click(screen.getByRole('button', { name: /Expand CSS Panel \(3 lines\)/i }));
     expect(screen.getByTestId('css-output-code')).toBeInTheDocument();
+
+    // Collapse back to rail
+    await user.click(screen.getByRole('button', { name: /Collapse CSS Panel/i }));
+    expect(screen.queryByTestId('css-output-code')).not.toBeInTheDocument();
   });
 
   it('renders LivePreviewPanel with backdrop switcher, auto-stream toggle, and manual event trigger buttons', async () => {
@@ -71,7 +62,7 @@ describe('LivePreviewPanel and CssOutputPanel', () => {
     );
 
     expect(screen.getByTitle('ChatCraft OBS Live Preview')).toBeInTheDocument();
-    const autoBtn = screen.getByRole('button', { name: /Auto-Stream/i });
+    const autoBtn = screen.getByRole('button', { name: /^Auto$/i });
     await user.click(autoBtn);
     expect(screen.getByRole('button', { name: /2x/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Raid$/i })).toBeInTheDocument();

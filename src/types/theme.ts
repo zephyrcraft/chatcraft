@@ -1,6 +1,6 @@
 export type Locale = 'en' | 'id';
 export type EditorTheme = 'dark' | 'light';
-export type PreviewBackdrop = 'checkerboard' | 'gameplay-dark' | 'light' | 'custom' | 'image';
+export type PreviewBackdrop = 'checkerboard' | 'gameplay-dark' | 'custom' | 'image';
 
 export interface ViewportSize {
   width: number;

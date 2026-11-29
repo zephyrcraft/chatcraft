@@ -1,17 +1,17 @@
-import React, { useState } from 'react';
-import { Bug, MessageSquarePlus, Send, Trash2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Bug, Check, ChevronDown, MessageSquarePlus, Send, Trash2 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import type { PreviewMessageKind } from '../../types/theme';
 
-const TRIGGER_STYLES: Record<PreviewMessageKind, string> = {
-  regular: 'text-slate-200',
-  member: 'text-emerald-400',
-  moderator: 'text-sky-400',
-  owner: 'text-amber-300',
-  superchat: 'text-rose-400',
-  supersticker: 'text-violet-400',
-  membership: 'text-green-400',
-  gift: 'text-pink-400',
+const TRIGGER_DOT_COLORS: Record<PreviewMessageKind, string> = {
+  regular: '#A1A1AA',
+  member: '#34D399',
+  moderator: '#38BDF8',
+  owner: '#FBBF24',
+  superchat: '#FB7185',
+  supersticker: '#A78BFA',
+  membership: '#4ADE80',
+  gift: '#F472B6',
 };
 
 export interface PreviewMessageBarProps {
@@ -30,7 +30,35 @@ export const PreviewMessageBar: React.FC<PreviewMessageBarProps> = ({
   const { t } = useI18n();
   const [customComposerOpen, setCustomComposerOpen] = useState(false);
   const [customMsgRole, setCustomMsgRole] = useState<'regular' | 'member' | 'moderator' | 'owner'>('regular');
+  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
   const [customMsgText, setCustomMsgText] = useState('');
+  const roleMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!roleMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (roleMenuRef.current && !roleMenuRef.current.contains(e.target as Node)) {
+        setRoleMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setRoleMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [roleMenuOpen]);
+
+  const roleOptions: Array<{ value: 'regular' | 'member' | 'moderator' | 'owner'; label: string }> = [
+    { value: 'regular', label: t('preview.triggerRegular') },
+    { value: 'member', label: t('preview.triggerMember') },
+    { value: 'moderator', label: t('preview.triggerMod') },
+    { value: 'owner', label: t('preview.triggerOwner') },
+  ];
+  const activeRoleOption = roleOptions.find((r) => r.value === customMsgRole) ?? roleOptions[0];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,24 +79,81 @@ export const PreviewMessageBar: React.FC<PreviewMessageBarProps> = ({
             borderColor: 'var(--color-border)',
           }}
         >
-          <select
-            aria-label={t('preview.customMsgRole')}
-            value={customMsgRole}
-            onChange={(e) =>
-              setCustomMsgRole(e.target.value as 'regular' | 'member' | 'moderator' | 'owner')
-            }
-            className="h-8 shrink-0 border px-2 text-[11px] font-medium"
-            style={{
-              backgroundColor: 'var(--color-card)',
-              borderColor: 'var(--color-border)',
-              color: 'var(--color-foreground)',
-            }}
-          >
-            <option value="regular">{t('preview.triggerRegular')}</option>
-            <option value="member">{t('preview.triggerMember')}</option>
-            <option value="moderator">{t('preview.triggerMod')}</option>
-            <option value="owner">{t('preview.triggerOwner')}</option>
-          </select>
+          <div ref={roleMenuRef} className="relative shrink-0">
+            <button
+              type="button"
+              aria-label={t('preview.customMsgRole')}
+              aria-expanded={roleMenuOpen}
+              aria-haspopup="menu"
+              onClick={() => setRoleMenuOpen((v) => !v)}
+              className="inline-flex h-8 min-w-[104px] items-center justify-between gap-2 border px-2.5 text-[11px] font-medium transition-colors hover:bg-white/[0.06] hover:border-white/25"
+              style={{
+                backgroundColor: 'var(--color-card)',
+                borderColor: roleMenuOpen ? 'var(--color-secondary)' : 'var(--color-border)',
+                color: 'var(--color-foreground)',
+              }}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="inline-block h-1.5 w-1.5 shrink-0"
+                  style={{ backgroundColor: TRIGGER_DOT_COLORS[customMsgRole], borderRadius: '9999px' }}
+                  aria-hidden="true"
+                />
+                <span>{activeRoleOption.label}</span>
+              </span>
+              <ChevronDown
+                className={`h-3 w-3 shrink-0 transition-transform duration-150 ${
+                  roleMenuOpen ? 'rotate-180' : ''
+                }`}
+                style={{ color: 'var(--color-muted-foreground)' }}
+                aria-hidden="true"
+              />
+            </button>
+
+            {roleMenuOpen && (
+              <div
+                role="menu"
+                aria-label={t('preview.customMsgRole')}
+                className="absolute bottom-full left-0 z-40 mb-6 w-36 border p-2 shadow-2xl flex flex-col gap-1 animate-panel-in"
+                style={{
+                  backgroundColor: 'var(--color-card)',
+                  borderColor: 'var(--color-border)',
+                }}
+              >
+                {roleOptions.map((opt) => {
+                  const active = customMsgRole === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={active}
+                      onClick={() => {
+                        setCustomMsgRole(opt.value);
+                        setRoleMenuOpen(false);
+                      }}
+                      className="flex h-8 w-full items-center justify-between gap-2 px-2 text-xs transition-colors hover:bg-white/[0.06]"
+                      style={{
+                        backgroundColor: active ? 'var(--color-muted)' : undefined,
+                        color: active ? 'var(--color-accent)' : 'var(--color-foreground)',
+                        fontWeight: active ? 600 : 500,
+                      }}
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          className="inline-block h-1.5 w-1.5 shrink-0"
+                          style={{ backgroundColor: TRIGGER_DOT_COLORS[opt.value], borderRadius: '9999px' }}
+                          aria-hidden="true"
+                        />
+                        <span>{opt.label}</span>
+                      </span>
+                      {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
           <input
             type="text"
             value={customMsgText}
@@ -130,26 +215,29 @@ export const PreviewMessageBar: React.FC<PreviewMessageBarProps> = ({
               key={kind}
               type="button"
               onClick={() => onAppendMessage(kind)}
-              className={`inline-flex h-8 shrink-0 items-center whitespace-nowrap border px-2 text-[11px] font-medium transition-colors hover:brightness-125 ${TRIGGER_STYLES[kind]}`}
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap bg-white/[0.03] px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.08]"
               style={{
-                backgroundColor: 'var(--color-background)',
-                borderColor: 'var(--color-border)',
+                color: 'var(--color-foreground)',
               }}
             >
-              + {label}
+              <span
+                className="inline-block h-1.5 w-1.5 shrink-0"
+                style={{ backgroundColor: TRIGGER_DOT_COLORS[kind], borderRadius: '9999px' }}
+                aria-hidden="true"
+              />
+              <span>{label}</span>
             </button>
           ))}
           <button
             type="button"
             onClick={onStressTest}
             title={t('preview.stressTestHint')}
-            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap border px-2 text-[11px] font-semibold text-amber-300 transition-colors hover:brightness-125"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap bg-white/[0.03] px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.08]"
             style={{
-              backgroundColor: 'var(--color-background)',
-              borderColor: 'var(--color-border)',
+              color: 'var(--color-foreground)',
             }}
           >
-            <Bug className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <Bug className="h-3 w-3 shrink-0 text-amber-400" aria-hidden="true" />
             <span>{t('preview.stressTest')}</span>
           </button>
         </div>
@@ -159,10 +247,10 @@ export const PreviewMessageBar: React.FC<PreviewMessageBarProps> = ({
           onClick={() => setCustomComposerOpen((v) => !v)}
           aria-pressed={customComposerOpen}
           title={t('preview.customMsgPlaceholder')}
-          className={`shrink-0 inline-flex h-8 items-center gap-1 border px-2.5 text-[11px] font-medium transition-colors duration-150 ${
+          className={`shrink-0 inline-flex h-8 items-center gap-1.5 border px-2.5 text-[11px] font-medium transition-colors duration-150 ${
             customComposerOpen
-              ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-[var(--color-on-accent)] font-bold'
-              : 'border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-foreground)] hover:bg-white/10'
+              ? 'border-[var(--color-secondary)] bg-[var(--color-secondary-subtle)] text-[var(--color-secondary)] font-semibold'
+              : 'border-[var(--color-border)] bg-[var(--color-muted)] text-[var(--color-foreground)] hover:bg-white/[0.08] hover:border-white/25'
           }`}
         >
           <MessageSquarePlus className="h-3 w-3" aria-hidden="true" />
@@ -172,7 +260,7 @@ export const PreviewMessageBar: React.FC<PreviewMessageBarProps> = ({
         <button
           type="button"
           onClick={onClearMessages}
-          className="shrink-0 inline-flex h-8 items-center gap-1 border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 text-[11px] font-medium text-[var(--color-muted-foreground)] transition-colors duration-150 hover:border-[var(--color-destructive)] hover:bg-red-500/15 hover:text-[var(--color-destructive)]"
+          className="shrink-0 inline-flex h-8 items-center gap-1 px-2 text-[11px] font-medium text-[var(--color-muted-foreground)] transition-colors duration-150 hover:bg-red-500/12 hover:text-[var(--color-destructive)]"
         >
           <Trash2 className="h-3 w-3" aria-hidden="true" />
           {t('preview.clear')}
