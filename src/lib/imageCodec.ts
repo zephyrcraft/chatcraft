@@ -1,6 +1,7 @@
 const MAX_RAW_BYTES = 2 * 1024 * 1024; // 2 MB upload limit
 const MAX_DIMENSION = 480; // px — sharp for OBS chat cards while keeping Base64 light
 const TARGET_DATA_URI_CHARS = 80_000; // ~60 KB binary
+const MAX_DATA_URI_CHARS = 160_000; // Hard ceiling for persisted raster data URIs
 
 export interface EncodedImageResult {
   ok: true;
@@ -16,11 +17,11 @@ export interface EncodedImageError {
 export function sanitizeCssImageUrl(raw: string | undefined): string {
   if (!raw) return '';
   const trimmed = raw.trim();
-  if (!trimmed) return '';
+  if (!trimmed || trimmed.length > MAX_DATA_URI_CHARS) return '';
 
+  // Restrict card images to local raster Base64 data URIs only (blocks remote URLs and raw SVG)
   const isAllowed =
-    /^https?:\/\//i.test(trimmed) ||
-    /^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,[a-zA-Z0-9+/=]+$/i.test(trimmed);
+    /^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-zA-Z0-9+/=]+$/i.test(trimmed);
 
   if (!isAllowed) return '';
 
@@ -67,15 +68,6 @@ export async function compressImageFileToDataUrl(
   try {
     const rawDataUrl = await readFileAsDataUrl(file);
 
-    // Keep lightweight SVGs as vector data URLs without rasterizing
-    if (file.type === 'image/svg+xml' && rawDataUrl.length <= TARGET_DATA_URI_CHARS) {
-      return {
-        ok: true,
-        dataUrl: rawDataUrl,
-        sizeKb: estimateDataUrlKb(rawDataUrl),
-      };
-    }
-
     const img = await loadImage(rawDataUrl);
     const scale = Math.min(1, MAX_DIMENSION / Math.max(img.width || 1, img.height || 1));
     const targetW = Math.max(1, Math.round(img.width * scale));
@@ -86,7 +78,7 @@ export async function compressImageFileToDataUrl(
     canvas.height = targetH;
     const ctx = canvas.getContext('2d');
     if (!ctx) {
-      return { ok: true, dataUrl: rawDataUrl, sizeKb: estimateDataUrlKb(rawDataUrl) };
+      return { ok: false, reason: 'decode-failed' };
     }
     ctx.drawImage(img, 0, 0, targetW, targetH);
 

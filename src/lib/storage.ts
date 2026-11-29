@@ -1,59 +1,138 @@
 import { DEFAULT_THEME_CONFIG } from '../data/presets';
+import { sanitizeCssImageUrl } from './imageCodec';
 import type { ChatThemeConfig, RoleStyleConfig, SavedPreset, SpecialEventConfig } from '../types/theme';
 
 const ACTIVE_CONFIG_KEY = 'chatcraft_active_config_v3';
 const SAVED_PRESETS_KEY = 'chatcraft_saved_presets';
+const MAX_JSON_IMPORT_CHARS = 2 * 1024 * 1024; // 2 MB cap for JSON imports
+const MAX_CUSTOM_CSS_CHARS = 50_000; // 50 KB cap for custom CSS
+const MAX_IMPORTED_PRESETS = 100;
+
+const SAFE_COLOR_RE =
+  /^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)|transparent)$/i;
+
+const ALIGNMENTS = ['left', 'right'] as const;
+const MESSAGE_LAYOUTS = ['inline', 'stacked', 'horizontal'] as const;
+const CARD_IMAGE_MODES = ['fill', 'frame'] as const;
+const BORDER_STYLES = ['solid', 'dashed', 'dotted'] as const;
+const SHADOW_PRESETS = ['none', 'soft', 'hard', 'neon'] as const;
+const FONT_SOURCES = ['google', 'custom'] as const;
+const AVATAR_SHAPES = ['circle', 'rounded', 'square'] as const;
+const ENTRANCE_STYLES = [
+  'none',
+  'fade',
+  'slide-up',
+  'slide-down',
+  'slide-left',
+  'slide-right',
+  'pop',
+  'zoom-in',
+  'zoom-out',
+  'blur-in',
+  'flip-x',
+  'wipe-right',
+] as const;
+const EXIT_STYLES = [
+  'none',
+  'fade',
+  'slide-up',
+  'slide-down',
+  'slide-left',
+  'slide-right',
+  'pop',
+  'zoom-in',
+  'zoom-out',
+  'blur-out',
+  'flip-x',
+  'wipe-left',
+] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function sanitizeColor(value: unknown, fallback: string): string {
+  if (typeof value !== 'string') return fallback;
+  const trimmed = value.trim();
+  return SAFE_COLOR_RE.test(trimmed) ? trimmed : fallback;
+}
+
+function sanitizeOptionalColor(value: unknown, fallback?: string): string | undefined {
+  if (value === undefined) return fallback;
+  if (typeof value !== 'string') return fallback;
+  const trimmed = value.trim();
+  return SAFE_COLOR_RE.test(trimmed) ? trimmed : fallback;
+}
+
+function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.max(min, Math.min(max, value));
+}
+
+function sanitizeBool(value: unknown, fallback: boolean): boolean {
+  return typeof value === 'boolean' ? value : fallback;
+}
+
+function sanitizeEnum<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+  fallback: T
+): T {
+  return typeof value === 'string' && (allowed as readonly string[]).includes(value)
+    ? (value as T)
+    : fallback;
+}
+
+function sanitizeFontName(value: unknown, fallback: string): string {
+  if (typeof value !== 'string') return fallback;
+  const cleaned = value
+    .replace(/[^a-zA-Z0-9 _-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 64);
+  return cleaned || fallback;
+}
+
+function sanitizeTagText(value: unknown, fallback?: string): string | undefined {
+  if (value === undefined) return fallback;
+  if (typeof value !== 'string') return fallback;
+  return value.replace(/["'\\\r\n]/g, '').trim().slice(0, 12);
+}
+
 function mergeRole(base: RoleStyleConfig, incoming: unknown): RoleStyleConfig {
   if (!isRecord(incoming)) return { ...base };
+  const tagText = sanitizeTagText(incoming.tagText, base.tagText);
+  const tagTextColor = sanitizeOptionalColor(incoming.tagTextColor, base.tagTextColor);
+  const tagBgColor = sanitizeOptionalColor(incoming.tagBgColor, base.tagBgColor);
   return {
-    authorColor: typeof incoming.authorColor === 'string' ? incoming.authorColor : base.authorColor,
-    usePill: typeof incoming.usePill === 'boolean' ? incoming.usePill : base.usePill,
-    pillBgColor: typeof incoming.pillBgColor === 'string' ? incoming.pillBgColor : base.pillBgColor,
-    useMessageOverride:
-      typeof incoming.useMessageOverride === 'boolean'
-        ? incoming.useMessageOverride
-        : base.useMessageOverride,
-    messageColorOverride:
-      typeof incoming.messageColorOverride === 'string'
-        ? incoming.messageColorOverride
-        : base.messageColorOverride,
-    useCardHighlight:
-      typeof incoming.useCardHighlight === 'boolean'
-        ? incoming.useCardHighlight
-        : (base.useCardHighlight ?? false),
-    cardBgColor:
-      typeof incoming.cardBgColor === 'string'
-        ? incoming.cardBgColor
-        : (base.cardBgColor ?? '#181A1F'),
-    cardBorderColor:
-      typeof incoming.cardBorderColor === 'string'
-        ? incoming.cardBorderColor
-        : (base.cardBorderColor ?? '#34D399'),
+    authorColor: sanitizeColor(incoming.authorColor, base.authorColor),
+    usePill: sanitizeBool(incoming.usePill, base.usePill),
+    pillBgColor: sanitizeColor(incoming.pillBgColor, base.pillBgColor),
+    useMessageOverride: sanitizeBool(incoming.useMessageOverride, base.useMessageOverride),
+    messageColorOverride: sanitizeColor(incoming.messageColorOverride, base.messageColorOverride),
+    useCardHighlight: sanitizeBool(incoming.useCardHighlight, base.useCardHighlight ?? false),
+    cardBgColor: sanitizeColor(incoming.cardBgColor, base.cardBgColor ?? '#181A1F'),
+    cardBorderColor: sanitizeColor(incoming.cardBorderColor, base.cardBorderColor ?? '#34D399'),
+    ...(tagText !== undefined ? { tagText } : {}),
+    ...(tagTextColor !== undefined ? { tagTextColor } : {}),
+    ...(tagBgColor !== undefined ? { tagBgColor } : {}),
   };
 }
 
 function mergeEvent(base: SpecialEventConfig, incoming: unknown): SpecialEventConfig {
   if (!isRecord(incoming)) return { ...base };
+  const shimmer =
+    incoming.shimmer !== undefined
+      ? sanitizeBool(incoming.shimmer, base.shimmer ?? false)
+      : base.shimmer;
   return {
-    show: typeof incoming.show === 'boolean' ? incoming.show : base.show,
-    borderRadius:
-      typeof incoming.borderRadius === 'number' && Number.isFinite(incoming.borderRadius)
-        ? incoming.borderRadius
-        : base.borderRadius,
-    scale:
-      typeof incoming.scale === 'number' && Number.isFinite(incoming.scale)
-        ? incoming.scale
-        : base.scale,
-    useCustomBg: typeof incoming.useCustomBg === 'boolean' ? incoming.useCustomBg : base.useCustomBg,
-    customBgColor:
-      typeof incoming.customBgColor === 'string' ? incoming.customBgColor : base.customBgColor,
-    customTextColor:
-      typeof incoming.customTextColor === 'string' ? incoming.customTextColor : base.customTextColor,
+    show: sanitizeBool(incoming.show, base.show),
+    borderRadius: clampNumber(incoming.borderRadius, 0, 64, base.borderRadius),
+    scale: clampNumber(incoming.scale, 0.5, 2, base.scale),
+    useCustomBg: sanitizeBool(incoming.useCustomBg, base.useCustomBg),
+    customBgColor: sanitizeColor(incoming.customBgColor, base.customBgColor),
+    customTextColor: sanitizeColor(incoming.customTextColor, base.customTextColor),
+    ...(shimmer !== undefined ? { shimmer } : {}),
   };
 }
 
@@ -79,20 +158,114 @@ export function mergeWithDefaults(partial: unknown): ChatThemeConfig {
   const eventsIn = isRecord(partial.events) ? partial.events : {};
   const animIn = isRecord(partial.animation) ? partial.animation : {};
 
+  const safeCardImageUrl = sanitizeCssImageUrl(
+    typeof layoutIn.cardImageUrl === 'string' ? layoutIn.cardImageUrl : base.layout.cardImageUrl
+  );
+  const rawCardImageEnabled = sanitizeBool(
+    layoutIn.cardImageEnabled,
+    base.layout.cardImageEnabled ?? false
+  );
+
+  const layout: ChatThemeConfig['layout'] = {
+    alignment: sanitizeEnum(layoutIn.alignment, ALIGNMENTS, base.layout.alignment),
+    messageLayout: sanitizeEnum(layoutIn.messageLayout, MESSAGE_LAYOUTS, base.layout.messageLayout),
+    messageGap: clampNumber(layoutIn.messageGap, 0, 64, base.layout.messageGap),
+    paddingX: clampNumber(layoutIn.paddingX, 0, 64, base.layout.paddingX),
+    paddingY: clampNumber(layoutIn.paddingY, 0, 64, base.layout.paddingY),
+    maxWidth: clampNumber(layoutIn.maxWidth, 20, 100, base.layout.maxWidth),
+    maxMessageLines: clampNumber(layoutIn.maxMessageLines, 0, 10, base.layout.maxMessageLines ?? 0),
+    containerBgColor: sanitizeColor(layoutIn.containerBgColor, base.layout.containerBgColor),
+    containerBgOpacity: clampNumber(layoutIn.containerBgOpacity, 0, 100, base.layout.containerBgOpacity),
+    useGradientBg: sanitizeBool(layoutIn.useGradientBg, base.layout.useGradientBg ?? false),
+    gradientColor2: sanitizeColor(layoutIn.gradientColor2, base.layout.gradientColor2 ?? '#132A27'),
+    gradientAngle: clampNumber(layoutIn.gradientAngle, 0, 360, base.layout.gradientAngle ?? 135),
+    cardImageEnabled: rawCardImageEnabled && Boolean(safeCardImageUrl),
+    cardImageMode: sanitizeEnum(layoutIn.cardImageMode, CARD_IMAGE_MODES, base.layout.cardImageMode ?? 'fill'),
+    cardImageUrl: safeCardImageUrl,
+    cardImageSlice: clampNumber(layoutIn.cardImageSlice, 4, 96, base.layout.cardImageSlice ?? 24),
+    cardImageBorderWidth: clampNumber(layoutIn.cardImageBorderWidth, 4, 48, base.layout.cardImageBorderWidth ?? 14),
+    backdropBlur: clampNumber(layoutIn.backdropBlur, 0, 32, base.layout.backdropBlur),
+    borderWidth: clampNumber(layoutIn.borderWidth, 0, 16, base.layout.borderWidth),
+    borderColor: sanitizeColor(layoutIn.borderColor, base.layout.borderColor),
+    borderStyle: sanitizeEnum(layoutIn.borderStyle, BORDER_STYLES, base.layout.borderStyle),
+    accentBorderLeftWidth: clampNumber(layoutIn.accentBorderLeftWidth, 0, 24, base.layout.accentBorderLeftWidth),
+    accentBorderLeftColor: sanitizeColor(layoutIn.accentBorderLeftColor, base.layout.accentBorderLeftColor),
+    accentBorderRightWidth: clampNumber(layoutIn.accentBorderRightWidth, 0, 24, base.layout.accentBorderRightWidth ?? 0),
+    accentBorderRightColor: sanitizeColor(
+      layoutIn.accentBorderRightColor,
+      base.layout.accentBorderRightColor ?? base.layout.accentBorderLeftColor
+    ),
+    borderRadius: clampNumber(layoutIn.borderRadius, 0, 64, base.layout.borderRadius),
+    shadowPreset: sanitizeEnum(layoutIn.shadowPreset, SHADOW_PRESETS, base.layout.shadowPreset),
+    shadowColor: sanitizeColor(layoutIn.shadowColor, base.layout.shadowColor),
+    edgeFadeEnabled: sanitizeBool(layoutIn.edgeFadeEnabled, base.layout.edgeFadeEnabled ?? false),
+    edgeFadeSize: clampNumber(layoutIn.edgeFadeSize, 0, 45, base.layout.edgeFadeSize ?? 18),
+    hideHeader: sanitizeBool(layoutIn.hideHeader, base.layout.hideHeader),
+    hideInput: sanitizeBool(layoutIn.hideInput, base.layout.hideInput),
+    hideTicker: sanitizeBool(layoutIn.hideTicker, base.layout.hideTicker),
+    hidePinned: sanitizeBool(layoutIn.hidePinned, base.layout.hidePinned),
+    hideSystemMessages: sanitizeBool(layoutIn.hideSystemMessages, base.layout.hideSystemMessages ?? true),
+  };
+
+  const typography: ChatThemeConfig['typography'] = {
+    fontSource: sanitizeEnum(typoIn.fontSource, FONT_SOURCES, base.typography.fontSource),
+    fontFamily: sanitizeFontName(typoIn.fontFamily, base.typography.fontFamily),
+    useSeparateAuthorFont: sanitizeBool(
+      typoIn.useSeparateAuthorFont,
+      base.typography.useSeparateAuthorFont ?? false
+    ),
+    authorFontSource: sanitizeEnum(
+      typoIn.authorFontSource,
+      FONT_SOURCES,
+      base.typography.authorFontSource ?? 'google'
+    ),
+    authorFontFamily: sanitizeFontName(
+      typoIn.authorFontFamily,
+      base.typography.authorFontFamily ?? base.typography.fontFamily
+    ),
+    authorSize: clampNumber(typoIn.authorSize, 8, 48, base.typography.authorSize),
+    authorWeight: clampNumber(typoIn.authorWeight, 100, 900, base.typography.authorWeight),
+    messageSize: clampNumber(typoIn.messageSize, 8, 48, base.typography.messageSize),
+    messageWeight: clampNumber(typoIn.messageWeight, 100, 900, base.typography.messageWeight),
+    emoteSize: clampNumber(typoIn.emoteSize, 12, 64, base.typography.emoteSize ?? 20),
+    lineHeight: clampNumber(typoIn.lineHeight, 1, 3, base.typography.lineHeight),
+    messageColor: sanitizeColor(typoIn.messageColor, base.typography.messageColor),
+    textOutlineWidth: clampNumber(typoIn.textOutlineWidth, 0, 8, base.typography.textOutlineWidth),
+    textOutlineColor: sanitizeColor(typoIn.textOutlineColor, base.typography.textOutlineColor),
+  };
+
+  const avatarAndMeta: ChatThemeConfig['avatarAndMeta'] = {
+    showAvatar: sanitizeBool(metaIn.showAvatar, base.avatarAndMeta.showAvatar),
+    avatarSize: clampNumber(metaIn.avatarSize, 12, 96, base.avatarAndMeta.avatarSize),
+    avatarShape: sanitizeEnum(metaIn.avatarShape, AVATAR_SHAPES, base.avatarAndMeta.avatarShape),
+    avatarBorderWidth: clampNumber(metaIn.avatarBorderWidth, 0, 12, base.avatarAndMeta.avatarBorderWidth),
+    avatarBorderColor: sanitizeColor(metaIn.avatarBorderColor, base.avatarAndMeta.avatarBorderColor),
+    showBadges: sanitizeBool(metaIn.showBadges, base.avatarAndMeta.showBadges),
+    badgeSize: clampNumber(metaIn.badgeSize, 10, 48, base.avatarAndMeta.badgeSize),
+    showTimestamp: sanitizeBool(metaIn.showTimestamp, base.avatarAndMeta.showTimestamp),
+    timestampColor: sanitizeColor(metaIn.timestampColor, base.avatarAndMeta.timestampColor),
+    timestampSize: clampNumber(metaIn.timestampSize, 8, 32, base.avatarAndMeta.timestampSize),
+  };
+
+  const animation: ChatThemeConfig['animation'] = {
+    entrance: sanitizeEnum(animIn.entrance, ENTRANCE_STYLES, base.animation.entrance),
+    durationMs: clampNumber(animIn.durationMs, 0, 5000, base.animation.durationMs),
+    autoHideEnabled: sanitizeBool(animIn.autoHideEnabled, base.animation.autoHideEnabled),
+    exitStyle: sanitizeEnum(animIn.exitStyle, EXIT_STYLES, base.animation.exitStyle ?? 'fade'),
+    autoHideDelaySec: clampNumber(animIn.autoHideDelaySec, 1, 300, base.animation.autoHideDelaySec),
+    autoHideFadeMs: clampNumber(animIn.autoHideFadeMs, 0, 5000, base.animation.autoHideFadeMs),
+  };
+
+  const customCss =
+    typeof partial.customCss === 'string'
+      ? partial.customCss.slice(0, MAX_CUSTOM_CSS_CHARS)
+      : base.customCss;
+
   return {
     version: 1,
-    layout: {
-      ...base.layout,
-      ...(layoutIn as Partial<ChatThemeConfig['layout']>),
-    },
-    typography: {
-      ...base.typography,
-      ...(typoIn as Partial<ChatThemeConfig['typography']>),
-    },
-    avatarAndMeta: {
-      ...base.avatarAndMeta,
-      ...(metaIn as Partial<ChatThemeConfig['avatarAndMeta']>),
-    },
+    layout,
+    typography,
+    avatarAndMeta,
     roles: {
       regular: mergeRole(base.roles.regular, rolesIn.regular),
       member: mergeRole(base.roles.member, rolesIn.member),
@@ -105,11 +278,8 @@ export function mergeWithDefaults(partial: unknown): ChatThemeConfig {
       membership: mergeEvent(base.events.membership, eventsIn.membership),
       gift: mergeEvent(base.events.gift, eventsIn.gift),
     },
-    animation: {
-      ...base.animation,
-      ...(animIn as Partial<ChatThemeConfig['animation']>),
-    },
-    customCss: typeof partial.customCss === 'string' ? partial.customCss : base.customCss,
+    animation,
+    customCss,
   };
 }
 
@@ -205,6 +375,9 @@ export function exportAllPresetsToJson(presets: SavedPreset[]): string {
 export function importAllPresetsFromJson(
   raw: string
 ): { ok: true; presets: SavedPreset[]; importedCount: number } | { ok: false; error: string } {
+  if (raw.length > MAX_JSON_IMPORT_CHARS) {
+    return { ok: false, error: 'Backup file exceeds maximum allowed size.' };
+  }
   try {
     const parsed: unknown = JSON.parse(raw);
     const list = Array.isArray(parsed)
@@ -221,13 +394,14 @@ export function importAllPresetsFromJson(
         (item): item is Record<string, unknown> =>
           isRecord(item) && typeof item.name === 'string' && isLikelyConfigObject(item.config)
       )
+      .slice(0, MAX_IMPORTED_PRESETS)
       .map((item) => ({
         id:
           typeof item.id === 'string' && item.id.trim()
-            ? item.id
+            ? item.id.slice(0, 80)
             : `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        name: (item.name as string).trim() || 'Imported Preset',
-        updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt : new Date().toISOString(),
+        name: (item.name as string).trim().slice(0, 80) || 'Imported Preset',
+        updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt.slice(0, 40) : new Date().toISOString(),
         config: mergeWithDefaults(item.config),
       }));
 
@@ -269,6 +443,9 @@ export function exportConfigToJson(config: ChatThemeConfig, name?: string): stri
 export function parseImportedJson(
   raw: string
 ): { ok: true; config: ChatThemeConfig; name?: string } | { ok: false; error: string } {
+  if (raw.length > MAX_JSON_IMPORT_CHARS) {
+    return { ok: false, error: 'Imported JSON file exceeds maximum allowed size.' };
+  }
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed)) {

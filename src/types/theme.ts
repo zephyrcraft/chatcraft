@@ -50,6 +50,8 @@ export interface RoleStyleConfig {
   tagText?: string;
   tagTextColor?: string;
   tagBgColor?: string;
+  hideAvatar?: boolean;
+  hideBadges?: boolean;
 }
 
 export interface SpecialEventConfig {
@@ -58,6 +60,7 @@ export interface SpecialEventConfig {
   scale: number;
   useCustomBg: boolean;
   customBgColor: string;
+  customHeaderBgColor?: string;
   customTextColor: string;
   shimmer?: boolean;
 }
@@ -65,6 +68,8 @@ export interface SpecialEventConfig {
 export interface ChatLayoutConfig {
   alignment: 'left' | 'right';
   messageLayout: 'inline' | 'stacked' | 'horizontal';
+  chatDirection?: 'bottom-up' | 'top-down';
+  inlineSeparator?: 'none' | 'colon' | 'dash' | 'arrow' | 'dot';
   messageGap: number;
   paddingX: number;
   paddingY: number;
@@ -86,7 +91,11 @@ export interface ChatLayoutConfig {
   borderStyle: 'solid' | 'dashed' | 'dotted';
   accentBorderLeftWidth: number;
   accentBorderLeftColor: string;
+  accentBorderRightWidth?: number;
+  accentBorderRightColor?: string;
   borderRadius: number;
+  borderRadiusStyle?: 'uniform' | 'bubble-bl' | 'bubble-br' | 'bubble-tl' | 'diagonal' | 'custom';
+  borderRadiusCorners?: { tl: number; tr: number; br: number; bl: number };
   shadowPreset: 'none' | 'soft' | 'hard' | 'neon';
   shadowColor: string;
   edgeFadeEnabled?: boolean;
@@ -111,8 +120,16 @@ export interface ChatTypographyConfig {
   emoteSize?: number;
   lineHeight: number;
   messageColor: string;
+  authorTransform?: 'none' | 'uppercase' | 'lowercase' | 'capitalize';
+  authorItalic?: boolean;
+  messageItalic?: boolean;
+  letterSpacing?: number;
+  authorOutlineWidth?: number;
   textOutlineWidth: number;
   textOutlineColor: string;
+  textGlowEnabled?: boolean;
+  textGlowBlur?: number;
+  textGlowColor?: string;
 }
 
 export interface ChatAvatarAndMetaConfig {
@@ -157,13 +174,17 @@ export interface ChatAnimationConfig {
     | 'flip-x'
     | 'wipe-right';
   durationMs: number;
+  easing?: 'auto' | 'smooth' | 'snappy' | 'bouncy' | 'linear';
   autoHideEnabled: boolean;
   exitStyle?:
+    | 'none'
     | 'fade'
     | 'slide-up'
     | 'slide-down'
     | 'slide-left'
     | 'slide-right'
+    | 'pop'
+    | 'zoom-in'
     | 'zoom-out'
     | 'blur-out'
     | 'flip-x'
@@ -185,9 +206,9 @@ export interface ChatThemeConfig {
 
 export interface PresetDefinition {
   id:
+    | 'youtube-default'
     | 'clean-transparent'
     | 'soft-bubble'
-    | 'neon-cyber'
     | 'glassmorphism'
     | 'paper-sticker'
     | 'minimalist-accent'
@@ -196,7 +217,11 @@ export interface PresetDefinition {
     | 'esports-hud'
     | 'cozy-cafe'
     | 'velvet-dusk'
-    | 'ticker-bar';
+    | 'ticker-bar'
+    | 'vertical-shorts-pop'
+    | 'vertical-glass-pill'
+    | 'vertical-arcade-neon'
+    | 'vertical-clean-daylight';
   nameKey: string;
   descriptionKey: string;
   previewColors: {

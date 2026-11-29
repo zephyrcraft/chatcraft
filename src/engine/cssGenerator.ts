@@ -31,36 +31,89 @@ export function sanitizeFontFamily(raw: string): string {
   return cleaned || 'Inter';
 }
 
+const SAFE_CSS_COLOR_RE =
+  /^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)|transparent)$/i;
+
+export function sanitizeCssColor(raw: string | undefined, fallback = '#FFFFFF'): string {
+  if (!raw) return fallback;
+  const trimmed = raw.trim();
+  return SAFE_CSS_COLOR_RE.test(trimmed) ? trimmed : fallback;
+}
+
 export function buildTextOutlineShadow(widthPx: number, color: string): string {
   const w = Math.max(0, Math.min(8, Number.isFinite(widthPx) ? widthPx : 0));
   if (w === 0) {
     return 'none';
   }
-  const c = color || '#000000';
-  const diag = w >= 1 ? Math.max(1, Math.round(w * 0.75)) : Number((w * 0.75).toFixed(2));
-  return [
-    `${w}px 0 0 ${c}`,
-    `-${w}px 0 0 ${c}`,
-    `0 ${w}px 0 ${c}`,
-    `0 -${w}px 0 ${c}`,
-    `${diag}px ${diag}px 0 ${c}`,
-    `-${diag}px ${diag}px 0 ${c}`,
-    `${diag}px -${diag}px 0 ${c}`,
-    `-${diag}px -${diag}px 0 ${c}`,
-  ].join(', ');
+  const c = sanitizeCssColor(color, '#000000');
+  const fmt = (n: number): string => {
+    const rounded = Math.round(n * 100) / 100;
+    return Object.is(rounded, -0) || rounded === 0 ? '0' : `${rounded}px`;
+  };
+
+  // Multi-ring circular sampling prevents gaps and jagged corners at >= 2px
+  const rings: Array<{ r: number; steps: number }> =
+    w <= 1
+      ? [{ r: w, steps: 8 }]
+      : w <= 2
+        ? [
+            { r: w, steps: 16 },
+            { r: w * 0.5, steps: 8 },
+          ]
+        : [
+            { r: w, steps: 24 },
+            { r: w * 0.5, steps: 12 },
+          ];
+
+  const seen = new Set<string>();
+  const shadows: string[] = [];
+  for (const ring of rings) {
+    for (let i = 0; i < ring.steps; i++) {
+      const angle = (i * 2 * Math.PI) / ring.steps;
+      const x = fmt(Math.cos(angle) * ring.r);
+      const y = fmt(Math.sin(angle) * ring.r);
+      const key = `${x} ${y}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      shadows.push(`${x} ${y} 0 ${c}`);
+    }
+  }
+  return shadows.join(', ');
+}
+
+export function buildTextShadow(
+  typography: ChatThemeConfig['typography'],
+  target: 'author' | 'message' = 'message'
+): string {
+  const outlineWidth =
+    target === 'author'
+      ? (typography.authorOutlineWidth ?? typography.textOutlineWidth)
+      : typography.textOutlineWidth;
+  const outline = buildTextOutlineShadow(outlineWidth, typography.textOutlineColor);
+  if (!typography.textGlowEnabled) {
+    return outline;
+  }
+  const blur = Math.max(
+    1,
+    Math.min(30, Number.isFinite(typography.textGlowBlur) ? (typography.textGlowBlur as number) : 8)
+  );
+  const glowColor = sanitizeCssColor(typography.textGlowColor, '#38BDF8');
+  const glow = `0 0 ${blur}px ${glowColor}`;
+  return outline !== 'none' ? `${outline}, ${glow}` : glow;
 }
 
 function buildBoxShadow(
   preset: ChatThemeConfig['layout']['shadowPreset'],
   color: string
 ): string {
+  const safeColor = sanitizeCssColor(color, '#000000');
   switch (preset) {
     case 'soft':
-      return `0 6px 18px ${hexToRgba(color, 35)}`;
+      return `0 6px 18px ${hexToRgba(safeColor, 35)}`;
     case 'hard':
-      return `4px 4px 0 ${color}`;
+      return `4px 4px 0 ${safeColor}`;
     case 'neon':
-      return `0 0 12px ${hexToRgba(color, 55)}, inset 0 0 8px ${hexToRgba(color, 20)}`;
+      return `0 0 12px ${hexToRgba(safeColor, 55)}, inset 0 0 8px ${hexToRgba(safeColor, 20)}`;
     case 'none':
     default:
       return 'none';
@@ -88,15 +141,19 @@ function buildRoleCss(
   baseMsgSelector: string,
   cardSelector: string,
   cardBgOpacity: number,
-  hasAccentLeft: boolean
+  hasAccentLeft: boolean,
+  hasAccentRight: boolean
 ): string {
+  const safeAuthorColor = sanitizeCssColor(role.authorColor, '#FFFFFF');
+  const safePillBg = sanitizeCssColor(role.pillBgColor, 'transparent');
+  const safeMsgOverride = sanitizeCssColor(role.messageColorOverride, '#FFFFFF');
   const lines: string[] = [];
   lines.push(`${selector} {`);
-  lines.push(`  color: ${role.authorColor} !important;`);
+  lines.push(`  color: ${safeAuthorColor} !important;`);
   if (role.usePill) {
     lines.push(`  display: inline-flex !important;`);
     lines.push(`  align-items: center !important;`);
-    lines.push(`  background-color: ${role.pillBgColor} !important;`);
+    lines.push(`  background-color: ${safePillBg} !important;`);
     lines.push(`  padding: 2px 8px !important;`);
     lines.push(`  border-radius: 999px !important;`);
   } else {
@@ -122,8 +179,11 @@ function buildRoleCss(
     lines.push(`  font-weight: 800 !important;`);
     lines.push(`  letter-spacing: 0.04em !important;`);
     lines.push(`  line-height: 1.2 !important;`);
-    const tagBg = role.tagBgColor ?? (role.usePill ? 'rgba(0, 0, 0, 0.22)' : role.pillBgColor);
-    const tagColor = role.tagTextColor ?? role.authorColor;
+    const tagBg = sanitizeCssColor(
+      role.tagBgColor,
+      role.usePill ? 'rgba(0, 0, 0, 0.22)' : safePillBg
+    );
+    const tagColor = sanitizeCssColor(role.tagTextColor, safeAuthorColor);
     lines.push(`  background-color: ${tagBg} !important;`);
     lines.push(`  color: ${tagColor} !important;`);
     lines.push(`  border-radius: 3px !important;`);
@@ -132,19 +192,42 @@ function buildRoleCss(
 
   if (role.useMessageOverride) {
     lines.push(`${baseMsgSelector} {`);
-    lines.push(`  color: ${role.messageColorOverride} !important;`);
+    lines.push(`  color: ${safeMsgOverride} !important;`);
     lines.push(`}`);
   }
 
   if (role.useCardHighlight) {
-    const bgHex = role.cardBgColor ?? '#181A1F';
-    const borderHex = role.cardBorderColor ?? '#34D399';
+    const bgHex = sanitizeCssColor(role.cardBgColor, '#181A1F');
+    const borderHex = sanitizeCssColor(role.cardBorderColor, '#34D399');
     lines.push(`${cardSelector} {`);
     lines.push(`  background-color: ${hexToRgba(bgHex, Math.max(cardBgOpacity, 88))} !important;`);
     lines.push(`  border-color: ${borderHex} !important;`);
     if (hasAccentLeft) {
       lines.push(`  border-left-color: ${borderHex} !important;`);
     }
+    if (hasAccentRight) {
+      lines.push(`  border-right-color: ${borderHex} !important;`);
+    }
+    lines.push(`}`);
+  }
+
+  if (role.hideAvatar) {
+    const avatarSel =
+      cardSelector === 'yt-live-chat-text-message-renderer'
+        ? 'yt-live-chat-text-message-renderer:not([author-type]) #author-photo,\nyt-live-chat-text-message-renderer[author-type=""] #author-photo'
+        : `${cardSelector} #author-photo`;
+    lines.push(`${avatarSel} {`);
+    lines.push(`  display: none !important;`);
+    lines.push(`}`);
+  }
+
+  if (role.hideBadges) {
+    const badgeSel =
+      cardSelector === 'yt-live-chat-text-message-renderer'
+        ? 'yt-live-chat-text-message-renderer:not([author-type]) yt-live-chat-author-chip #chat-badges,\nyt-live-chat-text-message-renderer[author-type=""] yt-live-chat-author-chip #chat-badges'
+        : `${cardSelector} yt-live-chat-author-chip #chat-badges`;
+    lines.push(`${badgeSel} {`);
+    lines.push(`  display: none !important;`);
     lines.push(`}`);
   }
 
@@ -192,12 +275,27 @@ function buildSpecialEventCss(
   lines.push(`}`);
 
   if (cfg.useCustomBg) {
-    lines.push(`${tag} #card,`);
-    lines.push(`${tag} #header,`);
-    lines.push(`${tag} #content {`);
-    lines.push(`  background-color: ${cfg.customBgColor} !important;`);
-    lines.push(`  color: ${cfg.customTextColor} !important;`);
-    lines.push(`}`);
+    const bodyBg = sanitizeCssColor(cfg.customBgColor, '#181A1F');
+    const headerBg = sanitizeCssColor(cfg.customHeaderBgColor ?? cfg.customBgColor, bodyBg);
+    const textColor = sanitizeCssColor(cfg.customTextColor, '#FFFFFF');
+    if (headerBg !== bodyBg) {
+      lines.push(`${tag} #card,`);
+      lines.push(`${tag} #content {`);
+      lines.push(`  background-color: ${bodyBg} !important;`);
+      lines.push(`  color: ${textColor} !important;`);
+      lines.push(`}`);
+      lines.push(`${tag} #header {`);
+      lines.push(`  background-color: ${headerBg} !important;`);
+      lines.push(`  color: ${textColor} !important;`);
+      lines.push(`}`);
+    } else {
+      lines.push(`${tag} #card,`);
+      lines.push(`${tag} #header,`);
+      lines.push(`${tag} #content {`);
+      lines.push(`  background-color: ${bodyBg} !important;`);
+      lines.push(`  color: ${textColor} !important;`);
+      lines.push(`}`);
+    }
   }
 
   if (cfg.shimmer) {
@@ -228,16 +326,18 @@ function buildGiftCss(
   }
   const isHorizontal = layout.messageLayout === 'horizontal';
   const bg = cfg.useCustomBg
-    ? cfg.customBgColor
+    ? sanitizeCssColor(cfg.customBgColor, '#181A1F')
     : hexToRgba(layout.containerBgColor, Math.max(layout.containerBgOpacity, 75));
   const giftGradient =
     !cfg.useCustomBg && layout.useGradientBg
       ? `linear-gradient(${layout.gradientAngle ?? 135}deg, ${hexToRgba(layout.containerBgColor, Math.max(layout.containerBgOpacity, 75))}, ${hexToRgba(layout.gradientColor2 ?? '#132A27', Math.max(layout.containerBgOpacity, 75))})`
       : null;
-  const textColor = cfg.useCustomBg ? cfg.customTextColor : typography.messageColor;
+  const textColor = cfg.useCustomBg
+    ? sanitizeCssColor(cfg.customTextColor, '#FFFFFF')
+    : sanitizeCssColor(typography.messageColor, '#F4F4F5');
   const borderRule =
     layout.borderWidth > 0
-      ? `${layout.borderWidth}px ${layout.borderStyle} ${layout.borderColor}`
+      ? `${layout.borderWidth}px ${layout.borderStyle} ${sanitizeCssColor(layout.borderColor, '#27272A')}`
       : 'none';
   const boxShadow = buildBoxShadow(layout.shadowPreset, layout.shadowColor);
 
@@ -326,6 +426,8 @@ function buildGiftCss(
 
 function buildExitKeyframes(exitStyle: NonNullable<ChatThemeConfig['animation']['exitStyle']>): string {
   switch (exitStyle) {
+    case 'none':
+      return `@keyframes chatcraft-out {\n  from { opacity: 0; }\n  to { opacity: 0; }\n}`;
     case 'slide-up':
       return `@keyframes chatcraft-out {\n  from { opacity: 1; transform: translateY(0); }\n  to { opacity: 0; transform: translateY(-16px); }\n}`;
     case 'slide-down':
@@ -334,6 +436,10 @@ function buildExitKeyframes(exitStyle: NonNullable<ChatThemeConfig['animation'][
       return `@keyframes chatcraft-out {\n  from { opacity: 1; transform: translateX(0); }\n  to { opacity: 0; transform: translateX(-28px); }\n}`;
     case 'slide-right':
       return `@keyframes chatcraft-out {\n  from { opacity: 1; transform: translateX(0); }\n  to { opacity: 0; transform: translateX(28px); }\n}`;
+    case 'pop':
+      return `@keyframes chatcraft-out {\n  0% { opacity: 1; transform: scale(1); }\n  32% { opacity: 1; transform: scale(1.06); }\n  100% { opacity: 0; transform: scale(0.8); }\n}`;
+    case 'zoom-in':
+      return `@keyframes chatcraft-out {\n  from { opacity: 1; transform: scale(1); }\n  to { opacity: 0; transform: scale(1.18); }\n}`;
     case 'zoom-out':
       return `@keyframes chatcraft-out {\n  from { opacity: 1; transform: scale(1); }\n  to { opacity: 0; transform: scale(0.75); }\n}`;
     case 'blur-out':
@@ -378,7 +484,23 @@ function buildEntranceKeyframes(entrance: ChatThemeConfig['animation']['entrance
   }
 }
 
-function getEntranceEasing(entrance: ChatThemeConfig['animation']['entrance']): string {
+export function getEntranceEasing(
+  entrance: ChatThemeConfig['animation']['entrance'],
+  easing?: ChatThemeConfig['animation']['easing']
+): string {
+  switch (easing) {
+    case 'smooth':
+      return 'cubic-bezier(0.22, 1, 0.36, 1)';
+    case 'snappy':
+      return 'cubic-bezier(0.16, 1, 0.3, 1)';
+    case 'bouncy':
+      return 'cubic-bezier(0.34, 1.56, 0.64, 1)';
+    case 'linear':
+      return 'linear';
+    case 'auto':
+    default:
+      break;
+  }
   switch (entrance) {
     case 'pop':
       return 'cubic-bezier(0.22, 1, 0.36, 1)';
@@ -396,6 +518,66 @@ function getEntranceEasing(entrance: ChatThemeConfig['animation']['entrance']): 
   }
 }
 
+export function resolveCornerRadii(layout: ChatThemeConfig['layout']): {
+  tl: number;
+  tr: number;
+  br: number;
+  bl: number;
+} {
+  const r = Math.max(0, layout.borderRadius);
+  const tail = Math.min(2, r);
+  switch (layout.borderRadiusStyle ?? 'uniform') {
+    case 'bubble-bl':
+      return { tl: r, tr: r, br: r, bl: tail };
+    case 'bubble-br':
+      return { tl: r, tr: r, br: tail, bl: r };
+    case 'bubble-tl':
+      return { tl: tail, tr: r, br: r, bl: r };
+    case 'diagonal':
+      return { tl: r, tr: tail, br: r, bl: tail };
+    case 'custom': {
+      const c = layout.borderRadiusCorners;
+      return {
+        tl: Math.max(0, c?.tl ?? r),
+        tr: Math.max(0, c?.tr ?? r),
+        br: Math.max(0, c?.br ?? r),
+        bl: Math.max(0, c?.bl ?? r),
+      };
+    }
+    case 'uniform':
+    default:
+      return { tl: r, tr: r, br: r, bl: r };
+  }
+}
+
+export function buildBorderRadiusCss(layout: ChatThemeConfig['layout']): string {
+  const style = layout.borderRadiusStyle ?? 'uniform';
+  if (style === 'uniform') {
+    return `${layout.borderRadius}px`;
+  }
+  const { tl, tr, br, bl } = resolveCornerRadii(layout);
+  if (tl === tr && tr === br && br === bl) {
+    return `${tl}px`;
+  }
+  return `${tl}px ${tr}px ${br}px ${bl}px`;
+}
+
+function getInlineSeparatorChar(sep: ChatThemeConfig['layout']['inlineSeparator']): string | null {
+  switch (sep) {
+    case 'colon':
+      return ':';
+    case 'dash':
+      return '—';
+    case 'arrow':
+      return '›';
+    case 'dot':
+      return '·';
+    case 'none':
+    default:
+      return null;
+  }
+}
+
 export function generateYouTubeChatCss(config: ChatThemeConfig): string {
   const { layout, typography, avatarAndMeta, roles, events, animation, customCss } = config;
   const safeFont = sanitizeFontFamily(typography.fontFamily);
@@ -403,7 +585,14 @@ export function generateYouTubeChatCss(config: ChatThemeConfig): string {
   const safeAuthorFont = useSeparateAuthorFont
     ? sanitizeFontFamily(typography.authorFontFamily ?? typography.fontFamily)
     : safeFont;
-  const parts: string[] = [];
+  const parts: string[] = [
+    [
+      '/*! ============================================================================',
+      ' *  ChatCraft — YouTube Live Chat Studio (OBS Custom CSS)',
+      ' *  Paste into OBS Browser Source → Custom CSS',
+      ' * ============================================================================ */',
+    ].join('\n'),
+  ];
 
   if (typography.fontSource === 'google') {
     parts.push(`@import url('${buildGoogleFontImportUrl(safeFont)}');`);
@@ -415,8 +604,6 @@ export function generateYouTubeChatCss(config: ChatThemeConfig): string {
   ) {
     parts.push(`@import url('${buildGoogleFontImportUrl(safeAuthorFont)}');`);
   }
-
-  parts.push(`/* Generated by ChatCraft — YouTube Live Chat OBS CSS */`);
 
   const hideSelectors: string[] = [];
   if (layout.hideHeader) {
@@ -493,7 +680,7 @@ yt-gift-message-view-model {
 
 yt-live-chat-item-list-renderer #items {
   display: flex !important;
-  flex-direction: ${isHorizontal ? 'row' : 'column'} !important;
+  flex-direction: ${isHorizontal ? 'row' : layout.chatDirection === 'top-down' ? 'column-reverse' : 'column'} !important;
   ${isHorizontal ? 'flex-wrap: nowrap !important;\n  justify-content: flex-end !important;\n  ' : ''}align-items: ${isHorizontal ? 'center' : layout.alignment === 'right' ? 'flex-end' : 'flex-start'} !important;
   gap: ${layout.messageGap}px !important;
   padding: 10px !important;
@@ -523,7 +710,7 @@ yt-live-chat-author-chip #chat-badges:empty {
 
   if (layout.edgeFadeEnabled && (layout.edgeFadeSize ?? 0) > 0) {
     const fadePct = Math.max(2, Math.min(45, layout.edgeFadeSize ?? 18));
-    const dir = isHorizontal ? 'to right' : 'to bottom';
+    const dir = isHorizontal ? 'to right' : layout.chatDirection === 'top-down' ? 'to top' : 'to bottom';
     const maskVal = `linear-gradient(${dir}, transparent 0%, #000 ${fadePct}%, #000 100%)`;
     parts.push(`yt-live-chat-item-list-renderer {
   -webkit-mask-image: ${maskVal} !important;
@@ -542,7 +729,7 @@ yt-live-chat-author-chip #chat-badges:empty {
     : null;
   const borderRule =
     layout.borderWidth > 0
-      ? `${layout.borderWidth}px ${layout.borderStyle} ${layout.borderColor}`
+      ? `${layout.borderWidth}px ${layout.borderStyle} ${sanitizeCssColor(layout.borderColor, '#27272A')}`
       : 'none';
   const boxShadow = buildBoxShadow(layout.shadowPreset, layout.shadowColor);
 
@@ -575,7 +762,7 @@ yt-live-chat-author-chip #chat-badges:empty {
           `  border-image-repeat: stretch !important;`,
         ]
       : [`  border: ${borderRule} !important;`]),
-    `  border-radius: ${layout.borderRadius}px !important;`,
+    `  border-radius: ${buildBorderRadiusCss(layout)} !important;`,
     `  box-shadow: ${boxShadow} !important;`,
     `  box-sizing: border-box !important;`,
     `  overflow: visible !important;`,
@@ -583,7 +770,12 @@ yt-live-chat-author-chip #chat-badges:empty {
 
   if (layout.accentBorderLeftWidth > 0 && !hasImageFrame) {
     itemRules.push(
-      `  border-left: ${layout.accentBorderLeftWidth}px solid ${layout.accentBorderLeftColor} !important;`
+      `  border-left: ${layout.accentBorderLeftWidth}px solid ${sanitizeCssColor(layout.accentBorderLeftColor, '#D4F92A')} !important;`
+    );
+  }
+  if ((layout.accentBorderRightWidth ?? 0) > 0 && !hasImageFrame) {
+    itemRules.push(
+      `  border-right: ${layout.accentBorderRightWidth}px solid ${sanitizeCssColor(layout.accentBorderRightColor ?? layout.accentBorderLeftColor, '#D4F92A')} !important;`
     );
   }
   if (layout.backdropBlur > 0) {
@@ -593,7 +785,7 @@ yt-live-chat-author-chip #chat-badges:empty {
 
   const animDecls: string[] = [];
   if (animation.entrance !== 'none') {
-    const easing = getEntranceEasing(animation.entrance);
+    const easing = getEntranceEasing(animation.entrance, animation.easing);
     animDecls.push(`chatcraft-in ${animation.durationMs}ms ${easing} both`);
   }
   if (animation.autoHideEnabled) {
@@ -631,7 +823,17 @@ yt-gift-message-view-model {
 }`);
   }
 
-  const textShadow = buildTextOutlineShadow(typography.textOutlineWidth, typography.textOutlineColor);
+  const authorTextShadow = buildTextShadow(typography, 'author');
+  const messageTextShadow = buildTextShadow(typography, 'message');
+  const letterSpacingVal =
+    typeof typography.letterSpacing === 'number' && Number.isFinite(typography.letterSpacing) && typography.letterSpacing !== 0
+      ? Number(Math.max(-2, Math.min(6, typography.letterSpacing)).toFixed(2))
+      : 0;
+  const authorTransform =
+    typography.authorTransform && typography.authorTransform !== 'none' ? typography.authorTransform : null;
+
+  const inlineSepChar =
+    layout.messageLayout === 'inline' ? getInlineSeparatorChar(layout.inlineSeparator) : null;
 
   parts.push(`yt-live-chat-author-chip {
   display: inline-flex !important;
@@ -641,13 +843,17 @@ yt-gift-message-view-model {
   margin: ${layout.messageLayout === 'stacked' ? '0 0 4px 0' : '0 6px 0 0'} !important;
   padding: 0 !important;
   line-height: 1.2 !important;
-}
+}${
+    inlineSepChar
+      ? `\n\nyt-live-chat-text-message-renderer yt-live-chat-author-chip::after {\n  content: "${inlineSepChar}" !important;\n  margin-left: 2px !important;\n  opacity: 0.75 !important;\n  color: ${sanitizeCssColor(typography.messageColor, '#FFFFFF')} !important;\n  font-weight: ${typography.authorWeight} !important;\n}`
+      : ''
+  }
 
 yt-live-chat-author-chip #author-name {
   ${useSeparateAuthorFont ? `font-family: '${safeAuthorFont}', 'Inter', system-ui, sans-serif !important;\n  ` : ''}font-size: ${typography.authorSize}px !important;
   font-weight: ${typography.authorWeight} !important;
-  line-height: 1.25 !important;
-  text-shadow: ${textShadow} !important;
+  ${typography.authorItalic ? 'font-style: italic !important;\n  ' : ''}${authorTransform ? `text-transform: ${authorTransform} !important;\n  ` : ''}${letterSpacingVal !== 0 ? `letter-spacing: ${letterSpacingVal}px !important;\n  ` : ''}line-height: 1.25 !important;
+  text-shadow: ${authorTextShadow} !important;
   margin: 0 !important;
 }
 
@@ -655,9 +861,9 @@ yt-live-chat-text-message-renderer #message {
   display: ${!isHorizontal && (layout.maxMessageLines ?? 0) > 0 ? '-webkit-box' : layout.messageLayout === 'stacked' ? 'block' : 'inline'} !important;
   ${!isHorizontal && (layout.maxMessageLines ?? 0) > 0 ? `-webkit-line-clamp: ${layout.maxMessageLines} !important;\n  -webkit-box-orient: vertical !important;\n  overflow: hidden !important;\n  ` : ''}font-size: ${typography.messageSize}px !important;
   font-weight: ${typography.messageWeight} !important;
-  line-height: ${typography.lineHeight} !important;
-  color: ${typography.messageColor} !important;
-  text-shadow: ${textShadow} !important;
+  ${typography.messageItalic ? 'font-style: italic !important;\n  ' : ''}${letterSpacingVal !== 0 ? `letter-spacing: ${letterSpacingVal}px !important;\n  ` : ''}line-height: ${typography.lineHeight} !important;
+  color: ${sanitizeCssColor(typography.messageColor, '#F4F4F5')} !important;
+  text-shadow: ${messageTextShadow} !important;
   word-break: break-word !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -686,7 +892,7 @@ yt-live-chat-text-message-renderer #message .cc-emote {
   flex-shrink: 0 !important;
   overflow: hidden !important;
   background: transparent !important;
-  border: ${avatarAndMeta.avatarBorderWidth > 0 ? `${avatarAndMeta.avatarBorderWidth}px solid ${avatarAndMeta.avatarBorderColor}` : 'none'} !important;
+  border: ${avatarAndMeta.avatarBorderWidth > 0 ? `${avatarAndMeta.avatarBorderWidth}px solid ${sanitizeCssColor(avatarAndMeta.avatarBorderColor, '#FFFFFF')}` : 'none'} !important;
   box-sizing: border-box !important;
 }
 
@@ -727,13 +933,14 @@ yt-live-chat-author-chip #chat-badges svg {
     avatarLines.push(`yt-live-chat-text-message-renderer #timestamp {
   display: ${layout.messageLayout === 'stacked' ? 'inline-flex' : 'inline'} !important;
   ${layout.messageLayout === 'stacked' ? 'align-items: center !important;\n  vertical-align: middle !important;\n  ' : ''}line-height: 1.2 !important;
-  color: ${avatarAndMeta.timestampColor} !important;
+  color: ${sanitizeCssColor(avatarAndMeta.timestampColor, '#A1A1AA')} !important;
   font-size: ${avatarAndMeta.timestampSize}px !important;
   margin: ${layout.messageLayout === 'stacked' ? '0 6px 4px 0' : '0 6px 0 0'} !important;
 }`);
   }
   parts.push(avatarLines.join('\n\n'));
 
+  const hasAccentRight = (layout.accentBorderRightWidth ?? 0) > 0;
   parts.push(
     [
       buildRoleCss(
@@ -742,7 +949,8 @@ yt-live-chat-author-chip #chat-badges svg {
         'yt-live-chat-text-message-renderer #message',
         'yt-live-chat-text-message-renderer',
         layout.containerBgOpacity,
-        layout.accentBorderLeftWidth > 0
+        layout.accentBorderLeftWidth > 0,
+        hasAccentRight
       ),
       buildRoleCss(
         'yt-live-chat-text-message-renderer[author-type="member"] yt-live-chat-author-chip #author-name, yt-live-chat-author-chip #author-name[type="member"]',
@@ -750,7 +958,8 @@ yt-live-chat-author-chip #chat-badges svg {
         'yt-live-chat-text-message-renderer[author-type="member"] #message',
         'yt-live-chat-text-message-renderer[author-type="member"]',
         layout.containerBgOpacity,
-        layout.accentBorderLeftWidth > 0
+        layout.accentBorderLeftWidth > 0,
+        hasAccentRight
       ),
       buildRoleCss(
         'yt-live-chat-text-message-renderer[author-type="moderator"] yt-live-chat-author-chip #author-name, yt-live-chat-author-chip #author-name[type="moderator"]',
@@ -758,7 +967,8 @@ yt-live-chat-author-chip #chat-badges svg {
         'yt-live-chat-text-message-renderer[author-type="moderator"] #message',
         'yt-live-chat-text-message-renderer[author-type="moderator"]',
         layout.containerBgOpacity,
-        layout.accentBorderLeftWidth > 0
+        layout.accentBorderLeftWidth > 0,
+        hasAccentRight
       ),
       buildRoleCss(
         'yt-live-chat-text-message-renderer[author-type="owner"] yt-live-chat-author-chip #author-name, yt-live-chat-author-chip #author-name[type="owner"]',
@@ -766,7 +976,8 @@ yt-live-chat-author-chip #chat-badges svg {
         'yt-live-chat-text-message-renderer[author-type="owner"] #message',
         'yt-live-chat-text-message-renderer[author-type="owner"]',
         layout.containerBgOpacity,
-        layout.accentBorderLeftWidth > 0
+        layout.accentBorderLeftWidth > 0,
+        hasAccentRight
       ),
     ].join('\n\n')
   );
@@ -878,6 +1089,14 @@ yt-live-chat-paid-sticker-renderer #sticker img {
     parts.push(`/* Custom CSS Overrides */\n${trimmedCustom}`);
   }
 
+  parts.push(
+    [
+      '/*! ============================================================================',
+      ' *  End of ChatCraft CSS — Generated by ChatCraft',
+      ' * ============================================================================ */',
+    ].join('\n')
+  );
+
   return parts.join('\n\n');
 }
 
@@ -902,5 +1121,8 @@ export function minifyCss(css: string): string {
     .replace(/;}/g, '}')
     .trim();
 
-  return importLines.length > 0 ? `${importLines.join('\n')}\n${body}` : body;
+  const topMark = '/*! ChatCraft — YouTube Live Chat Studio */';
+  const bottomMark = '/*! End of ChatCraft CSS */';
+  const sections = [topMark, ...importLines, body, bottomMark].filter(Boolean);
+  return sections.join('\n');
 }

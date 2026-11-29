@@ -40,6 +40,8 @@ export function encodeConfigToHash(config: ChatThemeConfig): string {
   return `config=${bytesToUrlSafeBase64(bytes)}`;
 }
 
+const MAX_HASH_PAYLOAD_CHARS = 65_536; // 64 KB cap for URL hash payloads
+
 export function decodeConfigFromHash(
   hash: string
 ): { ok: true; config: ChatThemeConfig } | { ok: false; error: string } {
@@ -51,6 +53,9 @@ export function decodeConfigFromHash(
     const payload = cleaned.slice('config='.length).trim();
     if (!payload) {
       return { ok: false, error: 'Empty config payload.' };
+    }
+    if (payload.length > MAX_HASH_PAYLOAD_CHARS) {
+      return { ok: false, error: 'Shared theme URL payload exceeds maximum allowed size.' };
     }
     const bytes = urlSafeBase64ToBytes(payload);
     const json = new TextDecoder().decode(bytes);

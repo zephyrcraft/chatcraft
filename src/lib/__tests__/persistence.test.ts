@@ -80,4 +80,38 @@ describe('urlCodec and storage', () => {
     }
     expect(loadSavedPresets()).toHaveLength(2);
   });
+
+  it('sanitizes untrusted color, enum, numeric, and cardImageUrl fields in imported configs', () => {
+    const malicious = JSON.stringify({
+      version: 1,
+      layout: {
+        borderColor: 'red; } body { background: url(https://evil.example/leak) } /*',
+        borderStyle: 'solid; } * { display: none }',
+        backdropBlur: 999999,
+        cardImageEnabled: true,
+        cardImageUrl: 'https://evil.example/tracker.png',
+      },
+      roles: {
+        owner: {
+          authorColor: '#fff; @import url(https://evil.example/x.css);',
+        },
+      },
+    });
+    const parsed = parseImportedJson(malicious);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.config.layout.borderColor).toBe(DEFAULT_THEME_CONFIG.layout.borderColor);
+      expect(parsed.config.layout.borderStyle).toBe(DEFAULT_THEME_CONFIG.layout.borderStyle);
+      expect(parsed.config.layout.backdropBlur).toBe(32);
+      expect(parsed.config.layout.cardImageUrl).toBe('');
+      expect(parsed.config.layout.cardImageEnabled).toBe(false);
+      expect(parsed.config.roles.owner.authorColor).toBe(DEFAULT_THEME_CONFIG.roles.owner.authorColor);
+    }
+  });
+
+  it('rejects oversized URL hash payloads before decoding', () => {
+    const hugePayload = 'A'.repeat(70_000);
+    const res = decodeConfigFromHash(`#config=${hugePayload}`);
+    expect(res.ok).toBe(false);
+  });
 });

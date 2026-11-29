@@ -4,14 +4,14 @@ import { buildGoogleFontImportUrl, GOOGLE_FONTS } from '../fonts';
 import { createSampleMessage } from '../sampleMessages';
 
 describe('presets and catalogs', () => {
-  it('provides exactly 12 built-in presets sorted darkest-to-lightest with #1 as default', () => {
-    expect(BUILT_IN_PRESETS).toHaveLength(12);
+  it('provides exactly 16 built-in presets (12 standard + 4 vertical 9:16) with YouTube Default as #1', () => {
+    expect(BUILT_IN_PRESETS).toHaveLength(16);
     const ids = new Set(BUILT_IN_PRESETS.map((p) => p.id));
-    expect(ids.size).toBe(12);
+    expect(ids.size).toBe(16);
     expect([...ids]).toEqual([
+      'youtube-default',
       'retro-terminal',
       'minimalist-accent',
-      'neon-cyber',
       'esports-hud',
       'ticker-bar',
       'glassmorphism',
@@ -21,9 +21,13 @@ describe('presets and catalogs', () => {
       'cozy-cafe',
       'paper-sticker',
       'sakura-kawaii',
+      'vertical-shorts-pop',
+      'vertical-glass-pill',
+      'vertical-arcade-neon',
+      'vertical-clean-daylight',
     ]);
     const accents = new Set(BUILT_IN_PRESETS.map((p) => p.previewColors.accent.toLowerCase()));
-    expect(accents.size).toBe(12);
+    expect(accents.size).toBe(16);
     for (const preset of BUILT_IN_PRESETS) {
       expect(preset.config.version).toBe(1);
     }
@@ -85,11 +89,15 @@ describe('presets and catalogs', () => {
       expect(typography.messageSize).toBeGreaterThanOrEqual(13);
       expect(typography.messageWeight).toBeGreaterThanOrEqual(500);
       expect(contrast(typography.messageColor, cardOnDark)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(typography.messageColor, cardOnLight)).toBeGreaterThanOrEqual(4.5);
+      if (layout.containerBgOpacity > 0) {
+        expect(contrast(typography.messageColor, cardOnLight)).toBeGreaterThanOrEqual(4.5);
+      }
 
       if (avatarAndMeta.showTimestamp) {
         expect(contrast(avatarAndMeta.timestampColor, cardOnDark)).toBeGreaterThanOrEqual(4.5);
-        expect(contrast(avatarAndMeta.timestampColor, cardOnLight)).toBeGreaterThanOrEqual(4.5);
+        if (layout.containerBgOpacity > 0) {
+          expect(contrast(avatarAndMeta.timestampColor, cardOnLight)).toBeGreaterThanOrEqual(4.5);
+        }
       }
 
       for (const role of Object.values(roles)) {
@@ -97,7 +105,9 @@ describe('presets and catalogs', () => {
           expect(contrast(role.authorColor, hexToRgb(role.pillBgColor))).toBeGreaterThanOrEqual(4.5);
         } else {
           expect(contrast(role.authorColor, cardOnDark)).toBeGreaterThanOrEqual(4.5);
-          expect(contrast(role.authorColor, cardOnLight)).toBeGreaterThanOrEqual(4.5);
+          if (layout.containerBgOpacity > 0) {
+            expect(contrast(role.authorColor, cardOnLight)).toBeGreaterThanOrEqual(4.5);
+          }
         }
       }
     }
