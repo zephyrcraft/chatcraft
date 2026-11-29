@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../App';
@@ -17,7 +17,9 @@ describe('ChatCraft App integration', () => {
 
     expect(screen.getByText('ChatCraft')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Frosted Smoke/i }));
-    expect(screen.getByTestId('css-output-code').textContent).toContain('backdrop-filter');
+    await waitFor(() => {
+      expect(screen.getByTestId('css-output-code').textContent).toContain('backdrop-filter: blur(12px)');
+    });
   });
 
   it('toggles language between EN and ID and opens/closes OBS Setup Guide modal', async () => {
@@ -71,8 +73,11 @@ describe('ChatCraft App integration', () => {
     // Apply without Custom CSS strips untrusted customCss while applying layout changes
     await user.click(screen.getByRole('button', { name: /Apply Without Custom CSS/i }));
     expect(screen.queryByTestId('shared-theme-banner')).not.toBeInTheDocument();
-    expect(screen.getByTestId('css-output-code').textContent).toContain('border-radius: 24px !important;');
-    expect(screen.getByTestId('css-output-code').textContent).not.toContain('/* untrusted */');
+    await waitFor(() => {
+      const css = screen.getByTestId('css-output-code').textContent;
+      expect(css).toContain('border-radius: 24px !important;');
+      expect(css).not.toContain('/* untrusted */');
+    });
   });
 
   it('toggles language with Alt+L and handles Ctrl+Z undo after preset switch without stale closures', async () => {
@@ -85,10 +90,16 @@ describe('ChatCraft App integration', () => {
     expect(langBtn.textContent).not.toBe(initialLang);
 
     await user.click(screen.getByRole('button', { name: /Frosted Smoke/i }));
-    expect(screen.getByTestId('css-output-code').textContent).toContain('backdrop-filter');
+    await waitFor(() => {
+      expect(screen.getByTestId('css-output-code').textContent).toContain('backdrop-filter: blur(12px)');
+    });
     await user.keyboard('{Control>}z{/Control}');
-    expect(screen.getByTestId('css-output-code').textContent).not.toContain('backdrop-filter: blur(12px)');
+    await waitFor(() => {
+      expect(screen.getByTestId('css-output-code').textContent).not.toContain('backdrop-filter: blur(12px)');
+    });
     await user.keyboard('{Control>}y{/Control}');
-    expect(screen.getByTestId('css-output-code').textContent).toContain('backdrop-filter');
+    await waitFor(() => {
+      expect(screen.getByTestId('css-output-code').textContent).toContain('backdrop-filter: blur(12px)');
+    });
   });
 });
