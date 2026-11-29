@@ -1,6 +1,6 @@
 # ChatCraft
 
-ChatCraft is a browser-based CSS studio for styling YouTube Live Chat overlays in OBS Studio. Everything runs locally in the browser with no backend, and every change updates the live preview right away.
+ChatCraft is a browser-based CSS editor for styling YouTube Live Chat overlays in OBS Studio. Everything runs locally in your browser with no backend, and every change shows up in the live preview right away.
 
 <p align="center">
   <img src="./public/preview.jpg" alt="ChatCraft Studio" />
@@ -8,14 +8,14 @@ ChatCraft is a browser-based CSS studio for styling YouTube Live Chat overlays i
 
 ## What it does
 
-- Includes 12 built-in presets ordered from darkest to lightest (Monospace Log, Compact Line, Acid Lime, Broadcast Slate, Ticker Bar, Frosted Smoke, Obsidian Mint, Midnight Steel, Velvet Dusk, Espresso, Warm Note, and Rose Quartz), plus a Saved tab where you can store custom presets in `localStorage`.
-- Supports three message layouts: 1-line inline, 2-line stacked, and a horizontal bottom ticker bar.
-- Lets you tune spacing, 2-color gradient card backgrounds, backdrop blur, borders, shadows, left accent bars, and top or left edge fade masks.
-- Controls typography via Google Fonts (with automatic `@import`) or local system fonts, text outlines, emote and emoji sizing, avatars, role badges, and timestamps.
-- Styles each viewer role separately (Regular, Member, Moderator, Owner) with optional name pills and card highlights, along with Super Chat, Super Sticker, Membership, and Gift / Jewels cards.
-- Ships with 12 entrance animations and optional auto-hide fade-out using OBS-compatible `@keyframes`.
-- Renders inside an isolated `iframe` that mirrors YouTube's Live Chat DOM (`yt-live-chat-*` and `yt-gift-message-view-model`), complete with vertical and horizontal 1080p viewports, zoom/pan/fullscreen controls, custom gameplay screenshot backdrops, Auto-Stream (`1x`, `2x`, `Raid`), manual event buttons, and a custom test message composer.
-- Provides Undo/Redo (`Ctrl+Z` / `Ctrl+Y`), collapsible icon rails on both sidebars, Pretty and Minified CSS output, one-click Copy CSS, `.css` file download, JSON import/export, shareable URL hashes, an in-app OBS setup guide, and an instant English/Indonesian (`EN`/`ID`) toggle.
+- 16 built-in presets: 12 landscape themes ordered from darkest to lightest, plus 4 vertical themes made for YouTube Shorts and vertical streams. You can also save custom presets to `localStorage` and back them up or restore them as JSON.
+- Three message layouts (1-line inline, 2-line stacked, and horizontal bottom ticker), with top-down or bottom-up flow, custom corner styles, 2-color gradient backgrounds, card background images or frames, backdrop blur, shadows, accent bars, and edge fade masks.
+- Palette extraction from an uploaded image and built-in WCAG contrast checks so text stays readable on stream.
+- Interactive Google Fonts picker (with automatic `@import`) or local system fonts, separate author font support, text outlines, text glow, emote sizing, avatars, role badges, and timestamps.
+- Separate styling for Regular, Member, Moderator, and Owner roles (name pills, custom tags, and card highlights), plus Super Chat, Super Sticker, Membership, and Gift / Jewels cards.
+- Entrance animations, easing presets, and auto-hide exit animations built with OBS-compatible `@keyframes`, along with a Custom CSS tab for manual tweaks.
+- Isolated `iframe` preview mirroring YouTube's Live Chat DOM (`yt-live-chat-*` and `yt-gift-message-view-model`) with vertical and horizontal 1080p viewports, zoom/pan/fullscreen, custom gameplay backdrops, PNG preview export, Auto-Stream (`1x`, `2x`, `Raid`), manual event triggers, a test message composer, and an optional Onyx studio pet overlay.
+- Bilingual Command Palette (`Ctrl+K`), Undo/Redo (`Ctrl+Z` / `Ctrl+Y`), Pretty or Minified CSS output, one-click copy and `.css` download, shareable URL hashes with an import confirmation prompt, an in-app OBS guide, and an English/Indonesian (`EN`/`ID`) toggle.
 
 ## Tech stack
 
