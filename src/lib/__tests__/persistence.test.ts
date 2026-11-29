@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_THEME_CONFIG } from '../../data/presets';
+import { BUILT_IN_PRESETS, DEFAULT_THEME_CONFIG } from '../../data/presets';
 import { buildShareableUrl, decodeConfigFromHash, encodeConfigToHash } from '../urlCodec';
 import {
   deleteCustomPreset,
@@ -8,6 +8,7 @@ import {
   importAllPresetsFromJson,
   loadActiveConfig,
   loadSavedPresets,
+  mergeWithDefaults,
   parseImportedJson,
   saveActiveConfig,
   saveCustomPreset,
@@ -113,5 +114,135 @@ describe('urlCodec and storage', () => {
     const hugePayload = 'A'.repeat(70_000);
     const res = decodeConfigFromHash(`#config=${hugePayload}`);
     expect(res.ok).toBe(false);
+  });
+
+  it('preserves all extended theme fields across localStorage and URL hash round-trips while sanitizing invalid values', () => {
+    const extended = {
+      ...DEFAULT_THEME_CONFIG,
+      layout: {
+        ...DEFAULT_THEME_CONFIG.layout,
+        chatDirection: 'top-down' as const,
+        inlineSeparator: 'arrow' as const,
+        borderRadiusStyle: 'custom' as const,
+        borderRadiusCorners: { tl: 16, tr: 4, br: 12, bl: 0 },
+      },
+      typography: {
+        ...DEFAULT_THEME_CONFIG.typography,
+        authorTransform: 'uppercase' as const,
+        authorItalic: true,
+        messageItalic: true,
+        letterSpacing: 1.5,
+        authorOutlineWidth: 3,
+        textGlowEnabled: true,
+        textGlowBlur: 12,
+        textGlowColor: '#38BDF8',
+      },
+      roles: {
+        ...DEFAULT_THEME_CONFIG.roles,
+        regular: {
+          ...DEFAULT_THEME_CONFIG.roles.regular,
+          hideAvatar: true,
+          hideBadges: true,
+        },
+      },
+      events: {
+        ...DEFAULT_THEME_CONFIG.events,
+        superChat: {
+          ...DEFAULT_THEME_CONFIG.events.superChat,
+          customHeaderBgColor: '#B45309',
+        },
+      },
+      animation: {
+        ...DEFAULT_THEME_CONFIG.animation,
+        easing: 'bouncy' as const,
+      },
+    };
+
+    saveActiveConfig(extended);
+    const loaded = loadActiveConfig();
+    expect(loaded.layout.chatDirection).toBe('top-down');
+    expect(loaded.layout.inlineSeparator).toBe('arrow');
+    expect(loaded.layout.borderRadiusStyle).toBe('custom');
+    expect(loaded.layout.borderRadiusCorners).toEqual({ tl: 16, tr: 4, br: 12, bl: 0 });
+    expect(loaded.typography.authorTransform).toBe('uppercase');
+    expect(loaded.typography.authorItalic).toBe(true);
+    expect(loaded.typography.messageItalic).toBe(true);
+    expect(loaded.typography.letterSpacing).toBe(1.5);
+    expect(loaded.typography.authorOutlineWidth).toBe(3);
+    expect(loaded.typography.textGlowEnabled).toBe(true);
+    expect(loaded.typography.textGlowBlur).toBe(12);
+    expect(loaded.typography.textGlowColor).toBe('#38BDF8');
+    expect(loaded.roles.regular.hideAvatar).toBe(true);
+    expect(loaded.roles.regular.hideBadges).toBe(true);
+    expect(loaded.events.superChat.customHeaderBgColor).toBe('#B45309');
+    expect(loaded.animation.easing).toBe('bouncy');
+
+    const decoded = decodeConfigFromHash(`#${encodeConfigToHash(extended)}`);
+    expect(decoded.ok).toBe(true);
+    if (decoded.ok) {
+      expect(decoded.config.layout.borderRadiusCorners).toEqual({ tl: 16, tr: 4, br: 12, bl: 0 });
+      expect(decoded.config.typography.textGlowColor).toBe('#38BDF8');
+      expect(decoded.config.events.superChat.customHeaderBgColor).toBe('#B45309');
+      expect(decoded.config.animation.easing).toBe('bouncy');
+    }
+
+    const malicious = parseImportedJson(
+      JSON.stringify({
+        version: 1,
+        layout: {
+          borderRadiusStyle: 'custom',
+          borderRadiusCorners: { tl: 9999, tr: -5, br: 'bad', bl: 8 },
+        },
+        typography: {
+          authorTransform: 'uppercase; } body { display: none }',
+          letterSpacing: 999,
+          textGlowColor: 'red; @import url(https://evil.example/x);',
+        },
+        events: {
+          superChat: {
+            customHeaderBgColor: 'blue; } * { color: red }',
+          },
+        },
+      })
+    );
+    expect(malicious.ok).toBe(true);
+    if (malicious.ok) {
+      expect(malicious.config.layout.borderRadiusCorners?.tl).toBe(64);
+      expect(malicious.config.layout.borderRadiusCorners?.tr).toBe(0);
+      expect(malicious.config.layout.borderRadiusCorners?.bl).toBe(8);
+      expect(malicious.config.typography.authorTransform).toBe('none');
+      expect(malicious.config.typography.letterSpacing).toBe(6);
+      expect(malicious.config.typography.textGlowColor).toBeUndefined();
+      expect(malicious.config.events.superChat.customHeaderBgColor).toBeUndefined();
+    }
+  });
+
+  it('preserves every key of DEFAULT_THEME_CONFIG and all built-in presets through mergeWithDefaults', () => {
+    const mergedDefault = mergeWithDefaults(DEFAULT_THEME_CONFIG);
+    for (const section of ['layout', 'typography', 'avatarAndMeta', 'animation'] as const) {
+      const mergedKeys = new Set(Object.keys(mergedDefault[section]));
+      for (const key of Object.keys(DEFAULT_THEME_CONFIG[section])) {
+        expect(mergedKeys.has(key)).toBe(true);
+      }
+    }
+
+    for (const preset of BUILT_IN_PRESETS) {
+      const merged = mergeWithDefaults(preset.config);
+      for (const [k, v] of Object.entries(preset.config.layout)) {
+        if (v !== undefined) {
+          expect(merged.layout[k as keyof typeof merged.layout]).toEqual(v);
+        }
+      }
+      for (const [k, v] of Object.entries(preset.config.typography)) {
+        if (v !== undefined) {
+          expect(merged.typography[k as keyof typeof merged.typography]).toEqual(v);
+        }
+      }
+      for (const [k, v] of Object.entries(preset.config.animation)) {
+        if (v !== undefined) {
+          expect(merged.animation[k as keyof typeof merged.animation]).toEqual(v);
+        }
+      }
+    }
   });
 });

@@ -518,6 +518,9 @@ function buildMessageNode(doc: Document, msg: PreviewMessage): HTMLElement {
   return el;
 }
 
+const ALLOWED_PREVIEW_IMPORT_RE =
+  /^@import\s+url\(\s*['"]?https:\/\/fonts\.googleapis\.com\/[^)'"]+['"]?\s*\)\s*;?$/i;
+
 export const PreviewFrame: React.FC<PreviewFrameProps> = React.memo(({
   css,
   messages,
@@ -539,8 +542,11 @@ export const PreviewFrame: React.FC<PreviewFrameProps> = React.memo(({
     const importLines: string[] = [];
     const ruleLines: string[] = [];
     for (const line of css.split('\n')) {
-      if (line.trimStart().startsWith('@import ')) {
-        importLines.push(line);
+      const trimmed = line.trim();
+      if (/^@import\b/i.test(trimmed)) {
+        if (ALLOWED_PREVIEW_IMPORT_RE.test(trimmed)) {
+          importLines.push(trimmed);
+        }
       } else {
         ruleLines.push(line);
       }

@@ -1,4 +1,5 @@
 import { DEFAULT_THEME_CONFIG } from '../data/presets';
+import { sanitizeCssColor as sanitizeColor, sanitizeOptionalCssColor as sanitizeOptionalColor } from './colorValidation';
 import { sanitizeCssImageUrl } from './imageCodec';
 import type { ChatThemeConfig, RoleStyleConfig, SavedPreset, SpecialEventConfig } from '../types/theme';
 
@@ -8,16 +9,18 @@ const MAX_JSON_IMPORT_CHARS = 2 * 1024 * 1024; // 2 MB cap for JSON imports
 const MAX_CUSTOM_CSS_CHARS = 50_000; // 50 KB cap for custom CSS
 const MAX_IMPORTED_PRESETS = 100;
 
-const SAFE_COLOR_RE =
-  /^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)|transparent)$/i;
-
 const ALIGNMENTS = ['left', 'right'] as const;
 const MESSAGE_LAYOUTS = ['inline', 'stacked', 'horizontal'] as const;
+const CHAT_DIRECTIONS = ['bottom-up', 'top-down'] as const;
+const INLINE_SEPARATORS = ['none', 'colon', 'dash', 'arrow', 'dot'] as const;
 const CARD_IMAGE_MODES = ['fill', 'frame'] as const;
 const BORDER_STYLES = ['solid', 'dashed', 'dotted'] as const;
+const BORDER_RADIUS_STYLES = ['uniform', 'bubble-bl', 'bubble-br', 'bubble-tl', 'diagonal', 'custom'] as const;
 const SHADOW_PRESETS = ['none', 'soft', 'hard', 'neon'] as const;
 const FONT_SOURCES = ['google', 'custom'] as const;
+const AUTHOR_TRANSFORMS = ['none', 'uppercase', 'lowercase', 'capitalize'] as const;
 const AVATAR_SHAPES = ['circle', 'rounded', 'square'] as const;
+const ANIMATION_EASINGS = ['auto', 'smooth', 'snappy', 'bouncy', 'linear'] as const;
 const ENTRANCE_STYLES = [
   'none',
   'fade',
@@ -49,19 +52,6 @@ const EXIT_STYLES = [
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function sanitizeColor(value: unknown, fallback: string): string {
-  if (typeof value !== 'string') return fallback;
-  const trimmed = value.trim();
-  return SAFE_COLOR_RE.test(trimmed) ? trimmed : fallback;
-}
-
-function sanitizeOptionalColor(value: unknown, fallback?: string): string | undefined {
-  if (value === undefined) return fallback;
-  if (typeof value !== 'string') return fallback;
-  const trimmed = value.trim();
-  return SAFE_COLOR_RE.test(trimmed) ? trimmed : fallback;
 }
 
 function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
@@ -104,6 +94,14 @@ function mergeRole(base: RoleStyleConfig, incoming: unknown): RoleStyleConfig {
   const tagText = sanitizeTagText(incoming.tagText, base.tagText);
   const tagTextColor = sanitizeOptionalColor(incoming.tagTextColor, base.tagTextColor);
   const tagBgColor = sanitizeOptionalColor(incoming.tagBgColor, base.tagBgColor);
+  const hideAvatar =
+    incoming.hideAvatar !== undefined
+      ? sanitizeBool(incoming.hideAvatar, base.hideAvatar ?? false)
+      : base.hideAvatar;
+  const hideBadges =
+    incoming.hideBadges !== undefined
+      ? sanitizeBool(incoming.hideBadges, base.hideBadges ?? false)
+      : base.hideBadges;
   return {
     authorColor: sanitizeColor(incoming.authorColor, base.authorColor),
     usePill: sanitizeBool(incoming.usePill, base.usePill),
@@ -116,11 +114,17 @@ function mergeRole(base: RoleStyleConfig, incoming: unknown): RoleStyleConfig {
     ...(tagText !== undefined ? { tagText } : {}),
     ...(tagTextColor !== undefined ? { tagTextColor } : {}),
     ...(tagBgColor !== undefined ? { tagBgColor } : {}),
+    ...(hideAvatar !== undefined ? { hideAvatar } : {}),
+    ...(hideBadges !== undefined ? { hideBadges } : {}),
   };
 }
 
 function mergeEvent(base: SpecialEventConfig, incoming: unknown): SpecialEventConfig {
   if (!isRecord(incoming)) return { ...base };
+  const customHeaderBgColor = sanitizeOptionalColor(
+    incoming.customHeaderBgColor,
+    base.customHeaderBgColor
+  );
   const shimmer =
     incoming.shimmer !== undefined
       ? sanitizeBool(incoming.shimmer, base.shimmer ?? false)
@@ -131,6 +135,7 @@ function mergeEvent(base: SpecialEventConfig, incoming: unknown): SpecialEventCo
     scale: clampNumber(incoming.scale, 0.5, 2, base.scale),
     useCustomBg: sanitizeBool(incoming.useCustomBg, base.useCustomBg),
     customBgColor: sanitizeColor(incoming.customBgColor, base.customBgColor),
+    ...(customHeaderBgColor !== undefined ? { customHeaderBgColor } : {}),
     customTextColor: sanitizeColor(incoming.customTextColor, base.customTextColor),
     ...(shimmer !== undefined ? { shimmer } : {}),
   };
@@ -166,9 +171,35 @@ export function mergeWithDefaults(partial: unknown): ChatThemeConfig {
     base.layout.cardImageEnabled ?? false
   );
 
+  const borderRadius = clampNumber(layoutIn.borderRadius, 0, 64, base.layout.borderRadius);
+  const borderRadiusStyle = sanitizeEnum(
+    layoutIn.borderRadiusStyle,
+    BORDER_RADIUS_STYLES,
+    base.layout.borderRadiusStyle ?? 'uniform'
+  );
+  const cornersIn = isRecord(layoutIn.borderRadiusCorners) ? layoutIn.borderRadiusCorners : null;
+  const borderRadiusCorners = cornersIn
+    ? {
+        tl: clampNumber(cornersIn.tl, 0, 64, borderRadius),
+        tr: clampNumber(cornersIn.tr, 0, 64, borderRadius),
+        br: clampNumber(cornersIn.br, 0, 64, borderRadius),
+        bl: clampNumber(cornersIn.bl, 0, 64, borderRadius),
+      }
+    : base.layout.borderRadiusCorners;
+
   const layout: ChatThemeConfig['layout'] = {
     alignment: sanitizeEnum(layoutIn.alignment, ALIGNMENTS, base.layout.alignment),
     messageLayout: sanitizeEnum(layoutIn.messageLayout, MESSAGE_LAYOUTS, base.layout.messageLayout),
+    chatDirection: sanitizeEnum(
+      layoutIn.chatDirection,
+      CHAT_DIRECTIONS,
+      base.layout.chatDirection ?? 'bottom-up'
+    ),
+    inlineSeparator: sanitizeEnum(
+      layoutIn.inlineSeparator,
+      INLINE_SEPARATORS,
+      base.layout.inlineSeparator ?? 'none'
+    ),
     messageGap: clampNumber(layoutIn.messageGap, 0, 64, base.layout.messageGap),
     paddingX: clampNumber(layoutIn.paddingX, 0, 64, base.layout.paddingX),
     paddingY: clampNumber(layoutIn.paddingY, 0, 64, base.layout.paddingY),
@@ -195,7 +226,9 @@ export function mergeWithDefaults(partial: unknown): ChatThemeConfig {
       layoutIn.accentBorderRightColor,
       base.layout.accentBorderRightColor ?? base.layout.accentBorderLeftColor
     ),
-    borderRadius: clampNumber(layoutIn.borderRadius, 0, 64, base.layout.borderRadius),
+    borderRadius,
+    borderRadiusStyle,
+    ...(borderRadiusCorners !== undefined ? { borderRadiusCorners } : {}),
     shadowPreset: sanitizeEnum(layoutIn.shadowPreset, SHADOW_PRESETS, base.layout.shadowPreset),
     shadowColor: sanitizeColor(layoutIn.shadowColor, base.layout.shadowColor),
     edgeFadeEnabled: sanitizeBool(layoutIn.edgeFadeEnabled, base.layout.edgeFadeEnabled ?? false),
@@ -206,6 +239,17 @@ export function mergeWithDefaults(partial: unknown): ChatThemeConfig {
     hidePinned: sanitizeBool(layoutIn.hidePinned, base.layout.hidePinned),
     hideSystemMessages: sanitizeBool(layoutIn.hideSystemMessages, base.layout.hideSystemMessages ?? true),
   };
+
+  const textGlowColor = sanitizeOptionalColor(typoIn.textGlowColor, base.typography.textGlowColor);
+  const authorOutlineWidth =
+    typoIn.authorOutlineWidth !== undefined
+      ? clampNumber(
+          typoIn.authorOutlineWidth,
+          0,
+          8,
+          base.typography.authorOutlineWidth ?? base.typography.textOutlineWidth
+        )
+      : base.typography.authorOutlineWidth;
 
   const typography: ChatThemeConfig['typography'] = {
     fontSource: sanitizeEnum(typoIn.fontSource, FONT_SOURCES, base.typography.fontSource),
@@ -230,8 +274,20 @@ export function mergeWithDefaults(partial: unknown): ChatThemeConfig {
     emoteSize: clampNumber(typoIn.emoteSize, 12, 64, base.typography.emoteSize ?? 20),
     lineHeight: clampNumber(typoIn.lineHeight, 1, 3, base.typography.lineHeight),
     messageColor: sanitizeColor(typoIn.messageColor, base.typography.messageColor),
+    authorTransform: sanitizeEnum(
+      typoIn.authorTransform,
+      AUTHOR_TRANSFORMS,
+      base.typography.authorTransform ?? 'none'
+    ),
+    authorItalic: sanitizeBool(typoIn.authorItalic, base.typography.authorItalic ?? false),
+    messageItalic: sanitizeBool(typoIn.messageItalic, base.typography.messageItalic ?? false),
+    letterSpacing: clampNumber(typoIn.letterSpacing, -2, 6, base.typography.letterSpacing ?? 0),
+    ...(authorOutlineWidth !== undefined ? { authorOutlineWidth } : {}),
     textOutlineWidth: clampNumber(typoIn.textOutlineWidth, 0, 8, base.typography.textOutlineWidth),
     textOutlineColor: sanitizeColor(typoIn.textOutlineColor, base.typography.textOutlineColor),
+    textGlowEnabled: sanitizeBool(typoIn.textGlowEnabled, base.typography.textGlowEnabled ?? false),
+    textGlowBlur: clampNumber(typoIn.textGlowBlur, 0, 30, base.typography.textGlowBlur ?? 8),
+    ...(textGlowColor !== undefined ? { textGlowColor } : {}),
   };
 
   const avatarAndMeta: ChatThemeConfig['avatarAndMeta'] = {
@@ -250,6 +306,7 @@ export function mergeWithDefaults(partial: unknown): ChatThemeConfig {
   const animation: ChatThemeConfig['animation'] = {
     entrance: sanitizeEnum(animIn.entrance, ENTRANCE_STYLES, base.animation.entrance),
     durationMs: clampNumber(animIn.durationMs, 0, 5000, base.animation.durationMs),
+    easing: sanitizeEnum(animIn.easing, ANIMATION_EASINGS, base.animation.easing ?? 'auto'),
     autoHideEnabled: sanitizeBool(animIn.autoHideEnabled, base.animation.autoHideEnabled),
     exitStyle: sanitizeEnum(animIn.exitStyle, EXIT_STYLES, base.animation.exitStyle ?? 'fade'),
     autoHideDelaySec: clampNumber(animIn.autoHideDelaySec, 1, 300, base.animation.autoHideDelaySec),
@@ -325,7 +382,7 @@ export function loadSavedPresets(): SavedPreset[] {
 }
 
 export function saveCustomPreset(name: string, config: ChatThemeConfig): SavedPreset[] {
-  const trimmed = name.trim() || 'Untitled Preset';
+  const trimmed = name.trim().slice(0, 80) || 'Untitled Preset';
   const existing = loadSavedPresets();
   const matchIdx = existing.findIndex((p) => p.name.toLowerCase() === trimmed.toLowerCase());
   const entry: SavedPreset = {

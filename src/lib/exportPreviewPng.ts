@@ -1,3 +1,5 @@
+import { downloadBlob } from './browserActions';
+
 /**
  * Renders the live chat preview iframe into a crisp 2x PNG and triggers a browser download.
  * Strips external @import stylesheets inside the SVG foreignObject so the canvas is never tainted.
@@ -18,7 +20,10 @@ export async function exportIframePreviewToPng(
 
     const clone = doc.documentElement.cloneNode(true) as HTMLElement;
     clone.querySelectorAll('style').forEach((styleEl) => {
-      styleEl.textContent = (styleEl.textContent ?? '').replace(/@import\s+url\([^)]+\);?/gi, '');
+      styleEl.textContent = (styleEl.textContent ?? '').replace(
+        /@import\s+(?:url\([^)]*\)|['"][^'"]*['"])[^;]*;?/gi,
+        ''
+      );
     });
     clone.querySelectorAll('link[rel="stylesheet"]').forEach((linkEl) => linkEl.remove());
 
@@ -56,14 +61,7 @@ export async function exportIframePreviewToPng(
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (!blob) return false;
 
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = options.filename ?? 'chatcraft-preview.png';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, options.filename ?? 'chatcraft-preview.png', 'image/png');
     return true;
   } catch {
     return false;
