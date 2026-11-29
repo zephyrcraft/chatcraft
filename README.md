@@ -2,6 +2,8 @@
 
 ChatCraft is a browser-based CSS editor for styling YouTube Live Chat overlays in OBS Studio. Everything runs locally in your browser with no backend, and every change shows up in the live preview right away.
 
+Try it live: [trychatcraft.vercel.app](https://trychatcraft.vercel.app/)
+
 <p align="center">
   <img src="./public/readme-hero.png" alt="ChatCraft Studio" />
 </p>
