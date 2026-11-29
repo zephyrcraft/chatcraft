@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { DEFAULT_THEME_CONFIG } from '../data/presets';
 import { encodeConfigToHash } from '../lib/urlCodec';
@@ -11,11 +11,24 @@ describe('ChatCraft App integration', () => {
     window.location.hash = '';
   });
 
-  it('switches presets and updates generated CSS output live', async () => {
+  it('starts with collapsed CSS rail, copies CSS via HeaderBar CTA, and updates expanded CSS on preset switch', async () => {
     const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
     render(<App />);
 
     expect(screen.getByText('ChatCraft')).toBeInTheDocument();
+    expect(screen.queryByTestId('css-output-code')).not.toBeInTheDocument();
+
+    const copyButtons = screen.getAllByRole('button', { name: /^Copy CSS$|^Salin CSS$/i });
+    await user.click(copyButtons[0]);
+    expect(writeText).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: /^Expand CSS Panel$|^Buka Panel CSS$/i }));
     await user.click(screen.getByRole('button', { name: /Frosted Smoke/i }));
     await waitFor(() => {
       expect(screen.getByTestId('css-output-code').textContent).toContain('backdrop-filter: blur(12px)');
@@ -67,8 +80,10 @@ describe('ChatCraft App integration', () => {
 
     // Banner appears and untrusted CSS is NOT applied or saved yet
     expect(screen.getByTestId('shared-theme-banner')).toBeInTheDocument();
-    expect(screen.getByTestId('css-output-code').textContent).not.toContain('/* untrusted */');
     expect(localStorage.getItem('chatcraft_active_config_v3')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /^Expand CSS Panel$|^Buka Panel CSS$/i }));
+    expect(screen.getByTestId('css-output-code').textContent).not.toContain('/* untrusted */');
 
     // Apply without Custom CSS strips untrusted customCss while applying layout changes
     await user.click(screen.getByRole('button', { name: /Apply Without Custom CSS/i }));
@@ -83,6 +98,7 @@ describe('ChatCraft App integration', () => {
   it('toggles language with Alt+L and handles Ctrl+Z undo after preset switch without stale closures', async () => {
     const user = userEvent.setup();
     render(<App />);
+    await user.click(screen.getByRole('button', { name: /^Expand CSS Panel$|^Buka Panel CSS$/i }));
 
     const langBtn = screen.getByRole('button', { name: /Switch language|Ganti bahasa/i });
     const initialLang = langBtn.textContent;

@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   Code2,
   Download,
+  Eye,
+  EyeOff,
   Gift,
   LayoutTemplate,
   Palette,
@@ -62,6 +64,8 @@ interface ControlPanelProps {
   onImportAllPresetsFile?: (file: File) => void;
   onPaletteMatched?: (ok: boolean) => void;
   onOpenDonate?: () => void;
+  petHidden?: boolean;
+  onTogglePet?: () => void;
   onTestAnimation?: () => void;
   onTestExitAnimation?: () => void;
   onTestSuperChatTiers?: () => void;
@@ -94,11 +98,13 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   onImportAllPresetsFile,
   onPaletteMatched,
   onOpenDonate,
+  petHidden = false,
+  onTogglePet,
   onTestAnimation,
   onTestExitAnimation,
   onTestSuperChatTiers,
 }) => {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [activeTab, setActiveTab] = useState<TabId>('presets');
   const [animSubTab, setAnimSubTab] = useState<'entrance' | 'exit'>('entrance');
   const [collapsed, setCollapsed] = useState(false);
@@ -215,7 +221,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         }}
       >
         <div
-          className={`flex items-center shrink-0 ${
+          className={`hidden sm:flex items-center shrink-0 ${
             collapsed
               ? 'justify-center p-3 sm:h-14 sm:w-full sm:border-b'
               : 'justify-between p-3 sm:h-14 sm:border-b'
@@ -224,7 +230,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         >
           {!collapsed && (
             <span
-              className="hidden sm:inline text-xs font-bold uppercase tracking-wider"
+              className="hidden sm:inline text-xs font-semibold"
               style={{ color: 'var(--color-muted-foreground)' }}
             >
               Menu
@@ -246,8 +252,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         </div>
 
         <div
-          className={`flex sm:flex-col flex-1 gap-2 p-3 sm:overflow-y-auto no-scrollbar ${
-            collapsed ? 'items-center' : ''
+          className={`flex sm:flex-col flex-1 items-center sm:items-stretch gap-2 p-3 sm:overflow-y-auto no-scrollbar ${
+            collapsed ? 'sm:items-center' : ''
           }`}
         >
           <div
@@ -290,11 +296,14 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                   className={`relative inline-flex h-8 items-center whitespace-nowrap text-xs font-medium transition-colors duration-150 ${
                     collapsed ? 'w-8 justify-center px-0' : 'gap-2 px-2.5 text-left'
                   } ${
-                    selected ? 'font-semibold' : 'hover:bg-white/[0.07] hover:text-slate-100'
+                    selected
+                      ? `font-semibold${!collapsed ? ' border-b-2 sm:border-b-0 sm:border-l-2' : ''}`
+                      : 'hover:bg-white/[0.07] hover:text-slate-100'
                   }`}
                   style={{
-                    backgroundColor: selected ? 'var(--color-secondary)' : undefined,
-                    color: selected ? 'var(--color-on-secondary)' : 'var(--color-muted-foreground)',
+                    backgroundColor: selected ? 'var(--color-secondary-subtle)' : undefined,
+                    color: selected ? 'var(--color-secondary)' : 'var(--color-muted-foreground)',
+                    borderColor: !collapsed && selected ? 'var(--color-secondary)' : undefined,
                   }}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -308,7 +317,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                       }
                       style={{
                         borderRadius: '9999px',
-                        backgroundColor: selected ? 'var(--color-on-secondary)' : 'var(--color-accent)',
+                        backgroundColor: 'var(--color-accent)',
                       }}
                       aria-hidden="true"
                     />
@@ -369,6 +378,44 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     {!collapsed && <span>{t('header.exportJson')}</span>}
                   </button>
                 )}
+                {onTogglePet && (
+                  <button
+                    type="button"
+                    onClick={onTogglePet}
+                    aria-pressed={!petHidden}
+                    aria-label={
+                      petHidden
+                        ? locale === 'id'
+                          ? 'Panggil Onyx'
+                          : 'Summon Onyx'
+                        : locale === 'id'
+                          ? 'Sembunyikan Onyx'
+                          : 'Hide Onyx'
+                    }
+                    title={
+                      petHidden
+                        ? locale === 'id'
+                          ? 'Panggil Onyx'
+                          : 'Summon Onyx'
+                        : locale === 'id'
+                          ? 'Sembunyikan Onyx'
+                          : 'Hide Onyx'
+                    }
+                    className={`inline-flex h-8 items-center whitespace-nowrap text-xs font-medium transition-colors duration-150 hover:bg-white/[0.07] hover:text-slate-100 ${
+                      collapsed ? 'w-8 justify-center px-0' : 'gap-2 px-2.5 text-left'
+                    }`}
+                    style={{
+                      color: petHidden ? 'var(--color-muted-foreground)' : 'var(--color-foreground)',
+                    }}
+                  >
+                    {petHidden ? (
+                      <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    )}
+                    {!collapsed && <span>Onyx</span>}
+                  </button>
+                )}
               </div>
             </>
           )}
@@ -378,7 +425,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
           <div
             data-pet-bed="true"
             data-pet-ledge="pet-bed"
-            className={`flex items-center shrink-0 p-3 sm:h-14 sm:border-t ${
+            className={`flex items-center shrink-0 py-3 pr-3 pl-0 sm:p-3 sm:h-14 sm:border-t ${
               collapsed ? 'justify-center sm:w-full' : ''
             }`}
             style={{ borderColor: 'var(--color-border)' }}

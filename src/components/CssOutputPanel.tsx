@@ -1,10 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  Check,
   CheckCircle2,
   Code2,
-  Copy,
   Download,
   Maximize2,
   Minimize2,
@@ -13,11 +11,11 @@ import {
 } from 'lucide-react';
 import { minifyCss } from '../engine/cssGenerator';
 import { useI18n } from '../i18n/I18nContext';
-import { copyTextToClipboard, downloadBlob } from '../lib/browserActions';
+import { downloadBlob } from '../lib/browserActions';
 
 interface CssOutputPanelProps {
   css: string;
-  onCopySuccess: () => void;
+  onCopySuccess?: () => void;
   onCopyError?: () => void;
   onDownloadSuccess: () => void;
 }
@@ -82,23 +80,11 @@ function renderHighlightedLine(line: string, index: number): React.ReactNode {
 
 export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
   css,
-  onCopySuccess,
-  onCopyError,
   onDownloadSuccess,
 }) => {
   const { t } = useI18n();
-  const [copied, setCopied] = useState(false);
-  const copyTimerRef = useRef<number | null>(null);
   const [minified, setMinified] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-    };
-  }, []);
+  const [collapsed, setCollapsed] = useState(true);
 
   const outputCss = useMemo(() => (minified ? minifyCss(css) : css), [css, minified]);
   const [displayCss, setDisplayCss] = useState(outputCss);
@@ -135,20 +121,6 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
     () => (collapsed ? null : displayCss.split('\n').map((line, i) => renderHighlightedLine(line, i))),
     [collapsed, displayCss]
   );
-
-  const handleCopy = async () => {
-    const ok = await copyTextToClipboard(outputCss);
-    if (ok) {
-      setCopied(true);
-      onCopySuccess();
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-      copyTimerRef.current = window.setTimeout(() => setCopied(false), 1800);
-    } else {
-      onCopyError?.();
-    }
-  };
 
   const handleDownload = () => {
     downloadBlob(outputCss, 'chatcraft-obs.css', 'text/css;charset=utf-8');
@@ -193,24 +165,6 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
 
           <button
             type="button"
-            onClick={handleCopy}
-            aria-label={t('output.copy')}
-            title={copied ? t('output.copied') : t('output.copy')}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center transition-opacity hover:opacity-90"
-            style={{
-              backgroundColor: 'var(--color-accent)',
-              color: 'var(--color-on-accent)',
-            }}
-          >
-            {copied ? (
-              <Check className="h-3.5 w-3.5 animate-pop-in" aria-hidden="true" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-          </button>
-
-          <button
-            type="button"
             onClick={handleDownload}
             aria-label={t('output.download')}
             title={t('output.download')}
@@ -238,7 +192,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
           </button>
 
           <div
-            className="hidden xl:block my-1 h-px w-full shrink-0"
+            className="hidden xl:block -mx-3 my-1 h-px w-[calc(100%+1.5rem)] self-stretch shrink-0"
             style={{ backgroundColor: 'var(--color-border)' }}
           />
 
@@ -276,7 +230,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
 
   return (
     <aside
-      className="flex flex-col h-full w-full xl:w-[412px] shrink-0 border-t xl:border-t-0 xl:border-l overflow-hidden transition-[width] duration-200 ease-out"
+      className="flex flex-col h-full w-full xl:w-[340px] shrink-0 border-t xl:border-t-0 xl:border-l overflow-hidden transition-[width] duration-200 ease-out"
       style={{
         backgroundColor: 'var(--color-card)',
         borderColor: 'var(--color-border)',
@@ -298,10 +252,10 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
 
         <div className="flex items-center gap-2 shrink-0">
           <span
-            className="font-mono-code inline-flex h-8 box-border items-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-medium shrink-0 select-none"
+            className="font-mono-code inline-flex h-8 items-center gap-1.5 px-1 text-[11px] font-medium shrink-0 select-none"
             style={{ color: 'var(--color-muted-foreground)' }}
           >
-            <Code2 className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
+            <Code2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
               {lineCount} {t('output.lines')}
             </span>
@@ -311,9 +265,10 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
             type="button"
             onClick={() => setMinified((v) => !v)}
             aria-pressed={minified}
-            className="inline-flex h-8 box-border items-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-medium transition-colors hover:bg-white/10"
+            className="inline-flex h-8 items-center gap-1.5 px-2.5 text-[11px] font-medium transition-colors hover:bg-white/[0.07] hover:text-[var(--color-foreground)]"
             style={{
-              color: minified ? 'var(--color-accent)' : 'var(--color-muted-foreground)',
+              backgroundColor: minified ? 'var(--color-secondary-subtle)' : undefined,
+              color: minified ? 'var(--color-secondary)' : 'var(--color-muted-foreground)',
             }}
           >
             {minified ? (
@@ -326,34 +281,12 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
 
           <button
             type="button"
-            onClick={handleCopy}
-            className="inline-flex h-8 box-border items-center gap-1.5 border border-transparent px-2 text-[11px] font-bold transition-opacity hover:opacity-90"
-            style={{
-              backgroundColor: 'var(--color-accent)',
-              color: 'var(--color-on-accent)',
-            }}
-          >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5 animate-pop-in" aria-hidden="true" />
-                {t('output.copied')}
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                {t('output.copy')}
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
             onClick={handleDownload}
             aria-label={t('output.download')}
             title={t('output.download')}
-            className="inline-flex h-8 box-border items-center gap-1.5 border px-2 text-[11px] font-medium transition-colors hover:brightness-110"
+            className="inline-flex h-8 box-border items-center gap-1.5 border px-2.5 text-[11px] font-medium transition-colors hover:bg-white/[0.08] hover:border-white/25"
             style={{
-              backgroundColor: 'var(--color-background)',
+              backgroundColor: 'var(--color-muted)',
               borderColor: 'var(--color-border)',
               color: 'var(--color-foreground)',
             }}
@@ -378,7 +311,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
           className="inline-flex items-center gap-1 font-semibold"
           title={isLargeCss ? t('output.obsLargeHint') : undefined}
           style={{
-            color: isLargeCss ? 'var(--color-destructive)' : 'var(--color-accent)',
+            color: isLargeCss ? 'var(--color-destructive)' : 'var(--color-success)',
           }}
         >
           {isLargeCss ? (

@@ -68,6 +68,8 @@ const ChatCraftWorkspace: React.FC = () => {
   const [previewCommand, setPreviewCommand] = useState<PreviewCommand | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const [headerCopied, setHeaderCopied] = useState(false);
+  const headerCopyTimerRef = useRef<number | null>(null);
   const [petEvent, setPetEvent] = useState<StudioPetEvent | null>(null);
   const [petHidden, setPetHidden] = useState<boolean>(() => loadPetState().hidden);
   const [pendingSharedConfig, setPendingSharedConfig] = useState<ChatThemeConfig | null>(null);
@@ -94,6 +96,9 @@ const ChatCraftWorkspace: React.FC = () => {
     return () => {
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
+      }
+      if (headerCopyTimerRef.current !== null) {
+        window.clearTimeout(headerCopyTimerRef.current);
       }
     };
   }, []);
@@ -131,6 +136,21 @@ const ChatCraftWorkspace: React.FC = () => {
   const generatedCss = useMemo(() => generateYouTubeChatCss(config), [config]);
   const deferredCss = useDeferredValue(generatedCss);
   const brightReadability = useMemo(() => evaluateBrightReadability(config), [config]);
+
+  const handleCopyCss = useCallback(async () => {
+    const ok = await copyTextToClipboard(generatedCss);
+    if (ok) {
+      setHeaderCopied(true);
+      showToast(t('toast.cssCopied'), 'success');
+      emitPetEvent('copy-success');
+      if (headerCopyTimerRef.current !== null) {
+        window.clearTimeout(headerCopyTimerRef.current);
+      }
+      headerCopyTimerRef.current = window.setTimeout(() => setHeaderCopied(false), 1800);
+    } else {
+      emitPetEvent('copy-error');
+    }
+  }, [generatedCss, showToast, t, emitPetEvent]);
 
   const commitConfig = useCallback((next: ChatThemeConfig, forceSnapshot = false) => {
     const now = Date.now();
@@ -296,14 +316,7 @@ const ChatCraftWorkspace: React.FC = () => {
       handleRedo();
     } else if (mod && e.shiftKey && key === 'c') {
       e.preventDefault();
-      void copyTextToClipboard(generatedCss).then((ok) => {
-        if (ok) {
-          showToast(t('toast.cssCopied'), 'success');
-          emitPetEvent('copy-success');
-        } else {
-          emitPetEvent('copy-error');
-        }
-      });
+      void handleCopyCss();
     } else if (e.altKey && e.shiftKey && !mod && key === 'r') {
       e.preventDefault();
       handleReset();
@@ -379,15 +392,15 @@ const ChatCraftWorkspace: React.FC = () => {
         onShareUrl={handleShareUrl}
         onOpenGuide={() => setGuideOpen(true)}
         onOpenCommandPalette={() => setCommandOpen(true)}
-        petHidden={petHidden}
-        onTogglePet={() => setPetHidden((prev) => !prev)}
+        onCopyCss={() => void handleCopyCss()}
+        copiedCss={headerCopied}
       />
 
       {pendingSharedConfig && (
         <div
           role="alert"
           data-testid="shared-theme-banner"
-          className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 text-xs shrink-0"
+          className="flex flex-wrap items-center justify-between gap-2 border-b p-3 text-xs shrink-0"
           style={{
             backgroundColor: 'var(--color-card)',
             borderColor: 'var(--color-accent)',
@@ -473,6 +486,8 @@ const ChatCraftWorkspace: React.FC = () => {
                 showToast(ok ? t('toast.paletteMatched') : t('toast.paletteError'), ok ? 'success' : 'error')
               }
               onOpenDonate={() => setDonateOpen(true)}
+              petHidden={petHidden}
+              onTogglePet={() => setPetHidden((prev) => !prev)}
               onTestAnimation={() => emitPreviewCommand('test-message')}
               onTestExitAnimation={() => emitPreviewCommand('test-exit')}
               onTestSuperChatTiers={() => emitPreviewCommand('test-all-tiers')}
@@ -530,14 +545,7 @@ const ChatCraftWorkspace: React.FC = () => {
             onNavigateTab={(tab) => setNavigateTabSignal((prev) => ({ tab, nonce: (prev?.nonce ?? 0) + 1 }))}
             onSelectPreset={handleSelectPreset}
             onCopyCss={() => {
-              void copyTextToClipboard(generatedCss).then((ok) => {
-                if (ok) {
-                  showToast(t('toast.cssCopied'), 'success');
-                  emitPetEvent('copy-success');
-                } else {
-                  emitPetEvent('copy-error');
-                }
-              });
+              void handleCopyCss();
             }}
             onToggleStream={() => emitPreviewCommand('toggle-stream')}
             onToggleRaid={() => emitPreviewCommand('toggle-raid')}
@@ -556,7 +564,7 @@ const ChatCraftWorkspace: React.FC = () => {
       {/* Studio-only mascot overlay — strictly isolated from OBS CSS export */}
       <Suspense fallback={null}>
         <StudioPetOverlay
-          suppressed={guideOpen || donateOpen || commandOpen}
+          suppressed={false}
           petEvent={petEvent}
           hidden={petHidden}
           onHiddenChange={setPetHidden}
