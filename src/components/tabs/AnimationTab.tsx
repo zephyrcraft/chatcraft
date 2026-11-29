@@ -69,11 +69,12 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
               : 'font-medium hover:bg-white/[0.06] hover:text-slate-100'
           }`}
           style={{
-            backgroundColor: subTab === 'entrance' ? 'var(--color-secondary)' : undefined,
+            backgroundColor: subTab === 'entrance' ? 'var(--color-secondary-subtle)' : undefined,
             color:
               subTab === 'entrance'
-                ? 'var(--color-on-secondary)'
+                ? 'var(--color-secondary)'
                 : 'var(--color-muted-foreground)',
+            borderBottom: subTab === 'entrance' ? '2px solid var(--color-secondary)' : '2px solid transparent',
           }}
         >
           <span>{t('anim.tabEntrance')}</span>
@@ -90,11 +91,12 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
               : 'font-medium hover:bg-white/[0.06] hover:text-slate-100'
           }`}
           style={{
-            backgroundColor: subTab === 'exit' ? 'var(--color-secondary)' : undefined,
+            backgroundColor: subTab === 'exit' ? 'var(--color-secondary-subtle)' : undefined,
             color:
               subTab === 'exit'
-                ? 'var(--color-on-secondary)'
+                ? 'var(--color-secondary)'
                 : 'var(--color-muted-foreground)',
+            borderBottom: subTab === 'exit' ? '2px solid var(--color-secondary)' : '2px solid transparent',
           }}
         >
           <span>{t('anim.tabExit')}</span>
@@ -103,8 +105,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
               className="inline-block h-1.5 w-1.5 shrink-0"
               style={{
                 borderRadius: '9999px',
-                backgroundColor:
-                  subTab === 'exit' ? 'var(--color-on-secondary)' : 'var(--color-accent)',
+                backgroundColor: 'var(--color-accent)',
               }}
               aria-hidden="true"
             />
@@ -164,10 +165,11 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                         : 'font-medium hover:bg-white/[0.06] hover:text-slate-100'
                     }`}
                     style={{
-                      backgroundColor: active ? 'var(--color-accent)' : undefined,
+                      backgroundColor: active ? 'var(--color-secondary-subtle)' : undefined,
                       color: active
-                        ? 'var(--color-on-accent)'
+                        ? 'var(--color-secondary)'
                         : 'var(--color-muted-foreground)',
+                      borderBottom: active ? '2px solid var(--color-secondary)' : '2px solid transparent',
                     }}
                   >
                     {opt.label}
@@ -185,7 +187,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'none',
                 label: t('anim.none'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex">
                       <Ban className="h-4 w-4" />
                     </span>
@@ -196,7 +198,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'fade',
                 label: t('anim.fade'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-in-fade">
                       <Contrast className="h-4 w-4" />
                     </span>
@@ -207,7 +209,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'slide-up',
                 label: t('anim.slideUp'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-in-slide-up">
                       <ArrowUp className="h-4 w-4" />
                     </span>
@@ -218,7 +220,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'slide-down',
                 label: t('anim.slideDown'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-in-slide-down">
                       <ArrowDown className="h-4 w-4" />
                     </span>
@@ -229,7 +231,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'slide-left',
                 label: t('anim.slideLeft'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-in-slide-left">
                       <ArrowLeft className="h-4 w-4" />
                     </span>
@@ -240,7 +242,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'slide-right',
                 label: t('anim.slideRight'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-in-slide-right">
                       <ArrowRight className="h-4 w-4" />
                     </span>
@@ -251,7 +253,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'zoom-out',
                 label: t('anim.zoomOut'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-in-zoom-out">
                       <ZoomOut className="h-4 w-4" />
                     </span>
@@ -262,7 +264,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'zoom-in',
                 label: t('anim.zoomIn'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-in-zoom-in">
                       <ZoomIn className="h-4 w-4" />
                     </span>
@@ -273,7 +275,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'pop',
                 label: t('anim.pop'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-in-pop">
                       <Sparkles className="h-4 w-4" />
                     </span>
@@ -284,7 +286,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'blur-in',
                 label: t('anim.blurIn'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-in-blur-in">
                       <Cloud className="h-4 w-4" />
                     </span>
@@ -295,7 +297,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'flip-x',
                 label: t('anim.flipX'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-in-flip-x">
                       <FlipVertical2 className="h-4 w-4" />
                     </span>
@@ -306,7 +308,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'wipe-right',
                 label: t('anim.wipeRight'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-in-wipe-right">
                       <PanelLeftOpen className="h-4 w-4" />
                     </span>
@@ -355,7 +357,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'none',
                 label: t('anim.exitNone'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-out-none">
                       <Ban className="h-4 w-4" />
                     </span>
@@ -366,7 +368,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'fade',
                 label: t('anim.exitFade'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-out-fade">
                       <Contrast className="h-4 w-4" />
                     </span>
@@ -377,7 +379,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'slide-up',
                 label: t('anim.exitSlideUp'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-out-slide-up">
                       <ArrowUp className="h-4 w-4" />
                     </span>
@@ -388,7 +390,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'slide-down',
                 label: t('anim.exitSlideDown'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-out-slide-down">
                       <ArrowDown className="h-4 w-4" />
                     </span>
@@ -399,7 +401,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'slide-left',
                 label: t('anim.exitSlideLeft'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-out-slide-left">
                       <ArrowLeft className="h-4 w-4" />
                     </span>
@@ -410,7 +412,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'slide-right',
                 label: t('anim.exitSlideRight'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-out-slide-right">
                       <ArrowRight className="h-4 w-4" />
                     </span>
@@ -421,7 +423,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'zoom-out',
                 label: t('anim.exitZoomOut'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-out-zoom-out">
                       <ZoomOut className="h-4 w-4" />
                     </span>
@@ -432,7 +434,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'zoom-in',
                 label: t('anim.exitZoomIn'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-out-zoom-in">
                       <ZoomIn className="h-4 w-4" />
                     </span>
@@ -443,7 +445,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'pop',
                 label: t('anim.exitPop'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-out-pop">
                       <Sparkles className="h-4 w-4" />
                     </span>
@@ -454,7 +456,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'blur-out',
                 label: t('anim.exitBlurOut'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-out-blur-out">
                       <Cloud className="h-4 w-4" />
                     </span>
@@ -465,7 +467,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'flip-x',
                 label: t('anim.exitFlipX'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-out-flip-x">
                       <FlipVertical2 className="h-4 w-4" />
                     </span>
@@ -476,7 +478,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                 value: 'wipe-left',
                 label: t('anim.exitWipeLeft'),
                 preview: (
-                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                  <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)] group-aria-checked:text-[var(--color-accent)]">
                     <span className="inline-flex anim-preview-out-wipe-left">
                       <PanelLeftClose className="h-4 w-4" />
                     </span>

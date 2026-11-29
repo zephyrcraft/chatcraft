@@ -57,7 +57,7 @@ export const AvatarMetaTab: React.FC<AvatarMetaTabProps> = ({
                       backgroundColor: 'var(--color-muted)',
                       borderColor:
                         avatarAndMeta.avatarShape === 'circle'
-                          ? 'var(--color-accent)'
+                          ? 'var(--color-secondary)'
                           : 'var(--color-muted-foreground)',
                     }}
                   />
@@ -76,7 +76,7 @@ export const AvatarMetaTab: React.FC<AvatarMetaTabProps> = ({
                       backgroundColor: 'var(--color-muted)',
                       borderColor:
                         avatarAndMeta.avatarShape === 'rounded'
-                          ? 'var(--color-accent)'
+                          ? 'var(--color-secondary)'
                           : 'var(--color-muted-foreground)',
                     }}
                   />
@@ -95,7 +95,7 @@ export const AvatarMetaTab: React.FC<AvatarMetaTabProps> = ({
                       backgroundColor: 'var(--color-muted)',
                       borderColor:
                         avatarAndMeta.avatarShape === 'square'
-                          ? 'var(--color-accent)'
+                          ? 'var(--color-secondary)'
                           : 'var(--color-muted-foreground)',
                     }}
                   />

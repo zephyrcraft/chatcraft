@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { Check, ChevronDown } from 'lucide-react';
 
 export const SectionCard: React.FC<{ title: string; children: React.ReactNode }> = ({
   title,
@@ -12,7 +13,7 @@ export const SectionCard: React.FC<{ title: string; children: React.ReactNode }>
     }}
   >
     <h3
-      className="text-xs font-semibold uppercase tracking-wider"
+      className="text-xs font-semibold tracking-tight"
       style={{ color: 'var(--color-muted-foreground)' }}
     >
       {title}
@@ -206,12 +207,13 @@ export const ToggleControl: React.FC<{
         onClick={() => onChange(!checked)}
         className="relative inline-flex h-5 w-9 shrink-0 items-center transition-colors duration-200"
         style={{
-          backgroundColor: checked ? 'var(--color-accent)' : 'var(--color-muted)',
+          backgroundColor: checked ? 'var(--color-secondary)' : 'var(--color-muted)',
         }}
       >
         <span
-          className="inline-block h-3.5 w-3.5 bg-white shadow transition-transform duration-200"
+          className="inline-block h-3.5 w-3.5 shadow transition-transform duration-200"
           style={{
+            backgroundColor: checked ? 'var(--color-on-secondary)' : '#FFFFFF',
             transform: checked ? 'translateX(18px)' : 'translateX(3px)',
           }}
         />
@@ -227,28 +229,89 @@ export const SelectControl: React.FC<{
   onChange: (value: string) => void;
 }> = ({ label, value, options, onChange }) => {
   const labelId = useId();
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const selected = options.find((opt) => opt.value === value) ?? options[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
   return (
-    <div className="flex flex-col gap-1.5">
+    <div ref={rootRef} className="relative flex flex-col gap-1.5">
       <span id={labelId} className="block text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
         {label}
       </span>
-      <select
+      <button
+        type="button"
         aria-labelledby={labelId}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-8 w-full border px-2.5 text-xs transition-colors"
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        onClick={() => setOpen((v) => !v)}
+        className="flex h-8 w-full items-center justify-between gap-2 border px-2.5 text-xs transition-colors hover:bg-white/[0.06] hover:border-white/25"
         style={{
           backgroundColor: 'var(--color-input-bg)',
-          borderColor: 'var(--color-border)',
+          borderColor: open ? 'var(--color-secondary)' : 'var(--color-border)',
           color: 'var(--color-foreground)',
         }}
       >
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
+        <span className="truncate">{selected?.label ?? value}</span>
+        <ChevronDown
+          className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+          style={{ color: 'var(--color-muted-foreground)' }}
+          aria-hidden="true"
+        />
+      </button>
+      {open && (
+        <div
+          role="listbox"
+          aria-labelledby={labelId}
+          className="absolute top-full left-0 right-0 z-40 mt-2 border p-2 shadow-2xl flex flex-col gap-1 max-h-56 overflow-y-auto animate-panel-in"
+          style={{
+            backgroundColor: 'var(--color-card)',
+            borderColor: 'var(--color-border)',
+          }}
+        >
+          {options.map((opt) => {
+            const active = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className="flex h-8 w-full items-center justify-between gap-2 px-2 text-xs transition-colors hover:bg-white/[0.06]"
+                style={{
+                  backgroundColor: active ? 'var(--color-muted)' : undefined,
+                  color: active ? 'var(--color-accent)' : 'var(--color-foreground)',
+                  fontWeight: active ? 600 : 500,
+                }}
+              >
+                <span className="truncate">{opt.label}</span>
+                {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };
@@ -302,8 +365,9 @@ export function SegmentedControl<T extends string = string>({
                   : 'font-medium hover:bg-white/[0.06] hover:text-slate-100'
               }`}
               style={{
-                backgroundColor: isActive ? 'var(--color-secondary)' : undefined,
-                color: isActive ? 'var(--color-on-secondary)' : 'var(--color-muted-foreground)',
+                backgroundColor: isActive ? 'var(--color-muted)' : undefined,
+                color: isActive ? 'var(--color-secondary)' : 'var(--color-muted-foreground)',
+                borderBottom: isActive ? '2px solid var(--color-secondary)' : '2px solid transparent',
               }}
             >
               {opt.icon && <span className="shrink-0" aria-hidden="true">{opt.icon}</span>}
@@ -357,16 +421,16 @@ export function CardSelectControl<T extends string = string>({
               aria-checked={isActive}
               title={opt.label}
               onClick={() => onChange(opt.value)}
-              className={`group flex flex-col items-center gap-1.5 border p-2 text-center transition-all duration-150 ${
+              className={`group flex flex-col items-center gap-1.5 border p-2 text-center transition-colors duration-150 ${
                 isActive
                   ? 'bg-[var(--color-card)]'
-                  : 'bg-[var(--color-background)] border-[var(--color-border)] hover:bg-white/[0.04] hover:border-white/30'
+                  : 'bg-[var(--color-background)] border-[var(--color-border)] hover:bg-white/[0.06] hover:border-white/25'
               }`}
               style={
                 isActive
                   ? {
-                      borderColor: 'var(--color-accent)',
-                      boxShadow: '0 0 0 1px var(--color-accent)',
+                      borderColor: 'var(--color-secondary)',
+                      boxShadow: '0 0 0 1px var(--color-secondary)',
                     }
                   : undefined
               }
@@ -374,7 +438,7 @@ export function CardSelectControl<T extends string = string>({
               {opt.preview && <div className="w-full" aria-hidden="true">{opt.preview}</div>}
               <span
                 className="w-full text-[11px] font-semibold leading-tight"
-                style={{ color: isActive ? 'var(--color-accent)' : 'var(--color-foreground)' }}
+                style={{ color: isActive ? 'var(--color-secondary)' : 'var(--color-foreground)' }}
               >
                 {opt.label}
               </span>

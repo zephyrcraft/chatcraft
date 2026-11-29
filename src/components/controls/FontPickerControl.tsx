@@ -104,7 +104,7 @@ export const FontPickerControl: React.FC<FontPickerControlProps> = ({
         className="flex h-8 w-full items-center justify-between gap-2 border px-2.5 text-xs transition-colors hover:border-white/30"
         style={{
           backgroundColor: 'var(--color-input-bg)',
-          borderColor: open ? 'var(--color-accent)' : 'var(--color-border)',
+          borderColor: open ? 'var(--color-secondary)' : 'var(--color-border)',
           color: 'var(--color-foreground)',
         }}
       >
@@ -169,8 +169,8 @@ export const FontPickerControl: React.FC<FontPickerControlProps> = ({
                 onClick={() => selectFont(trimmedQuery)}
                 className="flex w-full items-center justify-between gap-2 border border-dashed px-2 py-1.5 text-left text-xs transition-colors hover:bg-white/[0.06]"
                 style={{
-                  borderColor: 'var(--color-accent)',
-                  color: 'var(--color-accent)',
+                  borderColor: 'var(--color-secondary)',
+                  color: 'var(--color-secondary)',
                 }}
               >
                 <span className="flex items-center gap-1.5 min-w-0">
@@ -194,7 +194,7 @@ export const FontPickerControl: React.FC<FontPickerControlProps> = ({
                   className="flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left transition-colors hover:bg-white/[0.06]"
                   style={{
                     backgroundColor: isSelected ? 'var(--color-muted)' : undefined,
-                    color: isSelected ? 'var(--color-accent)' : 'var(--color-foreground)',
+                    color: isSelected ? 'var(--color-secondary)' : 'var(--color-foreground)',
                   }}
                 >
                   <span

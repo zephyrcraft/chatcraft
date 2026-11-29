@@ -62,8 +62,9 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
               : 'font-medium hover:bg-white/[0.06] hover:text-slate-100'
           }`}
           style={{
-            backgroundColor: subTab === 'builtIn' ? 'var(--color-secondary)' : undefined,
-            color: subTab === 'builtIn' ? 'var(--color-on-secondary)' : 'var(--color-muted-foreground)',
+            backgroundColor: subTab === 'builtIn' ? 'var(--color-secondary-subtle)' : undefined,
+            color: subTab === 'builtIn' ? 'var(--color-secondary)' : 'var(--color-muted-foreground)',
+            borderBottom: subTab === 'builtIn' ? '2px solid var(--color-secondary)' : '2px solid transparent',
           }}
         >
           <span>{t('presets.tabBuiltIn')}</span>
@@ -89,8 +90,9 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
               : 'font-medium hover:bg-white/[0.06] hover:text-slate-100'
           }`}
           style={{
-            backgroundColor: subTab === 'saved' ? 'var(--color-secondary)' : undefined,
-            color: subTab === 'saved' ? 'var(--color-on-secondary)' : 'var(--color-muted-foreground)',
+            backgroundColor: subTab === 'saved' ? 'var(--color-secondary-subtle)' : undefined,
+            color: subTab === 'saved' ? 'var(--color-secondary)' : 'var(--color-muted-foreground)',
+            borderBottom: subTab === 'saved' ? '2px solid var(--color-secondary)' : '2px solid transparent',
           }}
         >
           <span>{t('presets.tabSaved')}</span>
@@ -110,7 +112,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
         <div key="builtIn" className="flex flex-col gap-2 animate-panel-in">
           <div className="flex items-baseline justify-between gap-2">
             <h3
-              className="text-[11px] font-bold uppercase tracking-wider"
+              className="text-xs font-semibold tracking-tight"
               style={{ color: 'var(--color-foreground)' }}
             >
               {t('presets.builtInTitle')}
@@ -139,10 +141,10 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
                   data-pet-ledge={preset.id === 'cozy-cafe' ? 'preset-espresso' : undefined}
                   aria-pressed={isActive}
                   onClick={() => onSelectPreset(preset.id, structuredClone(preset.config))}
-                  className={`group flex cursor-pointer flex-col gap-2 text-left border p-2 transition-all duration-150 hover:-translate-y-0.5 ${
+                  className={`group flex cursor-pointer flex-col gap-2 text-left border p-2 transition-colors duration-150 ${
                     isActive
                       ? 'bg-[var(--color-card)]'
-                      : 'bg-[var(--color-background)] border-[var(--color-border)] hover:bg-white/[0.04] hover:border-white/30'
+                      : 'bg-[var(--color-background)] border-[var(--color-border)] hover:bg-white/[0.06] hover:border-white/25'
                   }`}
                   style={
                     isActive
@@ -195,7 +197,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
         <div key="saved" className="flex flex-col gap-2 animate-panel-in">
           <div className="flex items-baseline justify-between gap-2">
             <h3
-              className="text-[11px] font-bold uppercase tracking-wider"
+              className="text-xs font-semibold tracking-tight"
               style={{ color: 'var(--color-foreground)' }}
             >
               {t('presets.savedTitle')}
@@ -291,16 +293,16 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
               {savedPresets.map((item) => {
                 const isActive = activePresetId === item.id;
                 const accent =
-                  item.config.layout.accentBorderLeftColor || item.config.roles.owner.authorColor || '#D4F92A';
+                  item.config.layout.accentBorderLeftColor || item.config.roles.owner.authorColor || '#5EEAD4';
                 const cardBg = item.config.layout.containerBgColor || '#111316';
                 const textColor = item.config.typography.messageColor || '#F4F4F5';
                 return (
                   <li
                     key={item.id}
-                    className={`flex min-w-0 flex-col gap-2 border p-2 transition-all duration-150 hover:-translate-y-0.5 animate-panel-in ${
+                    className={`flex min-w-0 flex-col gap-2 border p-2 transition-colors duration-150 animate-panel-in ${
                       isActive
                         ? 'bg-[var(--color-card)]'
-                        : 'bg-[var(--color-background)] border-[var(--color-border)] hover:bg-white/[0.04] hover:border-white/30'
+                        : 'bg-[var(--color-background)] border-[var(--color-border)] hover:bg-white/[0.06] hover:border-white/25'
                     }`}
                     style={
                       isActive

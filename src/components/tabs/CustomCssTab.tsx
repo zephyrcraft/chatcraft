@@ -18,7 +18,7 @@ export const CustomCssTab: React.FC<CustomCssTabProps> = ({ value, onChange }) =
       }}
     >
       <h3
-        className="text-xs font-semibold uppercase tracking-wider shrink-0"
+        className="text-xs font-semibold tracking-tight shrink-0"
         style={{ color: 'var(--color-muted-foreground)' }}
       >
         {t('customCss.title')}

@@ -462,7 +462,7 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
                       borderRadius: '8px',
                       borderColor:
                         (layout.borderRadiusStyle ?? 'uniform') === 'uniform'
-                          ? 'var(--color-accent)'
+                          ? 'var(--color-secondary)'
                           : 'var(--color-muted-foreground)',
                       backgroundColor: 'var(--color-muted)',
                     }}
@@ -481,7 +481,7 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
                       borderRadius: '8px 8px 8px 1px',
                       borderColor:
                         layout.borderRadiusStyle === 'bubble-bl'
-                          ? 'var(--color-accent)'
+                          ? 'var(--color-secondary)'
                           : 'var(--color-muted-foreground)',
                       backgroundColor: 'var(--color-muted)',
                     }}
@@ -500,7 +500,7 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
                       borderRadius: '8px 8px 1px 8px',
                       borderColor:
                         layout.borderRadiusStyle === 'bubble-br'
-                          ? 'var(--color-accent)'
+                          ? 'var(--color-secondary)'
                           : 'var(--color-muted-foreground)',
                       backgroundColor: 'var(--color-muted)',
                     }}
@@ -519,7 +519,7 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
                       borderRadius: '1px 8px 8px 8px',
                       borderColor:
                         layout.borderRadiusStyle === 'bubble-tl'
-                          ? 'var(--color-accent)'
+                          ? 'var(--color-secondary)'
                           : 'var(--color-muted-foreground)',
                       backgroundColor: 'var(--color-muted)',
                     }}
@@ -538,7 +538,7 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
                       borderRadius: '8px 1px 8px 1px',
                       borderColor:
                         layout.borderRadiusStyle === 'diagonal'
-                          ? 'var(--color-accent)'
+                          ? 'var(--color-secondary)'
                           : 'var(--color-muted-foreground)',
                       backgroundColor: 'var(--color-muted)',
                     }}
@@ -557,7 +557,7 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
                       borderRadius: '10px 3px 10px 1px',
                       borderColor:
                         layout.borderRadiusStyle === 'custom'
-                          ? 'var(--color-accent)'
+                          ? 'var(--color-secondary)'
                           : 'var(--color-muted-foreground)',
                       backgroundColor: 'var(--color-muted)',
                     }}
@@ -657,7 +657,7 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
                   <div
                     className="w-full"
                     style={{
-                      borderTop: `2px solid ${layout.borderStyle === 'solid' ? 'var(--color-accent)' : 'var(--color-muted-foreground)'}`,
+                      borderTop: `2px solid ${layout.borderStyle === 'solid' ? 'var(--color-secondary)' : 'var(--color-muted-foreground)'}`,
                     }}
                   />
                 </div>
@@ -671,7 +671,7 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
                   <div
                     className="w-full"
                     style={{
-                      borderTop: `2px dashed ${layout.borderStyle === 'dashed' ? 'var(--color-accent)' : 'var(--color-muted-foreground)'}`,
+                      borderTop: `2px dashed ${layout.borderStyle === 'dashed' ? 'var(--color-secondary)' : 'var(--color-muted-foreground)'}`,
                     }}
                   />
                 </div>
@@ -685,7 +685,7 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
                   <div
                     className="w-full"
                     style={{
-                      borderTop: `2px dotted ${layout.borderStyle === 'dotted' ? 'var(--color-accent)' : 'var(--color-muted-foreground)'}`,
+                      borderTop: `2px dotted ${layout.borderStyle === 'dotted' ? 'var(--color-secondary)' : 'var(--color-muted-foreground)'}`,
                     }}
                   />
                 </div>
@@ -754,7 +754,7 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
                     style={{
                       backgroundColor: 'var(--color-card)',
                       borderColor: 'var(--color-border)',
-                      boxShadow: '0 4px 10px rgba(0, 0, 0, 0.7)',
+                      boxShadow: `0 4px 10px color-mix(in srgb, ${layout.shadowColor || '#000000'} 70%, transparent)`,
                     }}
                   />
                 </div>
@@ -792,7 +792,7 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
                     style={{
                       backgroundColor: 'var(--color-card)',
                       borderColor: 'var(--color-border)',
-                      boxShadow: `0 0 10px ${layout.shadowColor || '#D4F92A'}`,
+                      boxShadow: `0 0 10px ${layout.shadowColor || '#5EEAD4'}`,
                     }}
                   />
                 </div>
