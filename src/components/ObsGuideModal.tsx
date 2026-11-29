@@ -105,8 +105,8 @@ export const ObsGuideModal: React.FC<ObsGuideModalProps> = ({
               className="flex items-center justify-between border px-2.5 py-1.5 text-[11px]"
               style={{
                 backgroundColor: 'var(--color-background)',
-                borderColor: 'var(--color-accent)',
-                boxShadow: '0 0 0 1px var(--color-accent)',
+                borderColor: 'var(--color-secondary)',
+                boxShadow: '0 0 0 1px var(--color-secondary)',
               }}
             >
               <span className="flex items-center gap-1.5 font-semibold" style={{ color: 'var(--color-foreground)' }}>
@@ -114,14 +114,14 @@ export const ObsGuideModal: React.FC<ObsGuideModalProps> = ({
                 <span
                   className="px-1 py-0.5 text-[9px] font-bold uppercase tracking-wider"
                   style={{
-                    backgroundColor: 'var(--color-accent)',
-                    color: 'var(--color-on-accent)',
+                    backgroundColor: 'var(--color-secondary-subtle)',
+                    color: 'var(--color-secondary)',
                   }}
                 >
                   {t('presets.active')}
                 </span>
               </span>
-              <span className="font-mono-code font-semibold" style={{ color: 'var(--color-accent)' }}>
+              <span className="font-mono-code font-semibold" style={{ color: 'var(--color-secondary)' }}>
                 {viewport.width} × {viewport.height}
               </span>
             </div>
@@ -142,8 +142,8 @@ export const ObsGuideModal: React.FC<ObsGuideModalProps> = ({
                   className="flex items-center justify-between gap-2 border px-2.5 py-1.5 text-[11px]"
                   style={{
                     backgroundColor: 'var(--color-background)',
-                    borderColor: isActive ? 'var(--color-accent)' : 'var(--color-border)',
-                    boxShadow: isActive ? '0 0 0 1px var(--color-accent)' : undefined,
+                    borderColor: isActive ? 'var(--color-secondary)' : 'var(--color-border)',
+                    boxShadow: isActive ? '0 0 0 1px var(--color-secondary)' : undefined,
                   }}
                 >
                   <span
@@ -155,15 +155,18 @@ export const ObsGuideModal: React.FC<ObsGuideModalProps> = ({
                       <span
                         className="shrink-0 px-1 py-0.5 text-[9px] font-bold uppercase tracking-wider"
                         style={{
-                          backgroundColor: 'var(--color-accent)',
-                          color: 'var(--color-on-accent)',
+                          backgroundColor: 'var(--color-secondary-subtle)',
+                          color: 'var(--color-secondary)',
                         }}
                       >
                         {t('presets.active')}
                       </span>
                     )}
                   </span>
-                  <span className="font-mono-code shrink-0 font-semibold" style={{ color: 'var(--color-accent)' }}>
+                  <span
+                    className="font-mono-code shrink-0 font-semibold"
+                    style={{ color: isActive ? 'var(--color-secondary)' : 'var(--color-muted-foreground)' }}
+                  >
                     {item.dims}
                   </span>
                 </div>
@@ -251,10 +254,11 @@ export const ObsGuideModal: React.FC<ObsGuideModalProps> = ({
           >
             <div className="flex items-center gap-2.5">
               <span
-                className="font-mono-code inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold tracking-wider"
+                className="font-mono-code inline-flex items-center justify-center border px-1.5 py-0.5 text-[10px] font-semibold tracking-wider"
                 style={{
-                  backgroundColor: 'var(--color-accent)',
-                  color: 'var(--color-on-accent)',
+                  backgroundColor: 'var(--color-secondary-subtle)',
+                  borderColor: 'var(--color-border)',
+                  color: 'var(--color-secondary)',
                 }}
               >
                 {t('guide.stepBadge')} {step.num}

@@ -23,7 +23,7 @@ describe('StudioPetOverlay', () => {
     const mascot = screen.getByTestId('studio-pet-mascot');
 
     expect(overlay.className).toContain('pointer-events-none');
-    expect(overlay.className).toContain('z-[9999]');
+    expect(overlay.className).toContain('z-[45]');
     expect(mascot.className).toContain('pointer-events-auto');
   });
 

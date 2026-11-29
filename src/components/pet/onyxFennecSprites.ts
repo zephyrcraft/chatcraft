@@ -44,10 +44,10 @@ const PALETTE: Record<string, string | null> = {
   O: '#272C38', // onyx studio fur
   o: '#3F4759', // onyx highlight
   d: '#171A22', // onyx shadow
-  W: '#D4F92A', // acid-lime primary glow (tail tip, inner ear)
-  I: '#D4F92A', // acid-lime inner ear
-  E: '#D4F92A', // acid-lime glowing eyes
-  H: '#EEFF88', // bright highlight lime
+  W: '#5EEAD4', // mint-ice primary glow (tail tip, inner ear)
+  I: '#5EEAD4', // mint-ice inner ear
+  E: '#5EEAD4', // mint-ice glowing eyes
+  H: '#CCFBF1', // bright highlight mint
   G: '#F8FAFC', // bright eye glint / white sparkle
   K: '#090A0D', // dark pupil / open yawn mouth
   N: '#0B0C0E', // nose
@@ -574,7 +574,7 @@ export function renderOnyxFennec(
   if (pose === 'sleep') {
     const phase = reducedMotion ? 0.35 : (tick % 18) / 18;
     ctx.font = 'bold 11px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.fillStyle = `rgba(212, 249, 42, ${1 - phase * 0.85})`;
+    ctx.fillStyle = `rgba(243, 244, 246, ${1 - phase * 0.85})`;
     ctx.textAlign = 'center';
     ctx.fillText('z', PET_CANVAS_WIDTH * 0.76 + phase * 6, oy + 32 - phase * 14);
   } else if (pose === 'surprised') {
@@ -584,7 +584,7 @@ export function renderOnyxFennec(
     ctx.fillText('!', PET_CANVAS_WIDTH * 0.5, Math.max(12, oy + 4));
   } else if (pose === 'curious') {
     ctx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.fillStyle = '#D4F92A';
+    ctx.fillStyle = '#5EEAD4';
     ctx.textAlign = 'center';
     ctx.fillText('?', PET_CANVAS_WIDTH * 0.78, Math.max(13, oy + 10));
   } else if (pose === 'dizzy') {
@@ -597,20 +597,20 @@ export function renderOnyxFennec(
     const sx2 = Math.round(cx + Math.cos(angle + Math.PI) * 20);
     const sy2 = Math.round(cy + Math.sin(angle + Math.PI) * 5);
 
-    ctx.fillStyle = '#D4F92A';
+    ctx.fillStyle = '#5EEAD4';
     ctx.fillRect(sx1 - 2, sy1 - 2, 4, 4);
     ctx.fillStyle = '#F8FAFC';
     ctx.fillRect(sx2 - 1, sy2 - 1, 3, 3);
   } else if (pose === 'eat') {
     // Tiny flying acid-lime & crumb pixels while munching!
     const alt = !reducedMotion && tick % 3 === 1;
-    ctx.fillStyle = '#D4F92A';
+    ctx.fillStyle = '#5EEAD4';
     ctx.fillRect(ox + (alt ? 16 : 20), oy + hPx - (alt ? 22 : 16), 3, 3);
     ctx.fillStyle = '#F3F4F6';
     ctx.fillRect(ox + wPx - (alt ? 18 : 24), oy + hPx - (alt ? 18 : 24), 3, 3);
   } else if (pose === 'happy') {
     const alt = !reducedMotion && tick % 4 >= 2;
-    ctx.fillStyle = '#D4F92A';
+    ctx.fillStyle = '#5EEAD4';
     if (!alt) {
       ctx.fillRect(ox - 2, oy + 10, 4, 4);
       ctx.fillRect(ox + wPx - 2, oy + 4, 4, 4);

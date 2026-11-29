@@ -1596,7 +1596,7 @@ export const StudioPetOverlay: React.FC<StudioPetOverlayProps> = ({
     /* Fullscreen container MUST remain pointer-events-none so studio UI stays 100% clickable */
     <div
       data-testid="studio-pet-overlay"
-      className="fixed inset-0 z-[9999] pointer-events-none overflow-hidden select-none"
+      className="fixed inset-0 z-[45] pointer-events-none overflow-hidden select-none"
       aria-live="off"
     >
       {hidden ? (
@@ -1760,7 +1760,7 @@ export const StudioPetOverlay: React.FC<StudioPetOverlayProps> = ({
                 onClick={handleFeedOnyx}
                 className="flex w-full items-center gap-2 p-2 text-left transition-colors hover:bg-white/10"
               >
-                <Cookie className="h-3.5 w-3.5" style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
+                <Cookie className="h-3.5 w-3.5" style={{ color: 'var(--color-muted-foreground)' }} aria-hidden="true" />
                 <span>{labels.feed}</span>
               </button>
 
@@ -1768,16 +1768,16 @@ export const StudioPetOverlay: React.FC<StudioPetOverlayProps> = ({
                 type="button"
                 role="menuitem"
                 onClick={toggleMode}
-                className="flex w-full items-center gap-2 p-2 text-left transition-colors hover:bg-white/10"
+                className="flex w-full items-center gap-2 p-2 text-left transition-colors hover:bg-white/[0.06]"
               >
                 {mode === 'roam' ? (
                   <>
-                    <Pause className="h-3.5 w-3.5" style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
+                    <Pause className="h-3.5 w-3.5" style={{ color: 'var(--color-muted-foreground)' }} aria-hidden="true" />
                     <span>{labels.stay}</span>
                   </>
                 ) : (
                   <>
-                    <Footprints className="h-3.5 w-3.5" style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
+                    <Footprints className="h-3.5 w-3.5" style={{ color: 'var(--color-muted-foreground)' }} aria-hidden="true" />
                     <span>{labels.roam}</span>
                   </>
                 )}
@@ -1787,16 +1787,16 @@ export const StudioPetOverlay: React.FC<StudioPetOverlayProps> = ({
                 type="button"
                 role="menuitem"
                 onClick={toggleSleep}
-                className="flex w-full items-center gap-2 p-2 text-left transition-colors hover:bg-white/10"
+                className="flex w-full items-center gap-2 p-2 text-left transition-colors hover:bg-white/[0.06]"
               >
                 {isSleepingUi ? (
                   <>
-                    <Sun className="h-3.5 w-3.5" style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
+                    <Sun className="h-3.5 w-3.5" style={{ color: 'var(--color-muted-foreground)' }} aria-hidden="true" />
                     <span>{labels.wake}</span>
                   </>
                 ) : (
                   <>
-                    <Moon className="h-3.5 w-3.5" style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
+                    <Moon className="h-3.5 w-3.5" style={{ color: 'var(--color-muted-foreground)' }} aria-hidden="true" />
                     <span>{labels.sleep}</span>
                   </>
                 )}

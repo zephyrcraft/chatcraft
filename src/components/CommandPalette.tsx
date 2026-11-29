@@ -311,7 +311,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       subtitle: t('presets.tabSaved'),
       keywords: `preset saved tersimpan ${saved.name}`.toLowerCase(),
       icon: <Palette className="h-3.5 w-3.5" />,
-      accentColor: saved.config.layout.accentBorderLeftColor || '#D4F92A',
+      accentColor: saved.config.layout.accentBorderLeftColor || '#5EEAD4',
       run: () => onSelectPreset(saved.id, structuredClone(saved.config)),
     }));
 
@@ -479,7 +479,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={t('cmd.buttonLabel')}
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-[12vh] backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh] backdrop-blur-[4px]"
+      style={{ backgroundColor: 'rgba(8, 9, 12, 0.72)' }}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -576,12 +577,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                         data-cmd-idx={idx}
                         onMouseEnter={() => setActiveIndex(idx)}
                         onClick={() => executeItem(item)}
-                        className="flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left transition-colors"
+                        className="flex w-full items-center justify-between gap-2 p-2 text-left transition-colors"
                         style={{
-                          backgroundColor: isActive ? 'var(--color-secondary)' : undefined,
+                          backgroundColor: isActive ? 'var(--color-secondary-subtle)' : undefined,
                           color: isActive
-                            ? 'var(--color-on-secondary)'
-                            : 'var(--color-foreground)',
+                            ? 'var(--color-foreground)'
+                            : 'var(--color-muted-foreground)',
+                          borderLeft: isActive ? '2px solid var(--color-secondary)' : '2px solid transparent',
                         }}
                       >
                         <span className="flex items-center gap-2.5 min-w-0">
@@ -589,7 +591,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                             className="shrink-0"
                             style={{
                               color: isActive
-                                ? 'var(--color-on-secondary)'
+                                ? 'var(--color-secondary)'
                                 : item.accentColor ?? 'var(--color-muted-foreground)',
                             }}
                             aria-hidden="true"
@@ -602,10 +604,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                               <span
                                 className="truncate text-[10px]"
                                 style={{
-                                  color: isActive
-                                    ? 'var(--color-on-secondary)'
-                                    : 'var(--color-muted-foreground)',
-                                  opacity: isActive ? 0.8 : 1,
+                                  color: 'var(--color-muted-foreground)',
+                                  opacity: isActive ? 0.9 : 0.75,
                                 }}
                               >
                                 {item.subtitle}
@@ -618,13 +618,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                             className="font-mono-code shrink-0 border px-1.5 py-0.5 text-[10px]"
                             style={{
                               borderColor: isActive
-                                ? 'rgba(0,0,0,0.25)'
+                                ? 'rgba(234, 231, 223, 0.28)'
                                 : 'var(--color-border)',
-                              backgroundColor: isActive
-                                ? 'rgba(0,0,0,0.12)'
-                                : 'var(--color-background)',
+                              backgroundColor: 'var(--color-background)',
                               color: isActive
-                                ? 'var(--color-on-secondary)'
+                                ? 'var(--color-secondary)'
                                 : 'var(--color-muted-foreground)',
                             }}
                           >
