@@ -54,7 +54,7 @@ export function extractPaletteFromImage(imageSrc: string): Promise<ExtractedPale
         let sumB = 0;
         let count = 0;
 
-        let bestAccent: [number, number, number] = [212, 249, 42];
+        let bestAccent: [number, number, number] = [94, 234, 212];
         let bestScore = -1;
 
         for (let i = 0; i < data.length; i += 4) {

@@ -13,13 +13,17 @@
 
 :root {
   color-scheme: dark;
-  /* Onyx Studio + Electric Acid-Lime Theme */
+  /* Onyx Studio + Duo Warm Chalk & Mint Ice Theme */
   --color-primary: #181A1F;
   --color-on-primary: #F3F4F6;
-  --color-secondary: #D4F92A;
+  --color-secondary: #EAE7DF;
   --color-on-secondary: #0B0C0E;
-  --color-accent: #D4F92A;
+  --color-secondary-subtle: rgba(234, 231, 223, 0.11);
+  --color-accent: #5EEAD4;
   --color-on-accent: #0B0C0E;
+  --color-accent-subtle: rgba(94, 234, 212, 0.14);
+  --color-success: #34D399;
+  --color-on-success: #052E1C;
   --color-background: #0B0C0E;
   --color-foreground: #F3F4F6;
   --color-card: #111316;
@@ -29,7 +33,7 @@
   --color-border: #22262D;
   --color-destructive: #EF4444;
   --color-on-destructive: #FFFFFF;
-  --color-ring: #D4F92A;
+  --color-ring: #5EEAD4;
   --color-input-bg: #0D0F12;
   --color-code-bg: #08090B;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
@@ -41,9 +45,6 @@
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 20px;
-  /* Custom REC / On-Air Broadcast Cursors */
-  --cursor-rec-default: url('/cursors/rec-default.svg') 2 2, default;
-  --cursor-rec-pointer: url('/cursors/rec-pointer.svg') 2 2, pointer;
 }
 
 @layer base {
@@ -51,11 +52,10 @@
   body {
     margin: 0;
     padding: 0;
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     background-color: var(--color-background);
     color: var(--color-foreground);
-    accent-color: var(--color-accent);
-    cursor: var(--cursor-rec-default);
+    accent-color: var(--color-secondary);
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
   }
@@ -78,7 +78,7 @@
   }
 
   ::selection {
-    background-color: rgba(212, 249, 42, 0.25);
+    background-color: rgba(94, 234, 212, 0.24);
     color: var(--color-foreground);
   }
 
@@ -126,25 +126,19 @@
 }
 
 a,
-a *,
 button:not(:disabled),
-button:not(:disabled) *,
 select:not(:disabled),
 summary,
 [role="tab"],
-[role="tab"] *,
 [role="switch"],
-[role="switch"] *,
 input[type="checkbox"],
 input[type="color"],
-input[type="range"],
-.cursor-pointer,
-.cursor-pointer * {
-  cursor: var(--cursor-rec-pointer);
+input[type="range"] {
+  cursor: pointer;
 }
 
 .font-mono-code {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 .checkerboard-bg {
@@ -154,125 +148,8 @@ input[type="range"],
 }
 
 .gameplay-bg {
-  background: linear-gradient(215deg, #090C10 0%, #0E131B 52%, #0A0E14 100%);
+  background-color: #111316;
   contain: layout style paint;
-}
-
-.gameplay-blob {
-  position: absolute;
-  aspect-ratio: 1 / 1;
-  border-radius: 50%;
-  opacity: 0.38;
-  will-change: transform;
-  pointer-events: none;
-}
-
-.gameplay-blob-1 {
-  top: -6%;
-  right: -2%;
-  width: clamp(300px, 44%, 560px);
-  background: radial-gradient(circle closest-side, rgba(212, 249, 42, 0.72) 0%, rgba(212, 249, 42, 0.3) 42%, rgba(212, 249, 42, 0.08) 72%, rgba(212, 249, 42, 0) 100%);
-  animation: blob-swim-1 13s cubic-bezier(0.45, 0.05, 0.55, 0.95) -2s infinite;
-}
-
-.gameplay-blob-2 {
-  bottom: -6%;
-  left: -2%;
-  width: clamp(320px, 46%, 580px);
-  background: radial-gradient(circle closest-side, rgba(56, 189, 248, 0.72) 0%, rgba(56, 189, 248, 0.3) 42%, rgba(56, 189, 248, 0.08) 72%, rgba(56, 189, 248, 0) 100%);
-  animation: blob-swim-2 17s cubic-bezier(0.45, 0.05, 0.55, 0.95) -7s infinite;
-}
-
-.gameplay-blob-3 {
-  top: -4%;
-  left: 0%;
-  width: clamp(290px, 42%, 540px);
-  background: radial-gradient(circle closest-side, rgba(251, 146, 60, 0.7) 0%, rgba(251, 146, 60, 0.28) 42%, rgba(251, 146, 60, 0.07) 72%, rgba(251, 146, 60, 0) 100%);
-  animation: blob-swim-3 19s cubic-bezier(0.45, 0.05, 0.55, 0.95) -11s infinite;
-}
-
-.gameplay-blob-4 {
-  bottom: -4%;
-  right: 0%;
-  width: clamp(280px, 40%, 520px);
-  background: radial-gradient(circle closest-side, rgba(244, 63, 94, 0.7) 0%, rgba(244, 63, 94, 0.28) 42%, rgba(244, 63, 94, 0.07) 72%, rgba(244, 63, 94, 0) 100%);
-  animation: blob-swim-4 23s cubic-bezier(0.45, 0.05, 0.55, 0.95) -5s infinite;
-}
-
-@keyframes blob-swim-1 {
-  0%,
-  100% {
-    transform: translate3d(0%, 0%, 0) scale(1);
-  }
-  20% {
-    transform: translate3d(-115%, 35%, 0) scale(1.16);
-  }
-  42% {
-    transform: translate3d(-55%, 118%, 0) scale(0.88);
-  }
-  67% {
-    transform: translate3d(-130%, 95%, 0) scale(1.1);
-  }
-  84% {
-    transform: translate3d(-25%, 42%, 0) scale(0.95);
-  }
-}
-
-@keyframes blob-swim-2 {
-  0%,
-  100% {
-    transform: translate3d(0%, 0%, 0) scale(1);
-  }
-  18% {
-    transform: translate3d(70%, -110%, 0) scale(1.14);
-  }
-  45% {
-    transform: translate3d(135%, -35%, 0) scale(0.9);
-  }
-  71% {
-    transform: translate3d(40%, -65%, 0) scale(1.18);
-  }
-  88% {
-    transform: translate3d(110%, -120%, 0) scale(0.94);
-  }
-}
-
-@keyframes blob-swim-3 {
-  0%,
-  100% {
-    transform: translate3d(0%, 0%, 0) scale(0.95);
-  }
-  22% {
-    transform: translate3d(125%, 20%, 0) scale(1.15);
-  }
-  48% {
-    transform: translate3d(80%, 125%, 0) scale(0.92);
-  }
-  74% {
-    transform: translate3d(15%, 85%, 0) scale(1.12);
-  }
-  90% {
-    transform: translate3d(95%, 45%, 0) scale(1.02);
-  }
-}
-
-@keyframes blob-swim-4 {
-  0%,
-  100% {
-    transform: translate3d(0%, 0%, 0) scale(1);
-  }
-  24% {
-    transform: translate3d(-65%, -120%, 0) scale(1.18);
-  }
-  51% {
-    transform: translate3d(-135%, -55%, 0) scale(0.88);
-  }
-  76% {
-    transform: translate3d(-90%, -15%, 0) scale(1.1);
-  }
-  91% {
-    transform: translate3d(-30%, -85%, 0) scale(0.96);
-  }
 }
 
 dialog:modal {
@@ -294,7 +171,7 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background: rgba(5, 5, 16, 0.72);
+  background: rgba(8, 9, 12, 0.72);
   backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;

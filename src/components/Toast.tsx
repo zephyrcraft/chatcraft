@@ -23,14 +23,14 @@ export const Toast: React.FC<{ toast: ToastState | null; onDismiss?: () => void 
       style={{
         backgroundColor: 'color-mix(in srgb, var(--color-card) 95%, transparent)',
         borderColor: 'var(--color-border)',
-        borderLeftColor: isError ? 'var(--color-destructive)' : 'var(--color-accent)',
+        borderLeftColor: isError ? 'var(--color-destructive)' : 'var(--color-success)',
         color: 'var(--color-foreground)',
       }}
     >
       {isError ? (
         <AlertCircle className="h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />
       ) : (
-        <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
+        <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: 'var(--color-success)' }} aria-hidden="true" />
       )}
       <span>{toast.message}</span>
       {onDismiss && (

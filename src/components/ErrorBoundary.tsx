@@ -96,7 +96,7 @@ export class ErrorBoundary extends React.Component<
               onClick={this.handleReload}
               className="h-8 px-3 text-xs font-bold transition-opacity hover:opacity-90"
               style={{
-                backgroundColor: 'var(--color-accent, #D4F92A)',
+                backgroundColor: 'var(--color-accent, #5EEAD4)',
                 color: 'var(--color-on-accent, #0B0C0E)',
               }}
             >
