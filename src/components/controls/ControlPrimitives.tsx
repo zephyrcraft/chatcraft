@@ -252,3 +252,144 @@ export const SelectControl: React.FC<{
     </div>
   );
 };
+
+export interface SegmentedOption<T extends string = string> {
+  value: T;
+  label: string;
+  icon?: React.ReactNode;
+}
+
+export function SegmentedControl<T extends string = string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: ReadonlyArray<SegmentedOption<T>>;
+  onChange: (value: T) => void;
+}) {
+  const labelId = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span id={labelId} className="block text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
+        {label}
+      </span>
+      <div
+        role="radiogroup"
+        aria-labelledby={labelId}
+        className="grid gap-1 border p-1"
+        style={{
+          gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
+          backgroundColor: 'var(--color-background)',
+          borderColor: 'var(--color-border)',
+        }}
+      >
+        {options.map((opt) => {
+          const isActive = value === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              role="radio"
+              aria-checked={isActive}
+              title={opt.label}
+              onClick={() => onChange(opt.value)}
+              className={`inline-flex h-8 min-w-0 items-center justify-center gap-1.5 px-2 text-[11px] transition-colors duration-150 ${
+                isActive
+                  ? 'font-semibold'
+                  : 'font-medium hover:bg-white/[0.06] hover:text-slate-100'
+              }`}
+              style={{
+                backgroundColor: isActive ? 'var(--color-secondary)' : undefined,
+                color: isActive ? 'var(--color-on-secondary)' : 'var(--color-muted-foreground)',
+              }}
+            >
+              {opt.icon && <span className="shrink-0" aria-hidden="true">{opt.icon}</span>}
+              <span className="truncate">{opt.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export interface CardSelectOption<T extends string = string> {
+  value: T;
+  label: string;
+  description?: string;
+  preview?: React.ReactNode;
+}
+
+export function CardSelectControl<T extends string = string>({
+  label,
+  value,
+  options,
+  columns = 2,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: ReadonlyArray<CardSelectOption<T>>;
+  columns?: 2 | 3;
+  onChange: (value: T) => void;
+}) {
+  const labelId = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span id={labelId} className="block text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
+        {label}
+      </span>
+      <div
+        role="radiogroup"
+        aria-labelledby={labelId}
+        className={`grid gap-2 ${columns === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}
+      >
+        {options.map((opt) => {
+          const isActive = value === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              role="radio"
+              aria-checked={isActive}
+              title={opt.label}
+              onClick={() => onChange(opt.value)}
+              className={`group flex flex-col items-center gap-1.5 border p-2 text-center transition-all duration-150 ${
+                isActive
+                  ? 'bg-[var(--color-card)]'
+                  : 'bg-[var(--color-background)] border-[var(--color-border)] hover:bg-white/[0.04] hover:border-white/30'
+              }`}
+              style={
+                isActive
+                  ? {
+                      borderColor: 'var(--color-accent)',
+                      boxShadow: '0 0 0 1px var(--color-accent)',
+                    }
+                  : undefined
+              }
+            >
+              {opt.preview && <div className="w-full" aria-hidden="true">{opt.preview}</div>}
+              <span
+                className="w-full text-[11px] font-semibold leading-tight"
+                style={{ color: isActive ? 'var(--color-accent)' : 'var(--color-foreground)' }}
+              >
+                {opt.label}
+              </span>
+              {opt.description && (
+                <span
+                  className="w-full text-[10px] leading-snug"
+                  style={{ color: 'var(--color-muted-foreground)' }}
+                >
+                  {opt.description}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

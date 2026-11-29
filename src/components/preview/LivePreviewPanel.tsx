@@ -1,5 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
+  Bug,
+  Camera,
+  Check,
+  ChevronDown,
   Flame,
   Hand,
   ImagePlus,
@@ -8,15 +13,26 @@ import {
   Minimize2,
   Minus,
   Monitor,
+  Palette,
   Pause,
   Play,
   Plus,
   Send,
+  Smartphone,
+  Sun,
   Trash2,
   Video,
   Zap,
 } from 'lucide-react';
-import { createSampleMessage, localizePreviewMessage, SAMPLE_MESSAGES } from '../../data/sampleMessages';
+import {
+  createAllSuperChatTiers,
+  createSampleMessage,
+  createStressTestBatch,
+  localizePreviewMessage,
+  SAMPLE_MESSAGES,
+} from '../../data/sampleMessages';
+import { exportIframePreviewToPng } from '../../lib/exportPreviewPng';
+import type { ReadabilityResult } from '../../lib/contrast';
 import { useI18n } from '../../i18n/I18nContext';
 import type {
   ChatThemeConfig,
@@ -30,9 +46,16 @@ import { PreviewFrame } from './PreviewFrame';
 interface LivePreviewPanelProps {
   css: string;
   messageLayout?: ChatThemeConfig['layout']['messageLayout'];
+  chatDirection?: ChatThemeConfig['layout']['chatDirection'];
   testMessageSignal?: number;
   testExitSignal?: number;
+  toggleStreamSignal?: number;
+  toggleRaidSignal?: number;
+  testAllTiersSignal?: number;
+  readability?: ReadabilityResult;
   exitDurationMs?: number;
+  onViewportChange?: (viewport: ViewportSize) => void;
+  onExportPng?: (ok: boolean) => void;
 }
 
 type StreamMode = 'off' | '1x' | '2x' | 'raid';
@@ -74,9 +97,16 @@ const TRIGGER_STYLES: Record<PreviewMessageKind, string> = {
 export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
   css,
   messageLayout = 'stacked',
+  chatDirection = 'bottom-up',
   testMessageSignal = 0,
   testExitSignal = 0,
+  toggleStreamSignal = 0,
+  toggleRaidSignal = 0,
+  testAllTiersSignal = 0,
+  readability,
   exitDurationMs = 500,
+  onViewportChange,
+  onExportPng,
 }) => {
   const { locale, t } = useI18n();
   const [messages, setMessages] = useState<PreviewMessage[]>(() => [...SAMPLE_MESSAGES]);
@@ -85,6 +115,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
     [messages, locale]
   );
   const [backdrop, setBackdrop] = useState<PreviewBackdrop>('gameplay-dark');
+  const [flashCheck, setFlashCheck] = useState(false);
   const [customBackdropColor, setCustomBackdropColor] = useState('#1E1E1E');
   const [backdropImageUrl, setBackdropImageUrl] = useState<string | null>(null);
   const bgFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -118,10 +149,35 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
       );
     }
   }, [messageLayout]);
+  useEffect(() => {
+    onViewportChange?.(viewport);
+  }, [viewport, onViewportChange]);
+
   const [zoom, setZoom] = useState<number>(1);
   const [stageWidth, setStageWidth] = useState<number>(800);
   const [stageHeight, setStageHeight] = useState<number>(560);
-  const [mockup16x9, setMockup16x9] = useState(false);
+  const [sceneMode, setSceneMode] = useState<'off' | '16x9' | '9x16'>('off');
+  const [openMenu, setOpenMenu] = useState<'backdrop' | 'canvas' | null>(null);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const [exportingPng, setExportingPng] = useState(false);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMenu(null);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [openMenu]);
   const [webcamPos, setWebcamPos] = useState({ x: 40, y: 800 });
   const [webcamSize, setWebcamSize] = useState({ width: 384, height: 216 });
   const [chatPos, setChatPos] = useState({ x: 1460, y: 240 });
@@ -241,28 +297,30 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
     nextW = Math.max(260, Math.min(1920, nextW));
     nextH = Math.max(64, Math.min(1080, nextH));
 
-    if (mockup16x9) {
+    if (sceneMode !== 'off') {
+      const canvasW = sceneMode === '9x16' ? 1080 : 1920;
+      const canvasH = sceneMode === '9x16' ? 1920 : 1080;
       let guideX: number | null = null;
       let guideY: number | null = null;
 
       if (!e.altKey) {
-        const cx = Math.min(chatPos.x, Math.max(0, 1920 - r.originW));
-        const cy = Math.min(chatPos.y, Math.max(0, 1080 - r.originH));
-        const wx = Math.min(webcamPos.x, Math.max(0, 1920 - webcamSize.width));
-        const wy = Math.min(webcamPos.y, Math.max(0, 1080 - webcamSize.height));
+        const cx = Math.min(chatPos.x, Math.max(0, canvasW - r.originW));
+        const cy = Math.min(chatPos.y, Math.max(0, canvasH - r.originH));
+        const wx = Math.min(webcamPos.x, Math.max(0, canvasW - webcamSize.width));
+        const wy = Math.min(webcamPos.y, Math.max(0, canvasH - webcamSize.height));
         const ww = webcamSize.width;
         const wh = webcamSize.height;
 
         if (r.edges !== 'bottom') {
           const wCandidates: Array<{ w: number; guide: number }> = [
-            { w: ww, guide: cx + ww },             // match webcam width
-            { w: wx - cx, guide: wx },             // right edge flush to webcam left
-            { w: wx + ww - cx, guide: wx + ww },   // right edge aligned to webcam right
-            { w: 1920 - cx, guide: 1920 },         // right edge flush to canvas
+            { w: ww, guide: cx + ww },
+            { w: wx - cx, guide: wx },
+            { w: wx + ww - cx, guide: wx + ww },
+            { w: canvasW - cx, guide: canvasW },
           ];
           let bestWDist = SNAP + 1;
           for (const c of wCandidates) {
-            if (c.w < 260 || c.w > 1920) continue;
+            if (c.w < 260 || c.w > canvasW) continue;
             const dist = Math.abs(nextW - c.w);
             if (dist < bestWDist) {
               bestWDist = dist;
@@ -274,14 +332,14 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
 
         if (r.edges !== 'right') {
           const hCandidates: Array<{ h: number; guide: number }> = [
-            { h: wh, guide: cy + wh },             // match webcam height
-            { h: wy - cy, guide: wy },             // bottom edge flush to webcam top
-            { h: wy + wh - cy, guide: wy + wh },   // bottom edge aligned to webcam bottom
-            { h: 1080 - cy, guide: 1080 },         // bottom edge flush to canvas
+            { h: wh, guide: cy + wh },
+            { h: wy - cy, guide: wy },
+            { h: wy + wh - cy, guide: wy + wh },
+            { h: canvasH - cy, guide: canvasH },
           ];
           let bestHDist = SNAP + 1;
           for (const c of hCandidates) {
-            if (c.h < 64 || c.h > 1080) continue;
+            if (c.h < 64 || c.h > canvasH) continue;
             const dist = Math.abs(nextH - c.h);
             if (dist < bestHDist) {
               bestHDist = dist;
@@ -342,6 +400,10 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
   const handleBgImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) {
+      e.target.value = '';
+      return;
+    }
     if (backdropImageUrl) {
       URL.revokeObjectURL(backdropImageUrl);
     }
@@ -411,13 +473,29 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
   }, [testMessageSignal]);
 
   useEffect(() => {
+    if (toggleStreamSignal <= 0) return;
+    setStreamMode((m) => (m === 'off' ? '1x' : 'off'));
+  }, [toggleStreamSignal]);
+
+  useEffect(() => {
+    if (toggleRaidSignal <= 0) return;
+    setStreamMode((m) => (m === 'raid' ? 'off' : 'raid'));
+  }, [toggleRaidSignal]);
+
+  useEffect(() => {
+    if (testAllTiersSignal <= 0) return;
+    setMessages((prev) => [...prev.slice(-44), ...createAllSuperChatTiers()]);
+  }, [testAllTiersSignal]);
+
+  useEffect(() => {
     if (streamMode === 'off') return;
-    let step = 0;
     const intervalMs = streamMode === 'raid' ? 220 : streamMode === '2x' ? 900 : 2200;
     const timer = window.setInterval(() => {
-      const kind = STREAM_SEQUENCE[step % STREAM_SEQUENCE.length];
-      step += 1;
-      setMessages((prev) => [...prev.slice(-49), createSampleMessage(kind)]);
+      const kind = STREAM_SEQUENCE[Math.floor(Math.random() * STREAM_SEQUENCE.length)];
+      setMessages((prev) => [
+        ...prev.slice(-49),
+        createSampleMessage(kind, { raid: streamMode === 'raid' }),
+      ]);
     }, intervalMs);
     return () => window.clearInterval(timer);
   }, [streamMode]);
@@ -496,169 +574,349 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
       className="flex flex-col h-full min-h-[560px] lg:min-h-0 overflow-hidden"
       style={{ backgroundColor: 'var(--color-background)' }}
     >
-      {/* Top Canvas Toolbar */}
+      {/* Top Canvas Toolbar (Variasi 1: Grouped Popover Toolbar) */}
       <div
-        className="flex h-14 flex-nowrap items-center justify-between gap-2 overflow-x-auto overflow-y-hidden border-b p-3 shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        ref={toolbarRef}
+        className="relative z-30 flex h-14 flex-nowrap items-center justify-between gap-2 border-b px-3 shrink-0"
         style={{
           backgroundColor: 'var(--color-card)',
           borderColor: 'var(--color-border)',
         }}
       >
-        {/* Backdrop Switcher */}
-        <div className="flex items-center gap-2 shrink-0">
-          <div
-            className="inline-flex h-8 items-center gap-1 border p-1 text-[11px]"
-            style={{
-              backgroundColor: 'var(--color-background)',
-              borderColor: 'var(--color-border)',
-            }}
-          >
-            {(
-              [
-                ['checkerboard', t('preview.bgChecker')],
-                ['gameplay-dark', t('preview.bgGameplay')],
-                ['light', t('preview.bgLight')],
-                ['custom', t('preview.bgCustom')],
-                ['image', t('preview.bgImage')],
-              ] as Array<[PreviewBackdrop, string]>
-            ).map(([id, label]) => {
-              const active = backdrop === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => {
-                    if (id === 'image' && !backdropImageUrl) {
-                      bgFileInputRef.current?.click();
-                      return;
-                    }
-                    setBackdrop(id);
-                  }}
-                  className="h-full px-1.5 font-medium transition-colors"
-                  style={{
-                    backgroundColor: active ? 'var(--color-muted)' : 'transparent',
-                    color: active ? 'var(--color-accent)' : 'var(--color-muted-foreground)',
-                  }}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
+        <input
+          ref={bgFileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleBgImageUpload}
+          className="hidden"
+        />
 
-          <input
-            ref={bgFileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleBgImageUpload}
-            className="hidden"
-          />
-
-          {backdrop === 'custom' && (
-            <input
-              type="color"
-              aria-label={t('preview.backdrop')}
-              value={customBackdropColor}
-              onChange={(e) => setCustomBackdropColor(e.target.value)}
-              className="h-8 w-8 border bg-transparent p-0.5"
-              style={{ borderColor: 'var(--color-border)' }}
-            />
-          )}
-
-          {backdrop === 'image' && (
+        {/* Left Group: Backdrop Popover + Flash + Canvas/Scene Popover */}
+        <div className="flex items-center gap-2 min-w-0">
+          {/* Backdrop Popover */}
+          <div className="relative">
             <button
               type="button"
-              onClick={() => bgFileInputRef.current?.click()}
-              aria-label={t('preview.uploadBg')}
-              title={t('preview.uploadBg')}
-              className="inline-flex h-8 w-8 items-center justify-center border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-foreground)] transition-colors hover:bg-white/10"
+              aria-expanded={openMenu === 'backdrop'}
+              aria-haspopup="menu"
+              onClick={() => setOpenMenu((m) => (m === 'backdrop' ? null : 'backdrop'))}
+              className="inline-flex h-8 items-center gap-1.5 border px-2.5 text-[11px] font-medium transition-colors hover:bg-white/10"
+              style={{
+                backgroundColor: 'var(--color-background)',
+                borderColor: openMenu === 'backdrop' ? 'var(--color-accent)' : 'var(--color-border)',
+                color: 'var(--color-foreground)',
+              }}
             >
-              <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+              <Palette className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
+              <span className="truncate max-w-[92px]">
+                {backdrop === 'checkerboard'
+                  ? t('preview.bgChecker')
+                  : backdrop === 'gameplay-dark'
+                    ? t('preview.bgGameplay')
+                    : backdrop === 'light'
+                      ? t('preview.bgLight')
+                      : backdrop === 'custom'
+                        ? t('preview.bgCustom')
+                        : t('preview.bgImage')}
+              </span>
+              <ChevronDown
+                className={`h-3 w-3 shrink-0 transition-transform duration-150 ${
+                  openMenu === 'backdrop' ? 'rotate-180' : ''
+                }`}
+                style={{ color: 'var(--color-muted-foreground)' }}
+                aria-hidden="true"
+              />
             </button>
-          )}
-        </div>
 
-        {/* Viewport Selector */}
-        <div className="flex items-center gap-2 shrink-0">
-          <select
-            aria-label={t('preview.viewport')}
-            value={viewport.preset}
-            onChange={(e) => {
-              const v = e.target.value as ViewportSize['preset'];
-              if (v === 'full-height') setViewport({ width: 420, height: 1080, preset: 'full-height' });
-              else if (v === 'half-height') setViewport({ width: 420, height: 540, preset: 'half-height' });
-              else if (v === 'horizontal-half') setViewport({ width: 960, height: 120, preset: 'horizontal-half' });
-              else if (v === 'horizontal-full') setViewport({ width: 1920, height: 120, preset: 'horizontal-full' });
-              else setViewport((prev) => ({ ...prev, preset: 'custom' }));
-            }}
-            className="h-8 max-w-[180px] border px-2 text-[11px] font-medium"
-            style={{
-              backgroundColor: 'var(--color-background)',
-              borderColor: 'var(--color-border)',
-              color: 'var(--color-foreground)',
-            }}
-          >
-            <option value="half-height">{t('preview.viewportHalfHeight')}</option>
-            <option value="full-height">{t('preview.viewportFullHeight')}</option>
-            <option value="horizontal-half">{t('preview.viewportHorizontalHalf')}</option>
-            <option value="horizontal-full">{t('preview.viewportHorizontalFull')}</option>
-            <option value="custom">{t('preview.customSize')}</option>
-          </select>
+            {openMenu === 'backdrop' && (
+              <div
+                role="menu"
+                aria-label={t('preview.backdrop')}
+                className="absolute left-0 top-full z-40 mt-2 w-52 border p-2 shadow-2xl flex flex-col gap-1 animate-panel-in"
+                style={{
+                  backgroundColor: 'var(--color-card)',
+                  borderColor: 'var(--color-border)',
+                }}
+              >
+                {(
+                  [
+                    ['checkerboard', t('preview.bgChecker')],
+                    ['gameplay-dark', t('preview.bgGameplay')],
+                    ['light', t('preview.bgLight')],
+                    ['custom', t('preview.bgCustom')],
+                    ['image', t('preview.bgImage')],
+                  ] as Array<[PreviewBackdrop, string]>
+                ).map(([id, label]) => {
+                  const active = backdrop === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={active}
+                      onClick={() => {
+                        if (id === 'image' && !backdropImageUrl) {
+                          bgFileInputRef.current?.click();
+                          setOpenMenu(null);
+                          return;
+                        }
+                        setBackdrop(id);
+                        if (id !== 'custom' && id !== 'image') setOpenMenu(null);
+                      }}
+                      className="flex h-8 w-full items-center justify-between gap-2 px-2 text-xs transition-colors hover:bg-white/[0.06]"
+                      style={{
+                        backgroundColor: active ? 'var(--color-muted)' : undefined,
+                        color: active ? 'var(--color-accent)' : 'var(--color-foreground)',
+                        fontWeight: active ? 600 : 500,
+                      }}
+                    >
+                      <span>{label}</span>
+                      {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                    </button>
+                  );
+                })}
 
-          {viewport.preset === 'custom' && (
-            <div className="flex items-center gap-1 text-[11px]">
-              <input
-                type="number"
-                aria-label="Viewport width"
-                min={260}
-                max={1920}
-                value={viewport.width}
-                onChange={(e) =>
-                  setViewport((p) => ({ ...p, width: Math.max(260, Math.min(1920, Number(e.target.value) || 420)) }))
-                }
-                className="h-8 w-14 border px-1.5 font-mono-code"
-                style={{
-                  backgroundColor: 'var(--color-input-bg)',
-                  borderColor: 'var(--color-border)',
-                  color: 'var(--color-foreground)',
-                }}
-              />
-              <span style={{ color: 'var(--color-muted-foreground)' }}>×</span>
-              <input
-                type="number"
-                aria-label="Viewport height"
-                min={64}
-                max={1080}
-                value={viewport.height}
-                onChange={(e) =>
-                  setViewport((p) => ({ ...p, height: Math.max(64, Math.min(1080, Number(e.target.value) || 540)) }))
-                }
-                className="h-8 w-14 border px-1.5 font-mono-code"
-                style={{
-                  backgroundColor: 'var(--color-input-bg)',
-                  borderColor: 'var(--color-border)',
-                  color: 'var(--color-foreground)',
-                }}
-              />
-            </div>
-          )}
+                {backdrop === 'custom' && (
+                  <div
+                    className="-mx-2 mt-1 flex items-center justify-between gap-2 border-t px-2 pt-2"
+                    style={{ borderColor: 'var(--color-border)' }}
+                  >
+                    <span className="text-[11px]" style={{ color: 'var(--color-muted-foreground)' }}>
+                      {t('preview.bgCustom')}
+                    </span>
+                    <input
+                      type="color"
+                      aria-label={t('preview.backdrop')}
+                      value={customBackdropColor}
+                      onChange={(e) => setCustomBackdropColor(e.target.value)}
+                      className="h-7 w-10 border bg-transparent p-0.5"
+                      style={{ borderColor: 'var(--color-border)' }}
+                    />
+                  </div>
+                )}
+
+                {backdrop === 'image' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      bgFileInputRef.current?.click();
+                      setOpenMenu(null);
+                    }}
+                    className="mt-1 inline-flex h-8 w-full items-center justify-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:bg-white/10"
+                  >
+                    <ImagePlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{t('preview.uploadBg')}</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Flash Check Quick Icon */}
           <button
             type="button"
-            onClick={() => setMockup16x9((v) => !v)}
-            aria-pressed={mockup16x9}
-            title={t('preview.mockup16x9')}
-            className={`inline-flex h-8 items-center gap-1.5 border px-2 text-[11px] font-semibold transition-colors ${
-              mockup16x9
-                ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-[var(--color-on-accent)]'
-                : 'border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-foreground)] hover:bg-white/10'
-            }`}
+            onClick={() => setFlashCheck((v) => !v)}
+            aria-pressed={flashCheck}
+            aria-label={t('preview.flashCheck')}
+            title={t('preview.flashCheckHint')}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center border transition-colors"
+            style={{
+              backgroundColor: flashCheck ? '#FFFFFF' : 'var(--color-background)',
+              borderColor: flashCheck ? 'var(--color-accent)' : 'var(--color-border)',
+              color: flashCheck ? '#0B0C0E' : 'var(--color-muted-foreground)',
+            }}
           >
-            <Monitor className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="hidden 2xl:inline">16:9</span>
+            <Sun className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           </button>
+
+          {/* Canvas & Scene Popover */}
+          <div className="relative">
+            <button
+              type="button"
+              aria-expanded={openMenu === 'canvas'}
+              aria-haspopup="menu"
+              aria-label={t('preview.viewport')}
+              onClick={() => setOpenMenu((m) => (m === 'canvas' ? null : 'canvas'))}
+              className="inline-flex h-8 items-center gap-1.5 border px-2.5 text-[11px] font-medium transition-colors hover:bg-white/10"
+              style={{
+                backgroundColor: 'var(--color-background)',
+                borderColor:
+                  openMenu === 'canvas' || sceneMode !== 'off'
+                    ? 'var(--color-accent)'
+                    : 'var(--color-border)',
+                color: 'var(--color-foreground)',
+              }}
+            >
+              {sceneMode === '9x16' ? (
+                <Smartphone className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
+              ) : (
+                <Monitor className="h-3.5 w-3.5 shrink-0" style={{ color: sceneMode === '16x9' ? 'var(--color-accent)' : 'var(--color-muted-foreground)' }} aria-hidden="true" />
+              )}
+              <span className="font-mono-code text-[11px]">
+                {viewport.width}×{viewport.height}
+              </span>
+              {sceneMode !== 'off' && (
+                <span
+                  className="font-mono-code px-1 py-0.5 text-[9px] font-bold"
+                  style={{
+                    backgroundColor: 'var(--color-accent)',
+                    color: 'var(--color-on-accent)',
+                  }}
+                >
+                  {sceneMode === '16x9' ? '16:9' : '9:16'}
+                </span>
+              )}
+              <ChevronDown
+                className={`h-3 w-3 shrink-0 transition-transform duration-150 ${
+                  openMenu === 'canvas' ? 'rotate-180' : ''
+                }`}
+                style={{ color: 'var(--color-muted-foreground)' }}
+                aria-hidden="true"
+              />
+            </button>
+
+            {openMenu === 'canvas' && (
+              <div
+                role="menu"
+                aria-label={t('preview.viewport')}
+                className="absolute left-0 top-full z-40 mt-1.5 w-64 border p-2 shadow-2xl flex flex-col gap-2 animate-panel-in"
+                style={{
+                  backgroundColor: 'var(--color-card)',
+                  borderColor: 'var(--color-border)',
+                }}
+              >
+                {/* Scene Mode Segmented Toggle */}
+                <div
+                  className="grid grid-cols-3 gap-1 border p-1"
+                  style={{
+                    backgroundColor: 'var(--color-background)',
+                    borderColor: 'var(--color-border)',
+                  }}
+                >
+                  {(
+                    [
+                      ['off', 'Chat'],
+                      ['16x9', '16:9'],
+                      ['9x16', '9:16'],
+                    ] as const
+                  ).map(([mode, label]) => {
+                    const active = sceneMode === mode;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          setSceneMode(mode);
+                          if (mode === '9x16') {
+                            setChatPos({ x: 48, y: 1020 });
+                            setWebcamPos({ x: 640, y: 200 });
+                          }
+                        }}
+                        className="h-7 text-[11px] font-semibold transition-colors"
+                        style={{
+                          backgroundColor: active ? 'var(--color-secondary)' : undefined,
+                          color: active ? 'var(--color-on-secondary)' : 'var(--color-muted-foreground)',
+                        }}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Viewport Presets */}
+                <div className="flex flex-col gap-1">
+                  {(
+                    [
+                      ['half-height', t('preview.viewportHalfHeight'), 420, 540],
+                      ['full-height', t('preview.viewportFullHeight'), 420, 1080],
+                      ['horizontal-half', t('preview.viewportHorizontalHalf'), 960, 120],
+                      ['horizontal-full', t('preview.viewportHorizontalFull'), 1920, 120],
+                      ['custom', t('preview.customSize'), viewport.width, viewport.height],
+                    ] as Array<[ViewportSize['preset'], string, number, number]>
+                  ).map(([presetId, label, w, h]) => {
+                    const active = viewport.preset === presetId;
+                    return (
+                      <button
+                        key={presetId}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={active}
+                        onClick={() => {
+                          if (presetId === 'custom') {
+                            setViewport((prev) => ({ ...prev, preset: 'custom' }));
+                          } else {
+                            setViewport({ width: w, height: h, preset: presetId });
+                            setOpenMenu(null);
+                          }
+                        }}
+                        className="flex h-8 w-full items-center justify-between gap-2 px-2 text-xs transition-colors hover:bg-white/[0.06]"
+                        style={{
+                          backgroundColor: active ? 'var(--color-muted)' : undefined,
+                          color: active ? 'var(--color-accent)' : 'var(--color-foreground)',
+                          fontWeight: active ? 600 : 500,
+                        }}
+                      >
+                        <span className="truncate">{label}</span>
+                        {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {viewport.preset === 'custom' && (
+                  <div
+                    className="-mx-2 flex items-center justify-between gap-1.5 border-t px-2 pt-2 text-[11px]"
+                    style={{ borderColor: 'var(--color-border)' }}
+                  >
+                    <input
+                      type="number"
+                      aria-label="Viewport width"
+                      min={260}
+                      max={1920}
+                      value={viewport.width}
+                      onChange={(e) =>
+                        setViewport((p) => ({
+                          ...p,
+                          width: Math.max(260, Math.min(1920, Number(e.target.value) || 420)),
+                        }))
+                      }
+                      className="h-7 flex-1 border px-2 font-mono-code text-xs"
+                      style={{
+                        backgroundColor: 'var(--color-input-bg)',
+                        borderColor: 'var(--color-border)',
+                        color: 'var(--color-foreground)',
+                      }}
+                    />
+                    <span style={{ color: 'var(--color-muted-foreground)' }}>×</span>
+                    <input
+                      type="number"
+                      aria-label="Viewport height"
+                      min={64}
+                      max={1080}
+                      value={viewport.height}
+                      onChange={(e) =>
+                        setViewport((p) => ({
+                          ...p,
+                          height: Math.max(64, Math.min(1080, Number(e.target.value) || 540)),
+                        }))
+                      }
+                      className="h-7 flex-1 border px-2 font-mono-code text-xs"
+                      style={{
+                        backgroundColor: 'var(--color-input-bg)',
+                        borderColor: 'var(--color-border)',
+                        color: 'var(--color-foreground)',
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Stream Mode Controls */}
+        {/* Right Group: Stream Simulation (1-click) + Export PNG */}
         <div className="inline-flex items-center gap-2 shrink-0">
           <button
             type="button"
@@ -719,6 +977,27 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               </>
             )}
           </button>
+
+          <button
+            type="button"
+            disabled={exportingPng}
+            onClick={async () => {
+              setExportingPng(true);
+              const iframe = stageRef.current?.querySelector('iframe') ?? null;
+              const ok = await exportIframePreviewToPng(iframe, {
+                width: viewport.width,
+                height: viewport.height,
+                darkBackdrop: backdrop !== 'checkerboard',
+              });
+              setExportingPng(false);
+              onExportPng?.(ok);
+            }}
+            title={t('preview.exportPngHint')}
+            aria-label={t('preview.exportPng')}
+            className="inline-flex h-8 w-8 items-center justify-center border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-foreground)] transition-colors hover:bg-white/10 disabled:opacity-50"
+          >
+            <Camera className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          </button>
         </div>
       </div>
 
@@ -729,22 +1008,63 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
         onPointerMove={handleStagePointerMove}
         onPointerUp={handleStagePointerUp}
         onPointerCancel={handleStagePointerUp}
-        className={`relative flex-1 flex items-center justify-center p-3 overflow-hidden transition-colors duration-200 ${stageClass} ${
+        className={`relative flex-1 flex items-center justify-center p-3 overflow-hidden transition-colors duration-200 ${flashCheck ? '' : stageClass} ${
           isFullscreen ? 'fixed inset-0 z-50 h-screen w-screen' : 'min-h-[460px] lg:min-h-0'
         } ${panMode ? 'cursor-grab active:cursor-grabbing' : ''}`}
         style={
-          backdrop === 'custom'
-            ? { backgroundColor: customBackdropColor }
-            : backdrop === 'image' && backdropImageUrl
-              ? {
-                  backgroundImage: `url(${backdropImageUrl})`,
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center',
-                }
-              : undefined
+          flashCheck
+            ? {
+                backgroundColor: '#FFFFFF',
+                backgroundImage:
+                  'repeating-linear-gradient(45deg, rgba(0,0,0,0.035) 0px, rgba(0,0,0,0.035) 12px, transparent 12px, transparent 24px), repeating-linear-gradient(-45deg, rgba(0,0,0,0.035) 0px, rgba(0,0,0,0.035) 12px, transparent 12px, transparent 24px)',
+              }
+            : backdrop === 'custom'
+              ? { backgroundColor: customBackdropColor }
+              : backdrop === 'image' && backdropImageUrl
+                ? {
+                    backgroundImage: `url(${backdropImageUrl})`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                  }
+                : undefined
         }
       >
-        {backdrop === 'gameplay-dark' && (
+        {readability && !readability.readable && (
+          <div
+            role="status"
+            className="pointer-events-none absolute top-2.5 left-1/2 z-20 -translate-x-1/2 inline-flex max-w-[92%] items-center gap-1.5 border px-2.5 py-1 text-[11px] font-medium shadow-md"
+            style={{
+              backgroundColor: 'rgba(17, 19, 22, 0.92)',
+              borderColor: '#F59E0B',
+              color: '#FDE68A',
+            }}
+          >
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
+            <span className="font-mono-code shrink-0 font-bold text-amber-300">
+              {readability.ratio.toFixed(1)}:1
+            </span>
+            <span className="truncate">{t('preview.lowReadability')}</span>
+          </div>
+        )}
+
+        {flashCheck && readability?.readable && (
+          <div
+            role="status"
+            className="pointer-events-none absolute top-2.5 left-1/2 z-20 -translate-x-1/2 inline-flex items-center gap-1.5 border px-2.5 py-1 text-[11px] font-semibold shadow-md"
+            style={{
+              backgroundColor: 'rgba(17, 19, 22, 0.92)',
+              borderColor: 'var(--color-accent)',
+              color: 'var(--color-accent)',
+            }}
+          >
+            <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="font-mono-code">
+              WCAG AA · {readability.ratio.toFixed(1)}:1
+            </span>
+          </div>
+        )}
+
+        {!flashCheck && backdrop === 'gameplay-dark' && (
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
             <span className="gameplay-blob gameplay-blob-1" />
             <span className="gameplay-blob gameplay-blob-2" />
@@ -753,16 +1073,19 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
           </div>
         )}
 
-        {mockup16x9 ? (
+        {sceneMode !== 'off' ? (
           (() => {
-            const fitWidthScale = (stageWidth - 36) / 1920;
-            const fitHeightScale = (stageHeight - 36) / 1080;
+            const isVertical = sceneMode === '9x16';
+            const canvasW = isVertical ? 1080 : 1920;
+            const canvasH = isVertical ? 1920 : 1080;
+            const fitWidthScale = (stageWidth - 36) / canvasW;
+            const fitHeightScale = (stageHeight - 36) / canvasH;
             const fitScale = Math.min(fitWidthScale, fitHeightScale);
             const baseMockupScale = Math.max(
-              0.2,
-              Math.min(1, fitScale >= 0.5 ? fitScale : Math.min(0.5, fitWidthScale))
+              0.16,
+              Math.min(1, fitScale >= 0.35 ? fitScale : Math.min(0.5, fitScale))
             );
-            const mockupScale = Math.max(0.2, baseMockupScale * zoom);
+            const mockupScale = Math.max(0.16, baseMockupScale * zoom);
             const startMockupDrag = (
               target: 'webcam' | 'chat',
               e: React.PointerEvent<HTMLDivElement>
@@ -787,8 +1110,8 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               const isWebcam = drag.target === 'webcam';
               const w = isWebcam ? webcamSize.width : viewport.width;
               const h = isWebcam ? webcamSize.height : viewport.height;
-              const maxW = Math.max(0, 1920 - w);
-              const maxH = Math.max(0, 1080 - h);
+              const maxW = Math.max(0, canvasW - w);
+              const maxH = Math.max(0, canvasH - h);
 
               let nextX = Math.max(0, Math.min(maxW, Math.round(drag.originX + dx)));
               let nextY = Math.max(0, Math.min(maxH, Math.round(drag.originY + dy)));
@@ -799,16 +1122,16 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
                 const SNAP = 24;
                 const ow = isWebcam ? viewport.width : webcamSize.width;
                 const oh = isWebcam ? viewport.height : webcamSize.height;
-                const ox = Math.min(isWebcam ? chatPos.x : webcamPos.x, Math.max(0, 1920 - ow));
-                const oy = Math.min(isWebcam ? chatPos.y : webcamPos.y, Math.max(0, 1080 - oh));
+                const ox = Math.min(isWebcam ? chatPos.x : webcamPos.x, Math.max(0, canvasW - ow));
+                const oy = Math.min(isWebcam ? chatPos.y : webcamPos.y, Math.max(0, canvasH - oh));
 
                 const xCandidates: Array<{ pos: number; guide: number }> = [
-                  { pos: ox + ow, guide: ox + ow }, // flush right of other
-                  { pos: ox - w, guide: ox },       // flush left of other
-                  { pos: ox, guide: ox },           // align left edges
-                  { pos: ox + ow - w, guide: ox + ow }, // align right edges
-                  { pos: 0, guide: 0 },             // canvas left edge
-                  { pos: maxW, guide: 1920 },       // canvas right edge
+                  { pos: ox + ow, guide: ox + ow },
+                  { pos: ox - w, guide: ox },
+                  { pos: ox, guide: ox },
+                  { pos: ox + ow - w, guide: ox + ow },
+                  { pos: 0, guide: 0 },
+                  { pos: maxW, guide: canvasW },
                 ];
                 let bestXDist = SNAP + 1;
                 for (const c of xCandidates) {
@@ -822,12 +1145,12 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
                 }
 
                 const yCandidates: Array<{ pos: number; guide: number }> = [
-                  { pos: oy + oh, guide: oy + oh }, // flush below other
-                  { pos: oy - h, guide: oy },       // flush above other
-                  { pos: oy, guide: oy },           // align top edges
-                  { pos: oy + oh - h, guide: oy + oh }, // align bottom edges
-                  { pos: 0, guide: 0 },             // canvas top edge
-                  { pos: maxH, guide: 1080 },       // canvas bottom edge
+                  { pos: oy + oh, guide: oy + oh },
+                  { pos: oy - h, guide: oy },
+                  { pos: oy, guide: oy },
+                  { pos: oy + oh - h, guide: oy + oh },
+                  { pos: 0, guide: 0 },
+                  { pos: maxH, guide: canvasH },
                 ];
                 let bestYDist = SNAP + 1;
                 for (const c of yCandidates) {
@@ -854,21 +1177,45 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               <div
                 className="relative z-[1] border border-white/20 bg-black/35 shadow-2xl overflow-hidden"
                 style={{
-                  width: `${Math.round(1920 * mockupScale)}px`,
-                  height: `${Math.round(1080 * mockupScale)}px`,
+                  width: `${Math.round(canvasW * mockupScale)}px`,
+                  height: `${Math.round(canvasH * mockupScale)}px`,
                 }}
               >
                 <div
                   className="relative origin-top-left"
                   style={{
-                    width: '1920px',
-                    height: '1080px',
+                    width: `${canvasW}px`,
+                    height: `${canvasH}px`,
                     transform: `scale(${mockupScale})`,
                   }}
                 >
-                  <span className="font-mono-code pointer-events-none absolute top-4 left-4 border border-white/15 bg-black/60 px-2.5 py-1 text-lg font-semibold text-white/60">
-                    1920 × 1080 (16:9)
+                  <span className="font-mono-code pointer-events-none absolute top-4 left-4 z-10 border border-white/15 bg-black/60 px-2.5 py-1 text-lg font-semibold text-white/60">
+                    {isVertical ? '1080 × 1920 (9:16 Vertical Live)' : '1920 × 1080 (16:9)'}
                   </span>
+
+                  {/* YouTube Vertical Live Safe-Zone Guides (9:16 only) */}
+                  {isVertical && (
+                    <>
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-0 left-0 right-0 flex items-end justify-center border-b-2 border-dashed border-amber-400/50 bg-amber-500/10 pb-3"
+                        style={{ height: '160px' }}
+                      >
+                        <span className="font-mono-code text-base font-semibold uppercase tracking-wider text-amber-300/80">
+                          {t('preview.safeZoneTop')}
+                        </span>
+                      </div>
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute bottom-0 left-0 right-0 flex items-start justify-center border-t-2 border-dashed border-amber-400/50 bg-amber-500/10 pt-3"
+                        style={{ height: '300px' }}
+                      >
+                        <span className="font-mono-code text-base font-semibold uppercase tracking-wider text-amber-300/80">
+                          {t('preview.safeZoneBottom')}
+                        </span>
+                      </div>
+                    </>
+                  )}
 
                   {/* Magnetic Snap Guide Lines */}
                   {snapGuides.x !== null && (
@@ -876,7 +1223,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
                       aria-hidden="true"
                       className="pointer-events-none absolute top-0 bottom-0 z-20"
                       style={{
-                        left: `${Math.min(1918, Math.max(0, snapGuides.x))}px`,
+                        left: `${Math.min(canvasW - 2, Math.max(0, snapGuides.x))}px`,
                         width: '2px',
                         backgroundColor: 'var(--color-accent)',
                         boxShadow: '0 0 8px var(--color-accent)',
@@ -888,7 +1235,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
                       aria-hidden="true"
                       className="pointer-events-none absolute left-0 right-0 z-20"
                       style={{
-                        top: `${Math.min(1078, Math.max(0, snapGuides.y))}px`,
+                        top: `${Math.min(canvasH - 2, Math.max(0, snapGuides.y))}px`,
                         height: '2px',
                         backgroundColor: 'var(--color-accent)',
                         boxShadow: '0 0 8px var(--color-accent)',
@@ -904,8 +1251,8 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
                     onPointerCancel={endMockupDrag}
                     className="group absolute flex cursor-grab active:cursor-grabbing flex-col items-center justify-center gap-2 border-2 border-dashed border-white/35 bg-zinc-900/80 text-white/75 select-none"
                     style={{
-                      left: `${Math.min(webcamPos.x, Math.max(0, 1920 - webcamSize.width))}px`,
-                      top: `${Math.min(webcamPos.y, Math.max(0, 1080 - webcamSize.height))}px`,
+                      left: `${Math.min(webcamPos.x, Math.max(0, canvasW - webcamSize.width))}px`,
+                      top: `${Math.min(webcamPos.y, Math.max(0, canvasH - webcamSize.height))}px`,
                       width: `${webcamSize.width}px`,
                       height: `${webcamSize.height}px`,
                     }}
@@ -926,16 +1273,17 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
                     />
                   </div>
 
-                  {/* Draggable & Resizable Live Chat Box at Real 1080p Proportion */}
+                  {/* Draggable & Resizable Live Chat Box at Real Canvas Proportion */}
                   <div
+                    data-pet-ledge="preview-chat"
                     onPointerDown={(e) => startMockupDrag('chat', e)}
                     onPointerMove={moveMockupDrag}
                     onPointerUp={endMockupDrag}
                     onPointerCancel={endMockupDrag}
                     className="group absolute cursor-grab active:cursor-grabbing"
                     style={{
-                      left: `${Math.min(chatPos.x, Math.max(0, 1920 - viewport.width))}px`,
-                      top: `${Math.min(chatPos.y, Math.max(0, 1080 - viewport.height))}px`,
+                      left: `${Math.min(chatPos.x, Math.max(0, canvasW - viewport.width))}px`,
+                      top: `${Math.min(chatPos.y, Math.max(0, canvasH - viewport.height))}px`,
                       width: `${viewport.width}px`,
                       height: `${viewport.height}px`,
                     }}
@@ -943,6 +1291,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
                     <PreviewFrame
                       css={previewCss}
                       messages={localizedMessages}
+                      chatDirection={chatDirection}
                       width={viewport.width}
                       height={viewport.height}
                       scale={1}
@@ -985,6 +1334,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
           })()
         ) : (
           <div
+            data-pet-ledge="preview-chat"
             className="relative z-[1]"
             style={{
               transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${effectiveScale})`,
@@ -996,6 +1346,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
             <PreviewFrame
               css={previewCss}
               messages={localizedMessages}
+              chatDirection={chatDirection}
               width={viewport.width}
               height={viewport.height}
               scale={1}
@@ -1037,6 +1388,8 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
 
         {/* Bottom-Left OBS Pill Badge */}
         <span
+          data-pet-ledge="obs-badge"
+          data-pet-bowl="true"
           className="font-mono-code pointer-events-none absolute bottom-3 left-3 z-10 inline-flex h-11 items-center gap-2 border px-2.5 sm:px-3 text-[11px] font-semibold shadow-lg backdrop-blur-md whitespace-nowrap"
           style={{
             backgroundColor: 'color-mix(in srgb, var(--color-card) 90%, transparent)',
@@ -1051,9 +1404,10 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
         {/* Bottom-Right Canvas Navigation Controls (Preserved) */}
         <div
           data-canvas-controls="true"
+          data-pet-ledge="canvas-nav"
           aria-label="Canvas Navigation Controls"
           onPointerDown={(e) => e.stopPropagation()}
-          className="absolute bottom-3 right-3 z-10 inline-flex h-11 items-center gap-0.5 border p-1 shadow-lg backdrop-blur-md"
+          className="absolute bottom-3 right-3 z-10 inline-flex h-11 items-center gap-1 border p-1 shadow-lg backdrop-blur-md"
           style={{
             backgroundColor: 'color-mix(in srgb, var(--color-card) 90%, transparent)',
             borderColor: 'var(--color-border)',
@@ -1142,7 +1496,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
       {customComposerOpen && (
         <form
           onSubmit={handleSendCustomMessage}
-          className="flex items-center gap-2 border-t px-3 py-2 shrink-0 animate-panel-in"
+          className="flex items-center gap-2 border-t p-3 shrink-0 animate-panel-in"
           style={{
             backgroundColor: 'var(--color-background)',
             borderColor: 'var(--color-border)',
@@ -1230,6 +1584,19 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               + {label}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => setMessages((prev) => [...prev.slice(-46), ...createStressTestBatch()])}
+            title={t('preview.stressTestHint')}
+            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap border px-2 text-[11px] font-semibold text-amber-300 transition-colors hover:brightness-125"
+            style={{
+              backgroundColor: 'var(--color-background)',
+              borderColor: 'var(--color-border)',
+            }}
+          >
+            <Bug className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span>{t('preview.stressTest')}</span>
+          </button>
         </div>
 
         <button

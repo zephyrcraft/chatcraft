@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../App';
+import { DEFAULT_THEME_CONFIG } from '../data/presets';
+import { encodeConfigToHash } from '../lib/urlCodec';
 
 describe('ChatCraft App integration', () => {
   beforeEach(() => {
@@ -32,5 +34,44 @@ describe('ChatCraft App integration', () => {
     const closeButtons = screen.getAllByRole('button', { name: /Close|Tutup/i });
     await user.click(closeButtons[0]);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('opens Command Palette with Ctrl+K, searches bilingually, and jumps to target tab', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.keyboard('{Control>}k{/Control}');
+    const searchInput = screen.getByRole('textbox', { name: /Search settings/i });
+    expect(searchInput).toBeInTheDocument();
+
+    // Bilingual search: Indonesian word "bayangan" finds "Drop Shadow" (Layout tab)
+    await user.type(searchInput, 'bayangan');
+    await user.keyboard('{Enter}');
+
+    expect(screen.queryByRole('textbox', { name: /Search settings/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Layout/i })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('requires explicit confirmation before applying a shared theme URL and allows stripping customCss', async () => {
+    const user = userEvent.setup();
+    const sharedConfig = {
+      ...DEFAULT_THEME_CONFIG,
+      layout: { ...DEFAULT_THEME_CONFIG.layout, borderRadius: 24 },
+      customCss: '/* untrusted */ body { background: red; }',
+    };
+    window.location.hash = `#${encodeConfigToHash(sharedConfig)}`;
+
+    render(<App />);
+
+    // Banner appears and untrusted CSS is NOT applied or saved yet
+    expect(screen.getByTestId('shared-theme-banner')).toBeInTheDocument();
+    expect(screen.getByTestId('css-output-code').textContent).not.toContain('/* untrusted */');
+    expect(localStorage.getItem('chatcraft_active_config_v3')).toBeNull();
+
+    // Apply without Custom CSS strips untrusted customCss while applying layout changes
+    await user.click(screen.getByRole('button', { name: /Apply Without Custom CSS/i }));
+    expect(screen.queryByTestId('shared-theme-banner')).not.toBeInTheDocument();
+    expect(screen.getByTestId('css-output-code').textContent).toContain('border-radius: 24px !important;');
+    expect(screen.getByTestId('css-output-code').textContent).not.toContain('/* untrusted */');
   });
 });

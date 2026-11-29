@@ -128,7 +128,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({ open, onClose }) =
     >
       {/* Header */}
       <div
-        className="flex items-center justify-between gap-3 border-b px-4 py-3"
+        className="flex items-center justify-between gap-3 border-b p-3"
         style={{
           backgroundColor: 'var(--color-background)',
           borderColor: 'var(--color-border)',
@@ -166,7 +166,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({ open, onClose }) =
       </div>
 
       {/* Body */}
-      <div className="flex flex-col items-center gap-4 p-5 text-center">
+      <div className="flex flex-col items-center gap-3 p-3 text-center">
         <p className="whitespace-pre-line text-xs leading-relaxed" style={{ color: 'var(--color-muted-foreground)' }}>
           {t('donate.desc')}
         </p>
@@ -185,7 +185,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({ open, onClose }) =
 
       {/* Footer */}
       <div
-        className="flex items-center justify-between border-t px-4 py-3"
+        className="flex items-center justify-between border-t p-3"
         style={{
           backgroundColor: 'var(--color-background)',
           borderColor: 'var(--color-border)',

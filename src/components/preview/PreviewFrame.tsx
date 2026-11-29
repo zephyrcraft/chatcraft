@@ -4,6 +4,7 @@ import type { PreviewMessage } from '../../types/theme';
 interface PreviewFrameProps {
   css: string;
   messages: PreviewMessage[];
+  chatDirection?: 'bottom-up' | 'top-down';
   width: number;
   height: number;
   scale: number;
@@ -520,6 +521,7 @@ function buildMessageNode(doc: Document, msg: PreviewMessage): HTMLElement {
 export const PreviewFrame: React.FC<PreviewFrameProps> = React.memo(({
   css,
   messages,
+  chatDirection = 'bottom-up',
   width,
   height,
   scale,
@@ -581,9 +583,9 @@ export const PreviewFrame: React.FC<PreviewFrameProps> = React.memo(({
 
     const scroller = doc.getElementById('item-scroller') ?? doc.getElementById('contents');
     if (scroller) {
-      scroller.scrollTop = scroller.scrollHeight;
+      scroller.scrollTop = chatDirection === 'top-down' ? 0 : scroller.scrollHeight;
     }
-  }, [messages, loaded]);
+  }, [messages, loaded, chatDirection]);
 
   return (
     <div
@@ -615,6 +617,7 @@ export const PreviewFrame: React.FC<PreviewFrameProps> = React.memo(({
           ref={iframeRef}
           title="ChatCraft OBS Live Preview"
           srcDoc={IFRAME_SRCDOC}
+          sandbox="allow-same-origin"
           onLoad={() => setLoaded(true)}
           className="block bg-transparent transition-opacity duration-200"
           style={{

@@ -1,14 +1,18 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { ControlPanel } from './components/ControlPanel';
+import { CommandPalette } from './components/CommandPalette';
+import { ControlPanel, type ControlTabId } from './components/ControlPanel';
 import { CssOutputPanel } from './components/CssOutputPanel';
 import { DonationModal } from './components/DonationModal';
 import { HeaderBar } from './components/HeaderBar';
 import { ObsGuideModal } from './components/ObsGuideModal';
 import { LivePreviewPanel } from './components/preview/LivePreviewPanel';
+import { loadPetState } from './components/pet/petStorage';
+import { StudioPetOverlay, type StudioPetEvent, type StudioPetEventType } from './components/pet/StudioPetOverlay';
 import { Toast, type ToastState } from './components/Toast';
 import { DEFAULT_PRESET_ID, DEFAULT_THEME_CONFIG } from './data/presets';
 import { generateYouTubeChatCss } from './engine/cssGenerator';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
+import { evaluateBrightReadability } from './lib/contrast';
 import {
   deleteCustomPreset,
   exportAllPresetsToJson,
@@ -21,11 +25,14 @@ import {
   saveCustomPreset,
 } from './lib/storage';
 import { buildShareableUrl, decodeConfigFromHash } from './lib/urlCodec';
-import type { ChatThemeConfig, SavedPreset } from './types/theme';
+import type { ChatThemeConfig, SavedPreset, ViewportSize } from './types/theme';
 
 const ChatCraftWorkspace: React.FC = () => {
-  const { t } = useI18n();
+  const { locale, setLocale, t } = useI18n();
   const [config, setConfig] = useState<ChatThemeConfig>(() => loadActiveConfig());
+  const [baselineConfig, setBaselineConfig] = useState<ChatThemeConfig>(() =>
+    structuredClone(DEFAULT_THEME_CONFIG)
+  );
   const [past, setPast] = useState<ChatThemeConfig[]>([]);
   const [future, setFuture] = useState<ChatThemeConfig[]>([]);
   const lastHistoryPushRef = useRef<number>(0);
@@ -33,10 +40,30 @@ const ChatCraftWorkspace: React.FC = () => {
   const [savedPresets, setSavedPresets] = useState<SavedPreset[]>(() => loadSavedPresets());
   const [guideOpen, setGuideOpen] = useState(false);
   const [donateOpen, setDonateOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [navigateTabSignal, setNavigateTabSignal] = useState<{
+    tab: ControlTabId;
+    nonce: number;
+  } | null>(null);
+  const [previewViewport, setPreviewViewport] = useState<ViewportSize>({
+    width: 420,
+    height: 540,
+    preset: 'half-height',
+  });
   const [testMessageSignal, setTestMessageSignal] = useState(0);
   const [testExitSignal, setTestExitSignal] = useState(0);
+  const [toggleStreamSignal, setToggleStreamSignal] = useState(0);
+  const [toggleRaidSignal, setToggleRaidSignal] = useState(0);
+  const [testAllTiersSignal, setTestAllTiersSignal] = useState(0);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const [petEvent, setPetEvent] = useState<StudioPetEvent | null>(null);
+  const [petHidden, setPetHidden] = useState<boolean>(() => loadPetState().hidden);
+  const [pendingSharedConfig, setPendingSharedConfig] = useState<ChatThemeConfig | null>(null);
+
+  const emitPetEvent = useCallback((type: StudioPetEventType) => {
+    setPetEvent((prev) => ({ type, nonce: (prev?.nonce ?? 0) + 1 }));
+  }, []);
 
   const showToast = useCallback((message: string, tone: 'success' | 'error' = 'success') => {
     setToast({ message, tone });
@@ -48,16 +75,23 @@ const ChatCraftWorkspace: React.FC = () => {
     }, 3000);
   }, []);
 
+  const clearUrlHash = useCallback(() => {
+    try {
+      const cleanUrl = `${window.location.pathname}${window.location.search}`;
+      window.history.replaceState(null, '', cleanUrl);
+    } catch {
+      // Ignore history API restrictions
+    }
+  }, []);
+
   useEffect(() => {
     const hash = window.location.hash;
     if (!hash || !hash.includes('config=')) return;
     const decoded = decodeConfigFromHash(hash);
     if (decoded.ok) {
-      setConfig(decoded.config);
-      setActivePresetId(null);
-      saveActiveConfig(decoded.config);
-      showToast(t('toast.urlLoaded'), 'success');
+      setPendingSharedConfig(decoded.config);
     } else {
+      clearUrlHash();
       showToast(t('toast.urlError'), 'error');
     }
     // Run once on initial mount
@@ -73,6 +107,7 @@ const ChatCraftWorkspace: React.FC = () => {
 
   const generatedCss = useMemo(() => generateYouTubeChatCss(config), [config]);
   const deferredCss = useDeferredValue(generatedCss);
+  const brightReadability = useMemo(() => evaluateBrightReadability(config), [config]);
 
   const commitConfig = useCallback((next: ChatThemeConfig, forceSnapshot = false) => {
     const now = Date.now();
@@ -107,32 +142,6 @@ const ChatCraftWorkspace: React.FC = () => {
     });
   }, [config]);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'TEXTAREA' ||
-          (target.tagName === 'INPUT' &&
-            ['text', 'number', 'search', 'url'].includes((target as HTMLInputElement).type)))
-      ) {
-        return;
-      }
-      const mod = e.ctrlKey || e.metaKey;
-      if (!mod) return;
-      const key = e.key.toLowerCase();
-      if (key === 'z' && !e.shiftKey) {
-        e.preventDefault();
-        handleUndo();
-      } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
-        e.preventDefault();
-        handleRedo();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleUndo, handleRedo]);
-
   const handleConfigChange = (next: ChatThemeConfig) => {
     commitConfig(next);
     setActivePresetId(null);
@@ -140,7 +149,9 @@ const ChatCraftWorkspace: React.FC = () => {
 
   const handleSelectPreset = (presetId: string, presetConfig: ChatThemeConfig) => {
     commitConfig(presetConfig, true);
+    setBaselineConfig(structuredClone(presetConfig));
     setActivePresetId(presetId);
+    emitPetEvent('preset-change');
   };
 
   const handleSaveCustomPreset = (name: string) => {
@@ -148,6 +159,7 @@ const ChatCraftWorkspace: React.FC = () => {
     setSavedPresets(updated);
     const saved = updated.find((p) => p.name.toLowerCase() === name.trim().toLowerCase());
     if (saved) setActivePresetId(saved.id);
+    setBaselineConfig(structuredClone(config));
     showToast(t('toast.presetSaved'), 'success');
   };
 
@@ -160,8 +172,10 @@ const ChatCraftWorkspace: React.FC = () => {
 
   const handleReset = () => {
     commitConfig(structuredClone(DEFAULT_THEME_CONFIG), true);
+    setBaselineConfig(structuredClone(DEFAULT_THEME_CONFIG));
     setActivePresetId(DEFAULT_PRESET_ID);
     showToast(t('toast.resetDone'), 'success');
+    emitPetEvent('reset');
   };
 
   const handleExportAllPresets = () => {
@@ -178,8 +192,14 @@ const ChatCraftWorkspace: React.FC = () => {
     showToast(t('toast.presetsExported'), 'success');
   };
 
+  const MAX_IMPORT_FILE_BYTES = 2 * 1024 * 1024;
+
   const handleImportAllPresetsFile = async (file: File) => {
     try {
+      if (file.size > MAX_IMPORT_FILE_BYTES) {
+        showToast(t('toast.jsonError'), 'error');
+        return;
+      }
       const text = await file.text();
       const parsed = importAllPresetsFromJson(text);
       if (!parsed.ok) {
@@ -209,13 +229,17 @@ const ChatCraftWorkspace: React.FC = () => {
 
   const handleImportJsonFile = async (file: File) => {
     try {
+      if (file.size > MAX_IMPORT_FILE_BYTES) {
+        showToast(t('toast.jsonError'), 'error');
+        return;
+      }
       const text = await file.text();
       const parsed = parseImportedJson(text);
       if (!parsed.ok) {
         showToast(t('toast.jsonError'), 'error');
         return;
       }
-      setConfig(parsed.config);
+      commitConfig(parsed.config, true);
       setActivePresetId(null);
       showToast(t('toast.jsonImported'), 'success');
     } catch {
@@ -240,6 +264,103 @@ const ChatCraftWorkspace: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isEditable = Boolean(
+        target &&
+          (target.isContentEditable ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            (target.tagName === 'INPUT' &&
+              ['text', 'number', 'search', 'url'].includes((target as HTMLInputElement).type)))
+      );
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+      const anyModalOpen = guideOpen || donateOpen || commandOpen;
+
+      if (mod && key === 'k') {
+        e.preventDefault();
+        setCommandOpen((open) => !open);
+        return;
+      }
+
+      if (isEditable) return;
+
+      if (mod && key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      } else if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) {
+        e.preventDefault();
+        handleRedo();
+      } else if (mod && e.shiftKey && key === 'c') {
+        e.preventDefault();
+        if (navigator.clipboard?.writeText) {
+          void navigator.clipboard
+            .writeText(generatedCss)
+            .then(() => {
+              showToast(t('toast.cssCopied'), 'success');
+              emitPetEvent('copy-success');
+            })
+            .catch(() => {
+              emitPetEvent('copy-error');
+            });
+        }
+      } else if (e.altKey && e.shiftKey && !mod && key === 'r') {
+        e.preventDefault();
+        handleReset();
+      } else if (e.altKey && !e.shiftKey && !mod && key === 'l') {
+        e.preventDefault();
+        setLocale(locale === 'en' ? 'id' : 'en');
+      } else if (e.altKey && !e.shiftKey && !mod && key === 's') {
+        e.preventDefault();
+        void handleShareUrl();
+      } else if (e.altKey && !e.shiftKey && !mod && key === 'e') {
+        e.preventDefault();
+        handleExportJson();
+      } else if (!mod && !e.altKey && !anyModalOpen && e.key === '?') {
+        e.preventDefault();
+        setGuideOpen(true);
+      } else if (!mod && !e.altKey && e.shiftKey && !anyModalOpen && key === 'r') {
+        e.preventDefault();
+        setToggleRaidSignal((n) => n + 1);
+      } else if (
+        !mod &&
+        !e.altKey &&
+        !e.shiftKey &&
+        !anyModalOpen &&
+        e.code === 'Space' &&
+        target?.tagName !== 'BUTTON'
+      ) {
+        e.preventDefault();
+        setToggleStreamSignal((n) => n + 1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  const handleApplySharedConfig = useCallback(
+    (stripCustomCss: boolean) => {
+      if (!pendingSharedConfig) return;
+      const next = stripCustomCss
+        ? { ...pendingSharedConfig, customCss: '' }
+        : pendingSharedConfig;
+      commitConfig(next, true);
+      setActivePresetId(null);
+      saveActiveConfig(next);
+      setPendingSharedConfig(null);
+      clearUrlHash();
+      showToast(t('toast.urlLoaded'), 'success');
+    },
+    [pendingSharedConfig, commitConfig, clearUrlHash, showToast, t]
+  );
+
+  const handleDiscardSharedConfig = useCallback(() => {
+    setPendingSharedConfig(null);
+    clearUrlHash();
+  }, [clearUrlHash]);
+
   return (
     <div
       className="min-h-screen xl:h-screen xl:overflow-hidden flex flex-col"
@@ -256,14 +377,88 @@ const ChatCraftWorkspace: React.FC = () => {
         onReset={handleReset}
         onShareUrl={handleShareUrl}
         onOpenGuide={() => setGuideOpen(true)}
+        onOpenCommandPalette={() => setCommandOpen(true)}
+        petHidden={petHidden}
+        onTogglePet={() => setPetHidden((prev) => !prev)}
       />
+
+      {pendingSharedConfig && (
+        <div
+          role="alert"
+          data-testid="shared-theme-banner"
+          className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 text-xs shrink-0"
+          style={{
+            backgroundColor: 'var(--color-card)',
+            borderColor: 'var(--color-accent)',
+            color: 'var(--color-foreground)',
+          }}
+        >
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span className="font-semibold">{t('sharedBanner.title')}</span>
+            {pendingSharedConfig.customCss.trim().length > 0 && (
+              <span className="text-[11px] font-medium text-amber-300">
+                {t('sharedBanner.customCssWarning')}
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {pendingSharedConfig.customCss.trim().length > 0 && (
+              <button
+                type="button"
+                onClick={() => handleApplySharedConfig(true)}
+                className="h-7 px-3 text-[11px] font-bold transition-opacity hover:opacity-90"
+                style={{
+                  backgroundColor: 'var(--color-accent)',
+                  color: 'var(--color-on-accent)',
+                }}
+              >
+                {t('sharedBanner.applyWithoutCss')}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => handleApplySharedConfig(false)}
+              className="h-7 border px-3 text-[11px] font-bold transition-colors hover:bg-white/10"
+              style={
+                pendingSharedConfig.customCss.trim().length > 0
+                  ? {
+                      backgroundColor: 'var(--color-background)',
+                      borderColor: 'var(--color-border)',
+                      color: 'var(--color-foreground)',
+                    }
+                  : {
+                      backgroundColor: 'var(--color-accent)',
+                      borderColor: 'transparent',
+                      color: 'var(--color-on-accent)',
+                    }
+              }
+            >
+              {t('sharedBanner.apply')}
+            </button>
+            <button
+              type="button"
+              onClick={handleDiscardSharedConfig}
+              className="h-7 border px-3 text-[11px] font-medium transition-colors hover:bg-white/10"
+              style={{
+                backgroundColor: 'var(--color-background)',
+                borderColor: 'var(--color-border)',
+                color: 'var(--color-muted-foreground)',
+              }}
+            >
+              {t('sharedBanner.discard')}
+            </button>
+          </div>
+        </div>
+      )}
 
       <main className="flex-1 min-h-0 flex flex-col xl:flex-row">
         <div className="flex flex-col md:flex-row flex-1 min-w-0 min-h-0">
           <div className="w-full md:w-auto shrink-0 md:h-[640px] xl:h-full min-h-0">
             <ControlPanel
               config={config}
+              baselineConfig={baselineConfig}
               activePresetId={activePresetId}
+              navigateTabSignal={navigateTabSignal}
               savedPresets={savedPresets}
               onChange={handleConfigChange}
               onSelectPreset={handleSelectPreset}
@@ -279,6 +474,7 @@ const ChatCraftWorkspace: React.FC = () => {
               onOpenDonate={() => setDonateOpen(true)}
               onTestAnimation={() => setTestMessageSignal((n) => n + 1)}
               onTestExitAnimation={() => setTestExitSignal((n) => n + 1)}
+              onTestSuperChatTiers={() => setTestAllTiersSignal((n) => n + 1)}
             />
           </div>
 
@@ -286,29 +482,82 @@ const ChatCraftWorkspace: React.FC = () => {
             <LivePreviewPanel
               css={generatedCss}
               messageLayout={config.layout.messageLayout}
+              chatDirection={config.layout.chatDirection}
               testMessageSignal={testMessageSignal}
               testExitSignal={testExitSignal}
+              toggleStreamSignal={toggleStreamSignal}
+              toggleRaidSignal={toggleRaidSignal}
+              testAllTiersSignal={testAllTiersSignal}
+              readability={brightReadability}
               exitDurationMs={config.animation.autoHideFadeMs}
+              onViewportChange={setPreviewViewport}
+              onExportPng={(ok) =>
+                showToast(ok ? t('toast.pngExported') : t('toast.pngError'), ok ? 'success' : 'error')
+              }
             />
           </div>
         </div>
 
         <CssOutputPanel
           css={deferredCss}
-          onCopySuccess={useCallback(() => showToast(t('toast.cssCopied'), 'success'), [showToast, t])}
+          onCopySuccess={useCallback(() => {
+            showToast(t('toast.cssCopied'), 'success');
+            emitPetEvent('copy-success');
+          }, [showToast, t, emitPetEvent])}
+          onCopyError={useCallback(() => emitPetEvent('copy-error'), [emitPetEvent])}
           onDownloadSuccess={useCallback(() => showToast(t('toast.cssDownloaded'), 'success'), [showToast, t])}
         />
       </main>
 
       <ObsGuideModal
         open={guideOpen}
+        viewport={previewViewport}
         onClose={() => setGuideOpen(false)}
         onCopyTemplate={() => showToast(t('toast.templateCopied'), 'success')}
       />
 
       <DonationModal open={donateOpen} onClose={() => setDonateOpen(false)} />
 
+      <CommandPalette
+        open={commandOpen}
+        savedPresets={savedPresets}
+        canUndo={past.length > 0}
+        canRedo={future.length > 0}
+        onClose={() => setCommandOpen(false)}
+        onNavigateTab={(tab) => setNavigateTabSignal((prev) => ({ tab, nonce: (prev?.nonce ?? 0) + 1 }))}
+        onSelectPreset={handleSelectPreset}
+        onCopyCss={() => {
+          if (navigator.clipboard?.writeText) {
+            void navigator.clipboard
+              .writeText(generatedCss)
+              .then(() => {
+                showToast(t('toast.cssCopied'), 'success');
+                emitPetEvent('copy-success');
+              })
+              .catch(() => {
+                emitPetEvent('copy-error');
+              });
+          }
+        }}
+        onToggleStream={() => setToggleStreamSignal((n) => n + 1)}
+        onToggleRaid={() => setToggleRaidSignal((n) => n + 1)}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
+        onReset={handleReset}
+        onShareUrl={handleShareUrl}
+        onExportJson={handleExportJson}
+        onOpenGuide={() => setGuideOpen(true)}
+      />
+
       <Toast toast={toast} onDismiss={() => setToast(null)} />
+
+      {/* Studio-only mascot overlay — strictly isolated from OBS CSS export */}
+      <StudioPetOverlay
+        suppressed={guideOpen || donateOpen || commandOpen}
+        petEvent={petEvent}
+        hidden={petHidden}
+        onHiddenChange={setPetHidden}
+      />
     </div>
   );
 };

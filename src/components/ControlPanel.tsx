@@ -1,14 +1,27 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  AlignLeft,
+  AlignRight,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Ban,
+  Cloud,
   Code2,
+  Contrast,
   Download,
+  FlipVertical2,
   Gift,
+  Globe,
   ImagePlus,
   LayoutTemplate,
+  Monitor,
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
+  RotateCcw,
   Sparkles,
   Trash2,
   Type,
@@ -16,11 +29,14 @@ import {
   UserCircle2,
   Users,
   Wand2,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
-import { GOOGLE_FONTS } from '../data/fonts';
+import { DEFAULT_THEME_CONFIG } from '../data/presets';
+import { resolveCornerRadii } from '../engine/cssGenerator';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
-import { compressImageFileToDataUrl, estimateDataUrlKb } from '../lib/imageCodec';
+import { compressImageFileToDataUrl, estimateDataUrlKb, sanitizeCssImageUrl } from '../lib/imageCodec';
 import { extractPaletteFromImage } from '../lib/paletteExtractor';
 import type {
   ChatThemeConfig,
@@ -29,15 +45,17 @@ import type {
   SpecialEventConfig,
 } from '../types/theme';
 import {
+  CardSelectControl,
   ColorControl,
   SectionCard,
-  SelectControl,
+  SegmentedControl,
   SliderControl,
   ToggleControl,
 } from './controls/ControlPrimitives';
+import { FontPickerControl } from './controls/FontPickerControl';
 import { PresetGallery } from './PresetGallery';
 
-type TabId =
+export type ControlTabId =
   | 'presets'
   | 'layout'
   | 'typography'
@@ -47,9 +65,13 @@ type TabId =
   | 'animation'
   | 'customCss';
 
+type TabId = ControlTabId;
+
 interface ControlPanelProps {
   config: ChatThemeConfig;
+  baselineConfig?: ChatThemeConfig;
   activePresetId: string | null;
+  navigateTabSignal?: { tab: ControlTabId; nonce: number } | null;
   savedPresets: SavedPreset[];
   onChange: (next: ChatThemeConfig) => void;
   onSelectPreset: (presetId: string, config: ChatThemeConfig) => void;
@@ -63,6 +85,7 @@ interface ControlPanelProps {
   onOpenDonate?: () => void;
   onTestAnimation?: () => void;
   onTestExitAnimation?: () => void;
+  onTestSuperChatTiers?: () => void;
 }
 
 const TABS: Array<{ id: TabId; labelKey: TranslationKey; icon: React.ComponentType<{ className?: string }> }> = [
@@ -78,7 +101,9 @@ const TABS: Array<{ id: TabId; labelKey: TranslationKey; icon: React.ComponentTy
 
 export const ControlPanel: React.FC<ControlPanelProps> = ({
   config,
+  baselineConfig = DEFAULT_THEME_CONFIG,
   activePresetId,
+  navigateTabSignal,
   savedPresets,
   onChange,
   onSelectPreset,
@@ -92,13 +117,65 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   onOpenDonate,
   onTestAnimation,
   onTestExitAnimation,
+  onTestSuperChatTiers,
 }) => {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<TabId>('presets');
+  const [animSubTab, setAnimSubTab] = useState<'entrance' | 'exit'>('entrance');
+  const [advancedCornersOpen, setAdvancedCornersOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    if (!navigateTabSignal) return;
+    setActiveTab(navigateTabSignal.tab);
+    setCollapsed(false);
+  }, [navigateTabSignal]);
   const [cardImageError, setCardImageError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cardImageInputRef = useRef<HTMLInputElement | null>(null);
+
+  const modifiedTabs = useMemo<Record<TabId, boolean>>(
+    () => ({
+      presets: false,
+      layout: JSON.stringify(config.layout) !== JSON.stringify(baselineConfig.layout),
+      typography: JSON.stringify(config.typography) !== JSON.stringify(baselineConfig.typography),
+      avatarMeta:
+        JSON.stringify(config.avatarAndMeta) !== JSON.stringify(baselineConfig.avatarAndMeta),
+      roles: JSON.stringify(config.roles) !== JSON.stringify(baselineConfig.roles),
+      events: JSON.stringify(config.events) !== JSON.stringify(baselineConfig.events),
+      animation: JSON.stringify(config.animation) !== JSON.stringify(baselineConfig.animation),
+      customCss: config.customCss !== baselineConfig.customCss,
+    }),
+    [config, baselineConfig]
+  );
+
+  const handleResetActiveTab = () => {
+    switch (activeTab) {
+      case 'layout':
+        onChange({ ...config, layout: structuredClone(baselineConfig.layout) });
+        break;
+      case 'typography':
+        onChange({ ...config, typography: structuredClone(baselineConfig.typography) });
+        break;
+      case 'avatarMeta':
+        onChange({ ...config, avatarAndMeta: structuredClone(baselineConfig.avatarAndMeta) });
+        break;
+      case 'roles':
+        onChange({ ...config, roles: structuredClone(baselineConfig.roles) });
+        break;
+      case 'events':
+        onChange({ ...config, events: structuredClone(baselineConfig.events) });
+        break;
+      case 'animation':
+        onChange({ ...config, animation: structuredClone(baselineConfig.animation) });
+        break;
+      case 'customCss':
+        onChange({ ...config, customCss: baselineConfig.customCss });
+        break;
+      default:
+        break;
+    }
+  };
 
   const handleCardImageUpload = async (file: File) => {
     setCardImageError(null);
@@ -117,8 +194,10 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
     });
   };
 
+  const safeCardImageUrl = sanitizeCssImageUrl(config.layout.cardImageUrl);
+
   const handleMatchColorsFromImage = async () => {
-    const src = config.layout.cardImageUrl?.trim();
+    const src = safeCardImageUrl;
     if (!src) return;
     const palette = await extractPaletteFromImage(src);
     if (!palette) {
@@ -132,6 +211,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         containerBgColor: palette.cardBg,
         borderColor: palette.borderColor,
         accentBorderLeftColor: palette.accentColor,
+        accentBorderRightColor: palette.accentColor,
       },
       typography: {
         ...config.typography,
@@ -197,7 +277,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         className={`flex sm:flex-col border-b sm:border-b-0 shrink-0 transition-[width] duration-200 ease-out ${
           collapsed
             ? 'sm:w-14 overflow-x-auto sm:overflow-hidden'
-            : 'sm:border-r sm:w-[180px] overflow-x-auto sm:overflow-hidden'
+            : 'sm:border-r sm:w-[170px] overflow-x-auto sm:overflow-hidden'
         }`}
         style={{
           backgroundColor: 'var(--color-background)',
@@ -261,6 +341,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         >
           {TABS.map(({ id, labelKey, icon: Icon }) => {
             const selected = activeTab === id;
+            const isModified = modifiedTabs[id];
             const label = t(labelKey);
             return (
               <button
@@ -276,7 +357,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                   setActiveTab(id);
                   if (collapsed) setCollapsed(false);
                 }}
-                className={`inline-flex h-8 items-center whitespace-nowrap text-xs font-medium transition-colors duration-150 ${
+                className={`relative inline-flex h-8 items-center whitespace-nowrap text-xs font-medium transition-colors duration-150 ${
                   collapsed ? 'w-8 justify-center px-0' : 'gap-2 px-2.5 text-left'
                 } ${
                   selected ? 'font-semibold' : 'hover:bg-white/[0.07] hover:text-slate-100'
@@ -287,7 +368,21 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 }}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                {!collapsed && <span>{label}</span>}
+                {!collapsed && <span className="flex-1 truncate">{label}</span>}
+                {isModified && (
+                  <span
+                    className={
+                      collapsed
+                        ? 'absolute top-1.5 right-1.5 h-1.5 w-1.5'
+                        : 'inline-block h-1.5 w-1.5 shrink-0'
+                    }
+                    style={{
+                      borderRadius: '9999px',
+                      backgroundColor: selected ? 'var(--color-on-secondary)' : 'var(--color-accent)',
+                    }}
+                    aria-hidden="true"
+                  />
+                )}
               </button>
             );
           })}
@@ -296,7 +391,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         {(onImportJsonFile || onExportJson) && (
           <>
             <div
-              className="hidden sm:block my-1 h-px w-full shrink-0"
+              data-pet-ledge="sidebar-divider"
+              className="hidden sm:block -mx-3 my-1 h-px w-[calc(100%+1.5rem)] self-stretch shrink-0"
               style={{ backgroundColor: 'var(--color-border)' }}
             />
             <div className={`flex sm:flex-col gap-2 ${collapsed ? 'items-center' : ''}`}>
@@ -350,6 +446,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
         {onOpenDonate && (
           <div
+            data-pet-bed="true"
+            data-pet-ledge="pet-bed"
             className={`flex items-center shrink-0 p-3 sm:h-14 sm:border-t ${
               collapsed ? 'justify-center sm:w-full' : ''
             }`}
@@ -360,8 +458,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
               onClick={onOpenDonate}
               aria-label={collapsed ? t('donate.trigger') : undefined}
               title={t('donate.trigger')}
-              className={`inline-flex h-8 items-center justify-center whitespace-nowrap border border-dashed text-xs font-bold transition-colors duration-150 hover:bg-red-500/15 ${
-                collapsed ? 'w-8 px-0' : 'w-full gap-2 px-2 text-left'
+              className={`inline-flex h-8 items-center justify-center whitespace-nowrap border border-dashed text-[11px] font-bold transition-colors duration-150 hover:bg-red-500/15 ${
+                collapsed ? 'w-8 px-0' : 'w-full gap-2 px-2.5 text-left'
               }`}
               style={{
                 borderColor: 'var(--color-destructive)',
@@ -398,6 +496,33 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             activeTab === 'customCss' ? 'flex-1 min-h-0' : ''
           }`}
         >
+        {activeTab !== 'presets' && modifiedTabs[activeTab] && (
+          <div
+            className="flex items-center justify-between gap-2 border px-3 py-3 shrink-0"
+            style={{
+              backgroundColor: 'var(--color-background)',
+              borderColor: 'var(--color-border)',
+            }}
+          >
+            <span className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: 'var(--color-muted-foreground)' }}>
+              <span
+                className="inline-block h-1.5 w-1.5 shrink-0"
+                style={{ borderRadius: '9999px', backgroundColor: 'var(--color-accent)' }}
+                aria-hidden="true"
+              />
+              <span>{t('controls.modified')}</span>
+            </span>
+            <button
+              type="button"
+              onClick={handleResetActiveTab}
+              className="inline-flex h-6 items-center gap-1 border border-[var(--color-border)] bg-[var(--color-card)] px-2 text-[11px] font-semibold transition-colors hover:bg-white/10"
+              style={{ color: 'var(--color-foreground)' }}
+            >
+              <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>{t('controls.resetTab')}</span>
+            </button>
+          </div>
+        )}
         {activeTab === 'presets' && (
           <PresetGallery
             activePresetId={activePresetId}
@@ -413,25 +538,120 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         {activeTab === 'layout' && (
           <>
             <SectionCard title={t('layout.structureTitle')}>
-              <SelectControl
+              <SegmentedControl
                 label={t('layout.alignment')}
                 value={config.layout.alignment}
                 options={[
-                  { value: 'left', label: t('layout.alignLeft') },
-                  { value: 'right', label: t('layout.alignRight') },
+                  { value: 'left', label: t('layout.alignLeft'), icon: <AlignLeft className="h-3.5 w-3.5" /> },
+                  { value: 'right', label: t('layout.alignRight'), icon: <AlignRight className="h-3.5 w-3.5" /> },
                 ]}
-                onChange={(v) => updateLayout('alignment', v as 'left' | 'right')}
+                onChange={(v) => updateLayout('alignment', v)}
               />
-              <SelectControl
+              <CardSelectControl
                 label={t('layout.messageLayout')}
                 value={config.layout.messageLayout}
+                columns={3}
                 options={[
-                  { value: 'inline', label: t('layout.flowInline') },
-                  { value: 'stacked', label: t('layout.flowStacked') },
-                  { value: 'horizontal', label: t('layout.flowHorizontal') },
+                  {
+                    value: 'inline',
+                    label: t('layout.flowInline'),
+                    preview: (
+                      <div
+                        className="flex h-10 w-full flex-col justify-center gap-1 border px-1.5"
+                        style={{
+                          backgroundColor: 'var(--color-input-bg)',
+                          borderColor: 'var(--color-border)',
+                        }}
+                      >
+                        <div className="flex items-center gap-1">
+                          <span className="h-2 w-2 shrink-0" style={{ backgroundColor: 'var(--color-accent)', borderRadius: '9999px' }} />
+                          <span className="h-1.5 w-4 shrink-0" style={{ backgroundColor: 'var(--color-foreground)', opacity: 0.7 }} />
+                          <span className="h-1.5 flex-1" style={{ backgroundColor: 'var(--color-muted-foreground)', opacity: 0.45 }} />
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <span className="h-2 w-2 shrink-0" style={{ backgroundColor: 'var(--color-muted-foreground)', opacity: 0.6, borderRadius: '9999px' }} />
+                          <span className="h-1.5 w-3 shrink-0" style={{ backgroundColor: 'var(--color-foreground)', opacity: 0.55 }} />
+                          <span className="h-1.5 flex-1" style={{ backgroundColor: 'var(--color-muted-foreground)', opacity: 0.35 }} />
+                        </div>
+                      </div>
+                    ),
+                  },
+                  {
+                    value: 'stacked',
+                    label: t('layout.flowStacked'),
+                    preview: (
+                      <div
+                        className="flex h-10 w-full flex-col justify-center gap-1 border px-1.5"
+                        style={{
+                          backgroundColor: 'var(--color-input-bg)',
+                          borderColor: 'var(--color-border)',
+                        }}
+                      >
+                        <div className="flex items-center gap-1">
+                          <span className="h-2 w-2 shrink-0" style={{ backgroundColor: 'var(--color-accent)', borderRadius: '9999px' }} />
+                          <span className="h-1.5 w-6" style={{ backgroundColor: 'var(--color-foreground)', opacity: 0.75 }} />
+                        </div>
+                        <div className="h-1.5 w-full" style={{ backgroundColor: 'var(--color-muted-foreground)', opacity: 0.45 }} />
+                        <div className="h-1.5 w-3/4" style={{ backgroundColor: 'var(--color-muted-foreground)', opacity: 0.3 }} />
+                      </div>
+                    ),
+                  },
+                  {
+                    value: 'horizontal',
+                    label: t('layout.flowHorizontal'),
+                    preview: (
+                      <div
+                        className="flex h-10 w-full items-end gap-1 border p-1.5"
+                        style={{
+                          backgroundColor: 'var(--color-input-bg)',
+                          borderColor: 'var(--color-border)',
+                        }}
+                      >
+                        <div
+                          className="flex flex-1 items-center gap-1 border px-1 py-1"
+                          style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-card)' }}
+                        >
+                          <span className="h-1.5 w-1.5 shrink-0" style={{ backgroundColor: 'var(--color-accent)', borderRadius: '9999px' }} />
+                          <span className="h-1 flex-1" style={{ backgroundColor: 'var(--color-foreground)', opacity: 0.6 }} />
+                        </div>
+                        <div
+                          className="flex flex-1 items-center gap-1 border px-1 py-1"
+                          style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-card)' }}
+                        >
+                          <span className="h-1.5 w-1.5 shrink-0" style={{ backgroundColor: 'var(--color-muted-foreground)', opacity: 0.7, borderRadius: '9999px' }} />
+                          <span className="h-1 flex-1" style={{ backgroundColor: 'var(--color-muted-foreground)', opacity: 0.45 }} />
+                        </div>
+                      </div>
+                    ),
+                  },
                 ]}
-                onChange={(v) => updateLayout('messageLayout', v as ChatThemeConfig['layout']['messageLayout'])}
+                onChange={(v) => updateLayout('messageLayout', v)}
               />
+              {config.layout.messageLayout !== 'horizontal' && (
+                <SegmentedControl
+                  label={t('layout.chatDirection')}
+                  value={config.layout.chatDirection ?? 'bottom-up'}
+                  options={[
+                    { value: 'bottom-up', label: t('layout.dirBottomUp'), icon: <ArrowUp className="h-3.5 w-3.5" /> },
+                    { value: 'top-down', label: t('layout.dirTopDown'), icon: <ArrowDown className="h-3.5 w-3.5" /> },
+                  ]}
+                  onChange={(v) => updateLayout('chatDirection', v)}
+                />
+              )}
+              {config.layout.messageLayout === 'inline' && (
+                <SegmentedControl
+                  label={t('layout.inlineSeparator')}
+                  value={config.layout.inlineSeparator ?? 'none'}
+                  options={[
+                    { value: 'none', label: t('layout.sepNone') },
+                    { value: 'colon', label: ':' },
+                    { value: 'dash', label: '—' },
+                    { value: 'arrow', label: '›' },
+                    { value: 'dot', label: '·' },
+                  ]}
+                  onChange={(v) => updateLayout('inlineSeparator', v)}
+                />
+              )}
               <SliderControl
                 label={t('layout.messageGap')}
                 value={config.layout.messageGap}
@@ -524,14 +744,48 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     borderColor: 'var(--color-border)',
                   }}
                 >
-                  <SelectControl
+                  <CardSelectControl
                     label={t('layout.cardImageMode')}
                     value={config.layout.cardImageMode ?? 'fill'}
+                    columns={2}
                     options={[
-                      { value: 'fill', label: t('layout.cardImageFill') },
-                      { value: 'frame', label: t('layout.cardImageFrame') },
+                      {
+                        value: 'fill',
+                        label: t('layout.cardImageFill'),
+                        preview: (
+                          <div
+                            className="flex h-10 w-full flex-col justify-center gap-1 border px-2"
+                            style={{
+                              borderColor: 'var(--color-border)',
+                              background:
+                                'linear-gradient(135deg, rgba(212,249,42,0.28) 0%, rgba(56,189,248,0.22) 100%)',
+                            }}
+                          >
+                            <span className="h-1.5 w-8" style={{ backgroundColor: 'var(--color-foreground)', opacity: 0.85 }} />
+                            <span className="h-1.5 w-12" style={{ backgroundColor: 'var(--color-foreground)', opacity: 0.45 }} />
+                          </div>
+                        ),
+                      },
+                      {
+                        value: 'frame',
+                        label: t('layout.cardImageFrame'),
+                        preview: (
+                          <div
+                            className="relative flex h-10 w-full items-center justify-center p-1.5"
+                            style={{
+                              border: '3px solid var(--color-accent)',
+                              backgroundColor: 'var(--color-input-bg)',
+                            }}
+                          >
+                            <div className="flex w-full flex-col gap-1">
+                              <span className="h-1.5 w-7" style={{ backgroundColor: 'var(--color-foreground)', opacity: 0.8 }} />
+                              <span className="h-1.5 w-11" style={{ backgroundColor: 'var(--color-muted-foreground)', opacity: 0.5 }} />
+                            </div>
+                          </div>
+                        ),
+                      },
                     ]}
-                    onChange={(v) => updateLayout('cardImageMode', v as 'fill' | 'frame')}
+                    onChange={(v) => updateLayout('cardImageMode', v)}
                   />
 
                   <div className="flex items-center gap-2">
@@ -554,7 +808,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                       <ImagePlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>{t('layout.cardImageUpload')}</span>
                     </button>
-                    {config.layout.cardImageUrl && (
+                    {safeCardImageUrl && (
                       <button
                         type="button"
                         aria-label={t('layout.cardImageRemove')}
@@ -570,7 +824,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     )}
                   </div>
 
-                  {config.layout.cardImageUrl?.startsWith('data:') ? (
+                  {safeCardImageUrl && (
                     <div
                       className="flex items-center gap-2 border p-1.5"
                       style={{
@@ -579,7 +833,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                       }}
                     >
                       <img
-                        src={config.layout.cardImageUrl}
+                        src={safeCardImageUrl}
                         alt="Card image preview"
                         className="h-8 w-12 shrink-0 border border-white/10 object-cover"
                       />
@@ -587,25 +841,9 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                         className="font-mono-code text-[11px] truncate"
                         style={{ color: 'var(--color-muted-foreground)' }}
                       >
-                        {t('layout.cardImageEmbedded')} ({estimateDataUrlKb(config.layout.cardImageUrl)} KB)
+                        {t('layout.cardImageEmbedded')} ({estimateDataUrlKb(safeCardImageUrl)} KB)
                       </span>
                     </div>
-                  ) : (
-                    <input
-                      type="url"
-                      value={config.layout.cardImageUrl ?? ''}
-                      onChange={(e) => {
-                        setCardImageError(null);
-                        updateLayout('cardImageUrl', e.target.value);
-                      }}
-                      placeholder={t('layout.cardImageUrlPlaceholder')}
-                      className="h-8 w-full border px-2.5 text-xs"
-                      style={{
-                        backgroundColor: 'var(--color-input-bg)',
-                        borderColor: 'var(--color-border)',
-                        color: 'var(--color-foreground)',
-                      }}
-                    />
                   )}
 
                   <p className="text-[10px] leading-snug" style={{ color: 'var(--color-muted-foreground)' }}>
@@ -618,7 +856,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     </p>
                   )}
 
-                  {config.layout.cardImageUrl && (
+                  {safeCardImageUrl && (
                     <button
                       type="button"
                       onClick={() => void handleMatchColorsFromImage()}
@@ -661,8 +899,207 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 value={config.layout.borderRadius}
                 min={0}
                 max={28}
-                onChange={(v) => updateLayout('borderRadius', v)}
+                onChange={(v) => {
+                  const nextLayout: ChatThemeConfig['layout'] = {
+                    ...config.layout,
+                    borderRadius: v,
+                  };
+                  if ((config.layout.borderRadiusStyle ?? 'uniform') !== 'custom') {
+                    nextLayout.borderRadiusCorners = resolveCornerRadii(nextLayout);
+                  }
+                  onChange({ ...config, layout: nextLayout });
+                }}
               />
+              <CardSelectControl
+                label={t('layout.cornerStyle')}
+                value={config.layout.borderRadiusStyle ?? 'uniform'}
+                columns={3}
+                options={[
+                  {
+                    value: 'uniform',
+                    label: t('layout.cornerUniform'),
+                    preview: (
+                      <div className="flex h-7 w-full items-center justify-center">
+                        <div
+                          className="h-5 w-10 border-2"
+                          style={{
+                            borderRadius: '8px',
+                            borderColor:
+                              (config.layout.borderRadiusStyle ?? 'uniform') === 'uniform'
+                                ? 'var(--color-accent)'
+                                : 'var(--color-muted-foreground)',
+                            backgroundColor: 'var(--color-muted)',
+                          }}
+                        />
+                      </div>
+                    ),
+                  },
+                  {
+                    value: 'bubble-bl',
+                    label: t('layout.cornerBubbleBL'),
+                    preview: (
+                      <div className="flex h-7 w-full items-center justify-center">
+                        <div
+                          className="h-5 w-10 border-2"
+                          style={{
+                            borderRadius: '8px 8px 8px 1px',
+                            borderColor:
+                              config.layout.borderRadiusStyle === 'bubble-bl'
+                                ? 'var(--color-accent)'
+                                : 'var(--color-muted-foreground)',
+                            backgroundColor: 'var(--color-muted)',
+                          }}
+                        />
+                      </div>
+                    ),
+                  },
+                  {
+                    value: 'bubble-br',
+                    label: t('layout.cornerBubbleBR'),
+                    preview: (
+                      <div className="flex h-7 w-full items-center justify-center">
+                        <div
+                          className="h-5 w-10 border-2"
+                          style={{
+                            borderRadius: '8px 8px 1px 8px',
+                            borderColor:
+                              config.layout.borderRadiusStyle === 'bubble-br'
+                                ? 'var(--color-accent)'
+                                : 'var(--color-muted-foreground)',
+                            backgroundColor: 'var(--color-muted)',
+                          }}
+                        />
+                      </div>
+                    ),
+                  },
+                  {
+                    value: 'bubble-tl',
+                    label: t('layout.cornerBubbleTL'),
+                    preview: (
+                      <div className="flex h-7 w-full items-center justify-center">
+                        <div
+                          className="h-5 w-10 border-2"
+                          style={{
+                            borderRadius: '1px 8px 8px 8px',
+                            borderColor:
+                              config.layout.borderRadiusStyle === 'bubble-tl'
+                                ? 'var(--color-accent)'
+                                : 'var(--color-muted-foreground)',
+                            backgroundColor: 'var(--color-muted)',
+                          }}
+                        />
+                      </div>
+                    ),
+                  },
+                  {
+                    value: 'diagonal',
+                    label: t('layout.cornerDiagonal'),
+                    preview: (
+                      <div className="flex h-7 w-full items-center justify-center">
+                        <div
+                          className="h-5 w-10 border-2"
+                          style={{
+                            borderRadius: '8px 1px 8px 1px',
+                            borderColor:
+                              config.layout.borderRadiusStyle === 'diagonal'
+                                ? 'var(--color-accent)'
+                                : 'var(--color-muted-foreground)',
+                            backgroundColor: 'var(--color-muted)',
+                          }}
+                        />
+                      </div>
+                    ),
+                  },
+                  {
+                    value: 'custom',
+                    label: t('layout.cornerCustom'),
+                    preview: (
+                      <div className="flex h-7 w-full items-center justify-center">
+                        <div
+                          className="h-5 w-10 border-2 border-dashed"
+                          style={{
+                            borderRadius: '10px 3px 10px 1px',
+                            borderColor:
+                              config.layout.borderRadiusStyle === 'custom'
+                                ? 'var(--color-accent)'
+                                : 'var(--color-muted-foreground)',
+                            backgroundColor: 'var(--color-muted)',
+                          }}
+                        />
+                      </div>
+                    ),
+                  },
+                ]}
+                onChange={(v) => {
+                  const nextLayout: ChatThemeConfig['layout'] = {
+                    ...config.layout,
+                    borderRadiusStyle: v,
+                  };
+                  if (v === 'custom') {
+                    nextLayout.borderRadiusCorners = resolveCornerRadii(config.layout);
+                    setAdvancedCornersOpen(true);
+                  } else {
+                    nextLayout.borderRadiusCorners = resolveCornerRadii(nextLayout);
+                  }
+                  onChange({ ...config, layout: nextLayout });
+                }}
+              />
+              <ToggleControl
+                label={t('layout.cornerAdvanced')}
+                checked={advancedCornersOpen || config.layout.borderRadiusStyle === 'custom'}
+                onChange={(v) => setAdvancedCornersOpen(v)}
+              />
+              {(advancedCornersOpen || config.layout.borderRadiusStyle === 'custom') && (() => {
+                const corners = resolveCornerRadii(config.layout);
+                const updateCorner = (corner: 'tl' | 'tr' | 'br' | 'bl', val: number) => {
+                  onChange({
+                    ...config,
+                    layout: {
+                      ...config.layout,
+                      borderRadiusStyle: 'custom',
+                      borderRadiusCorners: { ...corners, [corner]: val },
+                    },
+                  });
+                };
+                return (
+                  <div
+                    className="flex flex-col gap-2 border p-2.5"
+                    style={{
+                      backgroundColor: 'var(--color-background)',
+                      borderColor: 'var(--color-border)',
+                    }}
+                  >
+                    <SliderControl
+                      label={t('layout.cornerTL')}
+                      value={corners.tl}
+                      min={0}
+                      max={28}
+                      onChange={(v) => updateCorner('tl', v)}
+                    />
+                    <SliderControl
+                      label={t('layout.cornerTR')}
+                      value={corners.tr}
+                      min={0}
+                      max={28}
+                      onChange={(v) => updateCorner('tr', v)}
+                    />
+                    <SliderControl
+                      label={t('layout.cornerBR')}
+                      value={corners.br}
+                      min={0}
+                      max={28}
+                      onChange={(v) => updateCorner('br', v)}
+                    />
+                    <SliderControl
+                      label={t('layout.cornerBL')}
+                      value={corners.bl}
+                      min={0}
+                      max={28}
+                      onChange={(v) => updateCorner('bl', v)}
+                    />
+                  </div>
+                );
+              })()}
               <SliderControl
                 label={t('layout.borderWidth')}
                 value={config.layout.borderWidth}
@@ -674,6 +1111,56 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 label={t('layout.borderColor')}
                 value={config.layout.borderColor}
                 onChange={(v) => updateLayout('borderColor', v)}
+              />
+              <CardSelectControl
+                label={t('layout.borderStyle')}
+                value={config.layout.borderStyle}
+                columns={3}
+                options={[
+                  {
+                    value: 'solid',
+                    label: t('layout.borderSolid'),
+                    preview: (
+                      <div className="flex h-6 w-full items-center justify-center px-1">
+                        <div
+                          className="w-full"
+                          style={{
+                            borderTop: `2px solid ${config.layout.borderStyle === 'solid' ? 'var(--color-accent)' : 'var(--color-muted-foreground)'}`,
+                          }}
+                        />
+                      </div>
+                    ),
+                  },
+                  {
+                    value: 'dashed',
+                    label: t('layout.borderDashed'),
+                    preview: (
+                      <div className="flex h-6 w-full items-center justify-center px-1">
+                        <div
+                          className="w-full"
+                          style={{
+                            borderTop: `2px dashed ${config.layout.borderStyle === 'dashed' ? 'var(--color-accent)' : 'var(--color-muted-foreground)'}`,
+                          }}
+                        />
+                      </div>
+                    ),
+                  },
+                  {
+                    value: 'dotted',
+                    label: t('layout.borderDotted'),
+                    preview: (
+                      <div className="flex h-6 w-full items-center justify-center px-1">
+                        <div
+                          className="w-full"
+                          style={{
+                            borderTop: `2px dotted ${config.layout.borderStyle === 'dotted' ? 'var(--color-accent)' : 'var(--color-muted-foreground)'}`,
+                          }}
+                        />
+                      </div>
+                    ),
+                  },
+                ]}
+                onChange={(v) => updateLayout('borderStyle', v)}
               />
               <SliderControl
                 label={t('layout.accentLeftWidth')}
@@ -687,18 +1174,100 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 value={config.layout.accentBorderLeftColor}
                 onChange={(v) => updateLayout('accentBorderLeftColor', v)}
               />
-              <SelectControl
+              <SliderControl
+                label={t('layout.accentRightWidth')}
+                value={config.layout.accentBorderRightWidth ?? 0}
+                min={0}
+                max={8}
+                onChange={(v) => updateLayout('accentBorderRightWidth', v)}
+              />
+              <ColorControl
+                label={t('layout.accentRightColor')}
+                value={config.layout.accentBorderRightColor ?? config.layout.accentBorderLeftColor}
+                onChange={(v) => updateLayout('accentBorderRightColor', v)}
+              />
+              <CardSelectControl
                 label={t('layout.shadowPreset')}
                 value={config.layout.shadowPreset}
+                columns={2}
                 options={[
-                  { value: 'none', label: t('layout.shadowNone') },
-                  { value: 'soft', label: t('layout.shadowSoft') },
-                  { value: 'hard', label: t('layout.shadowHard') },
-                  { value: 'neon', label: t('layout.shadowNeon') },
+                  {
+                    value: 'none',
+                    label: t('layout.shadowNone'),
+                    preview: (
+                      <div
+                        className="flex h-10 w-full items-center justify-center"
+                        style={{ backgroundColor: 'var(--color-muted)' }}
+                      >
+                        <div
+                          className="h-5 w-12 border"
+                          style={{
+                            backgroundColor: 'var(--color-card)',
+                            borderColor: 'var(--color-border)',
+                          }}
+                        />
+                      </div>
+                    ),
+                  },
+                  {
+                    value: 'soft',
+                    label: t('layout.shadowSoft'),
+                    preview: (
+                      <div
+                        className="flex h-10 w-full items-center justify-center"
+                        style={{ backgroundColor: 'var(--color-muted)' }}
+                      >
+                        <div
+                          className="h-5 w-12 border"
+                          style={{
+                            backgroundColor: 'var(--color-card)',
+                            borderColor: 'var(--color-border)',
+                            boxShadow: '0 4px 10px rgba(0, 0, 0, 0.7)',
+                          }}
+                        />
+                      </div>
+                    ),
+                  },
+                  {
+                    value: 'hard',
+                    label: t('layout.shadowHard'),
+                    preview: (
+                      <div
+                        className="flex h-10 w-full items-center justify-center"
+                        style={{ backgroundColor: 'var(--color-muted)' }}
+                      >
+                        <div
+                          className="h-5 w-12 border"
+                          style={{
+                            backgroundColor: 'var(--color-card)',
+                            borderColor: 'var(--color-border)',
+                            boxShadow: `3px 3px 0px ${config.layout.shadowColor || '#000000'}`,
+                          }}
+                        />
+                      </div>
+                    ),
+                  },
+                  {
+                    value: 'neon',
+                    label: t('layout.shadowNeon'),
+                    preview: (
+                      <div
+                        className="flex h-10 w-full items-center justify-center"
+                        style={{ backgroundColor: 'var(--color-muted)' }}
+                      >
+                        <div
+                          className="h-5 w-12 border"
+                          style={{
+                            backgroundColor: 'var(--color-card)',
+                            borderColor: 'var(--color-border)',
+                            boxShadow: `0 0 10px ${config.layout.shadowColor || '#D4F92A'}`,
+                          }}
+                        />
+                      </div>
+                    ),
+                  },
                 ]}
-                onChange={(v) =>
-                  updateLayout('shadowPreset', v as ChatThemeConfig['layout']['shadowPreset'])
-                }
+                onChange={(v) => updateLayout('shadowPreset', v)}
               />
               <ColorControl
                 label={t('layout.shadowColor')}
@@ -755,20 +1324,21 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         {activeTab === 'typography' && (
           <>
             <SectionCard title={t('typo.fontTitle')}>
-              <SelectControl
+              <SegmentedControl
                 label={t('typo.fontSource')}
                 value={config.typography.fontSource}
                 options={[
-                  { value: 'google', label: t('typo.sourceGoogle') },
-                  { value: 'custom', label: t('typo.sourceCustom') },
+                  { value: 'google', label: t('typo.sourceGoogle'), icon: <Globe className="h-3.5 w-3.5" /> },
+                  { value: 'custom', label: t('typo.sourceCustom'), icon: <Monitor className="h-3.5 w-3.5" /> },
                 ]}
-                onChange={(v) => updateTypography('fontSource', v as 'google' | 'custom')}
+                onChange={(v) => updateTypography('fontSource', v)}
               />
               {config.typography.fontSource === 'google' ? (
-                <SelectControl
+                <FontPickerControl
                   label={t('typo.googleFont')}
                   value={config.typography.fontFamily}
-                  options={GOOGLE_FONTS.map((f) => ({ value: f.family, label: f.family }))}
+                  searchPlaceholder={t('typo.fontSearchPlaceholder')}
+                  useCustomLabel={t('typo.useCustomGoogleFont')}
                   onChange={(v) => updateTypography('fontFamily', v)}
                 />
               ) : (
@@ -809,20 +1379,21 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
               />
               {config.typography.useSeparateAuthorFont && (
                 <>
-                  <SelectControl
+                  <SegmentedControl
                     label={t('typo.authorFontSource')}
                     value={config.typography.authorFontSource ?? 'google'}
                     options={[
-                      { value: 'google', label: t('typo.sourceGoogle') },
-                      { value: 'custom', label: t('typo.sourceCustom') },
+                      { value: 'google', label: t('typo.sourceGoogle'), icon: <Globe className="h-3.5 w-3.5" /> },
+                      { value: 'custom', label: t('typo.sourceCustom'), icon: <Monitor className="h-3.5 w-3.5" /> },
                     ]}
-                    onChange={(v) => updateTypography('authorFontSource', v as 'google' | 'custom')}
+                    onChange={(v) => updateTypography('authorFontSource', v)}
                   />
                   {(config.typography.authorFontSource ?? 'google') === 'google' ? (
-                    <SelectControl
+                    <FontPickerControl
                       label={t('typo.authorGoogleFont')}
                       value={config.typography.authorFontFamily ?? 'Space Grotesk'}
-                      options={GOOGLE_FONTS.map((f) => ({ value: f.family, label: f.family }))}
+                      searchPlaceholder={t('typo.fontSearchPlaceholder')}
+                      useCustomLabel={t('typo.useCustomGoogleFont')}
                       onChange={(v) => updateTypography('authorFontFamily', v)}
                     />
                   ) : (
@@ -898,6 +1469,36 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 unit=""
                 onChange={(v) => updateTypography('lineHeight', v)}
               />
+              <SliderControl
+                label={t('typo.letterSpacing')}
+                value={config.typography.letterSpacing ?? 0}
+                min={-1}
+                max={4}
+                step={0.25}
+                unit="px"
+                onChange={(v) => updateTypography('letterSpacing', v)}
+              />
+              <SegmentedControl
+                label={t('typo.authorTransform')}
+                value={config.typography.authorTransform ?? 'none'}
+                options={[
+                  { value: 'none', label: t('typo.transformNone') },
+                  { value: 'uppercase', label: t('typo.transformUpper') },
+                  { value: 'lowercase', label: t('typo.transformLower') },
+                  { value: 'capitalize', label: t('typo.transformCap') },
+                ]}
+                onChange={(v) => updateTypography('authorTransform', v)}
+              />
+              <ToggleControl
+                label={t('typo.authorItalic')}
+                checked={config.typography.authorItalic ?? false}
+                onChange={(v) => updateTypography('authorItalic', v)}
+              />
+              <ToggleControl
+                label={t('typo.messageItalic')}
+                checked={config.typography.messageItalic ?? false}
+                onChange={(v) => updateTypography('messageItalic', v)}
+              />
               <ColorControl
                 label={t('typo.messageColor')}
                 value={config.typography.messageColor}
@@ -907,18 +1508,59 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
             <SectionCard title={t('typo.outlineTitle')}>
               <SliderControl
-                label={t('typo.outlineWidth')}
+                label={t('typo.authorOutlineWidth')}
+                value={config.typography.authorOutlineWidth ?? config.typography.textOutlineWidth}
+                min={0}
+                max={4}
+                step={0.5}
+                onChange={(v) => updateTypography('authorOutlineWidth', v)}
+              />
+              <SliderControl
+                label={t('typo.messageOutlineWidth')}
                 value={config.typography.textOutlineWidth}
                 min={0}
                 max={4}
                 step={0.5}
-                onChange={(v) => updateTypography('textOutlineWidth', v)}
+                onChange={(v) => {
+                  const nextAuthor =
+                    config.typography.authorOutlineWidth ?? config.typography.textOutlineWidth;
+                  onChange({
+                    ...config,
+                    typography: {
+                      ...config.typography,
+                      authorOutlineWidth: nextAuthor,
+                      textOutlineWidth: v,
+                    },
+                  });
+                }}
               />
               <ColorControl
                 label={t('typo.outlineColor')}
                 value={config.typography.textOutlineColor}
                 onChange={(v) => updateTypography('textOutlineColor', v)}
               />
+              <ToggleControl
+                label={t('typo.glowEnabled')}
+                checked={config.typography.textGlowEnabled ?? false}
+                onChange={(v) => updateTypography('textGlowEnabled', v)}
+              />
+              {config.typography.textGlowEnabled && (
+                <>
+                  <SliderControl
+                    label={t('typo.glowBlur')}
+                    value={config.typography.textGlowBlur ?? 8}
+                    min={2}
+                    max={20}
+                    step={1}
+                    onChange={(v) => updateTypography('textGlowBlur', v)}
+                  />
+                  <ColorControl
+                    label={t('typo.glowColor')}
+                    value={config.typography.textGlowColor ?? '#38BDF8'}
+                    onChange={(v) => updateTypography('textGlowColor', v)}
+                  />
+                </>
+              )}
             </SectionCard>
           </>
         )}
@@ -938,17 +1580,70 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 max={48}
                 onChange={(v) => updateMeta('avatarSize', v)}
               />
-              <SelectControl
+              <CardSelectControl
                 label={t('meta.avatarShape')}
                 value={config.avatarAndMeta.avatarShape}
+                columns={3}
                 options={[
-                  { value: 'circle', label: t('meta.shapeCircle') },
-                  { value: 'rounded', label: t('meta.shapeRounded') },
-                  { value: 'square', label: t('meta.shapeSquare') },
+                  {
+                    value: 'circle',
+                    label: t('meta.shapeCircle'),
+                    preview: (
+                      <div className="flex h-9 w-full items-center justify-center">
+                        <div
+                          className="h-7 w-7 border-2"
+                          style={{
+                            borderRadius: '9999px',
+                            backgroundColor: 'var(--color-muted)',
+                            borderColor:
+                              config.avatarAndMeta.avatarShape === 'circle'
+                                ? 'var(--color-accent)'
+                                : 'var(--color-muted-foreground)',
+                          }}
+                        />
+                      </div>
+                    ),
+                  },
+                  {
+                    value: 'rounded',
+                    label: t('meta.shapeRounded'),
+                    preview: (
+                      <div className="flex h-9 w-full items-center justify-center">
+                        <div
+                          className="h-7 w-7 border-2"
+                          style={{
+                            borderRadius: '6px',
+                            backgroundColor: 'var(--color-muted)',
+                            borderColor:
+                              config.avatarAndMeta.avatarShape === 'rounded'
+                                ? 'var(--color-accent)'
+                                : 'var(--color-muted-foreground)',
+                          }}
+                        />
+                      </div>
+                    ),
+                  },
+                  {
+                    value: 'square',
+                    label: t('meta.shapeSquare'),
+                    preview: (
+                      <div className="flex h-9 w-full items-center justify-center">
+                        <div
+                          className="h-7 w-7 border-2"
+                          style={{
+                            borderRadius: '0px',
+                            backgroundColor: 'var(--color-muted)',
+                            borderColor:
+                              config.avatarAndMeta.avatarShape === 'square'
+                                ? 'var(--color-accent)'
+                                : 'var(--color-muted-foreground)',
+                          }}
+                        />
+                      </div>
+                    ),
+                  },
                 ]}
-                onChange={(v) =>
-                  updateMeta('avatarShape', v as ChatThemeConfig['avatarAndMeta']['avatarShape'])
-                }
+                onChange={(v) => updateMeta('avatarShape', v)}
               />
               <SliderControl
                 label={t('meta.avatarBorderWidth')}
@@ -1092,6 +1787,16 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                       />
                     </>
                   )}
+                  <ToggleControl
+                    label={t('roles.hideAvatar')}
+                    checked={Boolean(role.hideAvatar)}
+                    onChange={(v) => updateRole(roleKey, { hideAvatar: v })}
+                  />
+                  <ToggleControl
+                    label={t('roles.hideBadges')}
+                    checked={Boolean(role.hideBadges)}
+                    onChange={(v) => updateRole(roleKey, { hideBadges: v })}
+                  />
                 </SectionCard>
               );
             })}
@@ -1137,18 +1842,63 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     checked={Boolean(evt.shimmer)}
                     onChange={(v) => updateEvent(eventKey, { shimmer: v })}
                   />
-                  <ToggleControl
-                    label={t('events.useCustomBg')}
-                    checked={evt.useCustomBg}
-                    onChange={(v) => updateEvent(eventKey, { useCustomBg: v })}
-                  />
+                  {eventKey === 'superChat' ? (
+                    <>
+                      <SegmentedControl
+                        label={t('events.colorMode')}
+                        value={evt.useCustomBg ? 'custom' : 'native'}
+                        options={[
+                          { value: 'native', label: t('events.nativeTiers') },
+                          { value: 'custom', label: t('events.customColors') },
+                        ]}
+                        onChange={(v) => updateEvent(eventKey, { useCustomBg: v === 'custom' })}
+                      />
+                      {onTestSuperChatTiers && (
+                        <button
+                          type="button"
+                          onClick={onTestSuperChatTiers}
+                          className="inline-flex h-8 w-full items-center justify-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 text-[11px] font-semibold transition-colors hover:bg-white/10"
+                          style={{ color: 'var(--color-accent)' }}
+                        >
+                          <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>{t('events.testAllTiers')}</span>
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <ToggleControl
+                      label={t('events.useCustomBg')}
+                      checked={evt.useCustomBg}
+                      onChange={(v) => updateEvent(eventKey, { useCustomBg: v })}
+                    />
+                  )}
                   {evt.useCustomBg && (
                     <>
-                      <ColorControl
-                        label={t('events.customBgColor')}
-                        value={evt.customBgColor}
-                        onChange={(v) => updateEvent(eventKey, { customBgColor: v })}
-                      />
+                      {eventKey === 'superChat' || eventKey === 'membership' ? (
+                        <>
+                          <ColorControl
+                            label={t('events.customHeaderBgColor')}
+                            value={evt.customHeaderBgColor ?? evt.customBgColor}
+                            onChange={(v) => updateEvent(eventKey, { customHeaderBgColor: v })}
+                          />
+                          <ColorControl
+                            label={t('events.customBodyBgColor')}
+                            value={evt.customBgColor}
+                            onChange={(v) =>
+                              updateEvent(eventKey, {
+                                customHeaderBgColor: evt.customHeaderBgColor ?? evt.customBgColor,
+                                customBgColor: v,
+                              })
+                            }
+                          />
+                        </>
+                      ) : (
+                        <ColorControl
+                          label={t('events.customBgColor')}
+                          value={evt.customBgColor}
+                          onChange={(v) => updateEvent(eventKey, { customBgColor: v })}
+                        />
+                      )}
                       <ColorControl
                         label={t('events.customTextColor')}
                         value={evt.customTextColor}
@@ -1163,90 +1913,452 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         )}
 
         {activeTab === 'animation' && (
-          <>
-            <SectionCard title={t('anim.entranceTitle')}>
-              <SelectControl
-                label={t('anim.entranceType')}
-                value={config.animation.entrance}
-                options={[
-                  { value: 'none', label: t('anim.none') },
-                  { value: 'fade', label: t('anim.fade') },
-                  { value: 'slide-up', label: t('anim.slideUp') },
-                  { value: 'slide-down', label: t('anim.slideDown') },
-                  { value: 'slide-left', label: t('anim.slideLeft') },
-                  { value: 'slide-right', label: t('anim.slideRight') },
-                  { value: 'pop', label: t('anim.pop') },
-                  { value: 'zoom-in', label: t('anim.zoomIn') },
-                  { value: 'zoom-out', label: t('anim.zoomOut') },
-                  { value: 'blur-in', label: t('anim.blurIn') },
-                  { value: 'flip-x', label: t('anim.flipX') },
-                  { value: 'wipe-right', label: t('anim.wipeRight') },
-                ]}
-                onChange={(v) => {
-                  updateAnimation('entrance', v as ChatThemeConfig['animation']['entrance']);
-                  onTestAnimation?.();
+          <div className="flex flex-col gap-3">
+            <div
+              role="tablist"
+              aria-label={t('tab.animation')}
+              className="grid grid-cols-2 border p-1 gap-1"
+              style={{
+                backgroundColor: 'var(--color-background)',
+                borderColor: 'var(--color-border)',
+              }}
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={animSubTab === 'entrance'}
+                onClick={() => setAnimSubTab('entrance')}
+                className={`inline-flex h-8 items-center justify-center gap-1.5 text-xs transition-colors duration-150 ${
+                  animSubTab === 'entrance'
+                    ? 'font-semibold'
+                    : 'font-medium hover:bg-white/[0.06] hover:text-slate-100'
+                }`}
+                style={{
+                  backgroundColor: animSubTab === 'entrance' ? 'var(--color-secondary)' : undefined,
+                  color:
+                    animSubTab === 'entrance'
+                      ? 'var(--color-on-secondary)'
+                      : 'var(--color-muted-foreground)',
                 }}
-              />
-              <SliderControl
-                label={t('anim.durationMs')}
-                value={config.animation.durationMs}
-                min={100}
-                max={1000}
-                step={25}
-                unit="ms"
-                onChange={(v) => updateAnimation('durationMs', v)}
-              />
-            </SectionCard>
+              >
+                <span>{t('anim.tabEntrance')}</span>
+              </button>
 
-            <SectionCard title={t('anim.autoHideTitle')}>
-              <ToggleControl
-                label={t('anim.autoHideEnabled')}
-                checked={config.animation.autoHideEnabled}
-                onChange={(v) => updateAnimation('autoHideEnabled', v)}
-              />
-              <SelectControl
-                label={t('anim.exitType')}
-                value={config.animation.exitStyle ?? 'fade'}
-                options={[
-                  { value: 'fade', label: t('anim.exitFade') },
-                  { value: 'slide-up', label: t('anim.exitSlideUp') },
-                  { value: 'slide-down', label: t('anim.exitSlideDown') },
-                  { value: 'slide-left', label: t('anim.exitSlideLeft') },
-                  { value: 'slide-right', label: t('anim.exitSlideRight') },
-                  { value: 'zoom-out', label: t('anim.exitZoomOut') },
-                  { value: 'blur-out', label: t('anim.exitBlurOut') },
-                  { value: 'flip-x', label: t('anim.exitFlipX') },
-                  { value: 'wipe-left', label: t('anim.exitWipeLeft') },
-                ]}
-                onChange={(v) => {
-                  updateAnimation(
-                    'exitStyle',
-                    v as NonNullable<ChatThemeConfig['animation']['exitStyle']>
-                  );
-                  if (config.animation.autoHideEnabled) {
-                    onTestExitAnimation?.();
-                  }
+              <button
+                type="button"
+                role="tab"
+                aria-selected={animSubTab === 'exit'}
+                onClick={() => setAnimSubTab('exit')}
+                className={`inline-flex h-8 items-center justify-center gap-1.5 text-xs transition-colors duration-150 ${
+                  animSubTab === 'exit'
+                    ? 'font-semibold'
+                    : 'font-medium hover:bg-white/[0.06] hover:text-slate-100'
+                }`}
+                style={{
+                  backgroundColor: animSubTab === 'exit' ? 'var(--color-secondary)' : undefined,
+                  color:
+                    animSubTab === 'exit'
+                      ? 'var(--color-on-secondary)'
+                      : 'var(--color-muted-foreground)',
                 }}
-              />
-              <SliderControl
-                label={t('anim.autoHideDelaySec')}
-                value={config.animation.autoHideDelaySec}
-                min={5}
-                max={120}
-                unit="s"
-                onChange={(v) => updateAnimation('autoHideDelaySec', v)}
-              />
-              <SliderControl
-                label={t('anim.autoHideFadeMs')}
-                value={config.animation.autoHideFadeMs}
-                min={200}
-                max={2000}
-                step={50}
-                unit="ms"
-                onChange={(v) => updateAnimation('autoHideFadeMs', v)}
-              />
-            </SectionCard>
-          </>
+              >
+                <span>{t('anim.tabExit')}</span>
+                {config.animation.autoHideEnabled && (
+                  <span
+                    className="inline-block h-1.5 w-1.5 shrink-0"
+                    style={{
+                      borderRadius: '9999px',
+                      backgroundColor:
+                        animSubTab === 'exit' ? 'var(--color-on-secondary)' : 'var(--color-accent)',
+                    }}
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            </div>
+
+            {animSubTab === 'entrance' && (
+              <SectionCard title={t('anim.entranceTitle')}>
+                <SliderControl
+                  label={t('anim.durationMs')}
+                  value={config.animation.durationMs}
+                  min={100}
+                  max={1000}
+                  step={25}
+                  unit="ms"
+                  onChange={(v) => updateAnimation('durationMs', v)}
+                />
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
+                    {t('anim.easing')}
+                  </span>
+                  <div
+                    role="radiogroup"
+                    aria-label={t('anim.easing')}
+                    className="grid grid-cols-2 gap-1 border p-1"
+                    style={{
+                      backgroundColor: 'var(--color-background)',
+                      borderColor: 'var(--color-border)',
+                    }}
+                  >
+                    {(
+                      [
+                        { value: 'auto', label: t('anim.easingAuto'), full: true },
+                        { value: 'smooth', label: t('anim.easingSmooth'), full: false },
+                        { value: 'snappy', label: t('anim.easingSnappy'), full: false },
+                        { value: 'bouncy', label: t('anim.easingBouncy'), full: false },
+                        { value: 'linear', label: t('anim.easingLinear'), full: false },
+                      ] as const
+                    ).map((opt) => {
+                      const active = (config.animation.easing ?? 'auto') === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => {
+                            updateAnimation('easing', opt.value);
+                            if (config.animation.entrance !== 'none') {
+                              onTestAnimation?.();
+                            }
+                          }}
+                          className={`${opt.full ? 'col-span-2 ' : ''}inline-flex h-7 items-center justify-center px-2 text-xs transition-colors duration-150 ${
+                            active
+                              ? 'font-bold'
+                              : 'font-medium hover:bg-white/[0.06] hover:text-slate-100'
+                          }`}
+                          style={{
+                            backgroundColor: active ? 'var(--color-accent)' : undefined,
+                            color: active
+                              ? 'var(--color-on-accent)'
+                              : 'var(--color-muted-foreground)',
+                          }}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <CardSelectControl
+                  label={t('anim.entranceType')}
+                  value={config.animation.entrance}
+                  columns={2}
+                  options={[
+                    {
+                      value: 'none',
+                      label: t('anim.none'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex">
+                            <Ban className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'fade',
+                      label: t('anim.fade'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-in-fade">
+                            <Contrast className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'slide-up',
+                      label: t('anim.slideUp'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-in-slide-up">
+                            <ArrowUp className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'slide-down',
+                      label: t('anim.slideDown'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-in-slide-down">
+                            <ArrowDown className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'slide-left',
+                      label: t('anim.slideLeft'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-in-slide-left">
+                            <ArrowLeft className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'slide-right',
+                      label: t('anim.slideRight'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-in-slide-right">
+                            <ArrowRight className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'zoom-out',
+                      label: t('anim.zoomOut'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-in-zoom-out">
+                            <ZoomOut className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'zoom-in',
+                      label: t('anim.zoomIn'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-in-zoom-in">
+                            <ZoomIn className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'pop',
+                      label: t('anim.pop'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-in-pop">
+                            <Sparkles className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'blur-in',
+                      label: t('anim.blurIn'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-in-blur-in">
+                            <Cloud className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'flip-x',
+                      label: t('anim.flipX'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-in-flip-x">
+                            <FlipVertical2 className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'wipe-right',
+                      label: t('anim.wipeRight'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-in-wipe-right">
+                            <PanelLeftOpen className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                  ]}
+                  onChange={(v) => {
+                    updateAnimation('entrance', v);
+                    onTestAnimation?.();
+                  }}
+                />
+              </SectionCard>
+            )}
+
+            {animSubTab === 'exit' && (
+              <SectionCard title={t('anim.autoHideTitle')}>
+                <ToggleControl
+                  label={t('anim.autoHideEnabled')}
+                  checked={config.animation.autoHideEnabled}
+                  onChange={(v) => updateAnimation('autoHideEnabled', v)}
+                />
+                <SliderControl
+                  label={t('anim.autoHideDelaySec')}
+                  value={config.animation.autoHideDelaySec}
+                  min={5}
+                  max={120}
+                  unit="s"
+                  onChange={(v) => updateAnimation('autoHideDelaySec', v)}
+                />
+                <SliderControl
+                  label={t('anim.autoHideFadeMs')}
+                  value={config.animation.autoHideFadeMs}
+                  min={200}
+                  max={2000}
+                  step={50}
+                  unit="ms"
+                  onChange={(v) => updateAnimation('autoHideFadeMs', v)}
+                />
+                <CardSelectControl
+                  label={t('anim.exitType')}
+                  value={config.animation.exitStyle ?? 'fade'}
+                  columns={2}
+                  options={[
+                    {
+                      value: 'none',
+                      label: t('anim.exitNone'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-out-none">
+                            <Ban className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'fade',
+                      label: t('anim.exitFade'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-out-fade">
+                            <Contrast className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'slide-up',
+                      label: t('anim.exitSlideUp'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-out-slide-up">
+                            <ArrowUp className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'slide-down',
+                      label: t('anim.exitSlideDown'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-out-slide-down">
+                            <ArrowDown className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'slide-left',
+                      label: t('anim.exitSlideLeft'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-out-slide-left">
+                            <ArrowLeft className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'slide-right',
+                      label: t('anim.exitSlideRight'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-out-slide-right">
+                            <ArrowRight className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'zoom-out',
+                      label: t('anim.exitZoomOut'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-out-zoom-out">
+                            <ZoomOut className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'zoom-in',
+                      label: t('anim.exitZoomIn'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-out-zoom-in">
+                            <ZoomIn className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'pop',
+                      label: t('anim.exitPop'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-out-pop">
+                            <Sparkles className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'blur-out',
+                      label: t('anim.exitBlurOut'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-out-blur-out">
+                            <Cloud className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'flip-x',
+                      label: t('anim.exitFlipX'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-out-flip-x">
+                            <FlipVertical2 className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'wipe-left',
+                      label: t('anim.exitWipeLeft'),
+                      preview: (
+                        <div className="flex h-6 w-full items-center justify-center text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-accent)]">
+                          <span className="inline-flex anim-preview-out-wipe-left">
+                            <PanelLeftClose className="h-4 w-4" />
+                          </span>
+                        </div>
+                      ),
+                    },
+                  ]}
+                  onChange={(v) => {
+                    updateAnimation('exitStyle', v);
+                    if (config.animation.autoHideEnabled) {
+                      onTestExitAnimation?.();
+                    }
+                  }}
+                />
+              </SectionCard>
+            )}
+          </div>
         )}
 
         {activeTab === 'customCss' && (

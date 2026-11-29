@@ -1,7 +1,36 @@
 import React from 'react';
+import type { Locale } from '../types/theme';
 
 interface ErrorBoundaryState {
   hasError: boolean;
+}
+
+const ERROR_COPY: Record<
+  Locale,
+  { title: string; body: string; reload: string; resetAndReload: string }
+> = {
+  en: {
+    title: 'Oops, ChatCraft crashed',
+    body: 'Something broke on this page. A quick reload usually fixes it, or you can reset your current theme if it keeps happening.',
+    reload: 'Reload Page',
+    resetAndReload: 'Reset & Reload',
+  },
+  id: {
+    title: 'Waduh, ChatCraft crash',
+    body: 'Ada yang sempat macet di halaman ini. Coba muat ulang dulu, atau reset tema yang lagi aktif kalau masih muncul terus.',
+    reload: 'Muat Ulang',
+    resetAndReload: 'Reset & Muat Ulang',
+  },
+};
+
+function getSafeLocale(): Locale {
+  try {
+    const saved = window.localStorage.getItem('chatcraft_locale');
+    if (saved === 'id' || saved === 'en') return saved;
+  } catch {
+    // Ignore storage errors
+  }
+  return 'en';
 }
 
 export class ErrorBoundary extends React.Component<
@@ -37,6 +66,8 @@ export class ErrorBoundary extends React.Component<
       return this.props.children;
     }
 
+    const copy = ERROR_COPY[getSafeLocale()];
+
     return (
       <div
         className="flex min-h-screen items-center justify-center p-6"
@@ -46,21 +77,20 @@ export class ErrorBoundary extends React.Component<
         }}
       >
         <div
-          className="w-full max-w-md border p-6 flex flex-col gap-4"
+          className="w-full max-w-md border p-3 flex flex-col gap-3"
           style={{
             backgroundColor: 'var(--color-card, #111316)',
             borderColor: 'var(--color-border, #23272F)',
           }}
         >
-          <h1 className="text-base font-bold tracking-tight">Something went wrong</h1>
+          <h1 className="text-base font-bold tracking-tight">{copy.title}</h1>
           <p
             className="text-xs leading-relaxed"
             style={{ color: 'var(--color-muted-foreground, #A1A1AA)' }}
           >
-            ChatCraft ran into an unexpected error. Try reloading the page, or reset your active
-            theme config if the problem keeps happening.
+            {copy.body}
           </p>
-          <div className="flex items-center gap-2 pt-1">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={this.handleReload}
@@ -70,7 +100,7 @@ export class ErrorBoundary extends React.Component<
                 color: 'var(--color-on-accent, #0B0C0E)',
               }}
             >
-              Reload
+              {copy.reload}
             </button>
             <button
               type="button"
@@ -82,7 +112,7 @@ export class ErrorBoundary extends React.Component<
                 color: 'var(--color-foreground, #F4F4F5)',
               }}
             >
-              Reset &amp; Reload
+              {copy.resetAndReload}
             </button>
           </div>
         </div>

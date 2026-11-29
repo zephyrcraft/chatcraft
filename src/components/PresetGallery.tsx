@@ -135,6 +135,8 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
                 <button
                   key={preset.id}
                   type="button"
+                  data-pet-curious="preset"
+                  data-pet-ledge={preset.id === 'cozy-cafe' ? 'preset-espresso' : undefined}
                   aria-pressed={isActive}
                   onClick={() => onSelectPreset(preset.id, structuredClone(preset.config))}
                   className={`group flex cursor-pointer flex-col gap-2 text-left border p-2 transition-all duration-150 hover:-translate-y-0.5 ${

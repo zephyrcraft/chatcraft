@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Check,
+  CheckCircle2,
   Code2,
   Copy,
   Download,
@@ -15,6 +17,7 @@ import { useI18n } from '../i18n/I18nContext';
 interface CssOutputPanelProps {
   css: string;
   onCopySuccess: () => void;
+  onCopyError?: () => void;
   onDownloadSuccess: () => void;
 }
 
@@ -79,6 +82,7 @@ function renderHighlightedLine(line: string, index: number): React.ReactNode {
 export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
   css,
   onCopySuccess,
+  onCopyError,
   onDownloadSuccess,
 }) => {
   const { t } = useI18n();
@@ -112,6 +116,11 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
     }
     return count;
   }, [displayCss]);
+  const sizeKb = useMemo(() => {
+    const bytes = new TextEncoder().encode(displayCss).length;
+    return Math.round((bytes / 1024) * 10) / 10;
+  }, [displayCss]);
+  const isLargeCss = sizeKb > 80;
   const highlightedCode = useMemo(
     () => (collapsed ? null : displayCss.split('\n').map((line, i) => renderHighlightedLine(line, i))),
     [collapsed, displayCss]
@@ -135,7 +144,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
       onCopySuccess();
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Ignore clipboard failure
+      onCopyError?.();
     }
   };
 
@@ -280,7 +289,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
       }}
     >
       <div
-        className="flex h-14 items-center justify-center gap-2 p-3 border-b shrink-0"
+        className="flex h-14 flex-nowrap items-center justify-between gap-2 p-3 border-b shrink-0"
         style={{ borderColor: 'var(--color-border)' }}
       >
         <button
@@ -361,8 +370,35 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
         </div>
       </div>
 
+      <div
+        className="flex items-center justify-between gap-2 border-b px-3 py-1.5 text-[11px] shrink-0"
+        style={{
+          backgroundColor: 'var(--color-background)',
+          borderColor: 'var(--color-border)',
+        }}
+      >
+        <span className="font-mono-code" style={{ color: 'var(--color-muted-foreground)' }}>
+          CSS · {sizeKb.toFixed(1)} KB
+        </span>
+        <span
+          className="inline-flex items-center gap-1 font-semibold"
+          title={isLargeCss ? t('output.obsLargeHint') : undefined}
+          style={{
+            color: isLargeCss ? 'var(--color-destructive)' : 'var(--color-accent)',
+          }}
+        >
+          {isLargeCss ? (
+            <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+          ) : (
+            <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+          )}
+          <span>{isLargeCss ? t('output.obsLarge') : t('output.obsReady')}</span>
+        </span>
+      </div>
+
       <pre
         data-testid="css-output-code"
+        data-pet-ledge="css-code"
         className="font-mono-code m-0 flex-1 max-h-80 xl:max-h-none overflow-auto p-3 text-[11px] leading-relaxed animate-panel-in"
         style={{ backgroundColor: 'var(--color-code-bg)' }}
       >
@@ -370,6 +406,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
       </pre>
 
       <div
+        data-pet-ledge="css-footer"
         className="flex h-14 items-center justify-center gap-2 border-t p-3 text-xs shrink-0"
         style={{
           backgroundColor: 'var(--color-card)',

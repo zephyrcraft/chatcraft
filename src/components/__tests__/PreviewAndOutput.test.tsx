@@ -57,8 +57,8 @@ describe('LivePreviewPanel and CssOutputPanel', () => {
     await user.click(screen.getByRole('button', { name: /Pretty/i }));
     expect(screen.getByRole('button', { name: /Minified/i })).toHaveAttribute('aria-pressed', 'true');
 
-    // Auto-expand via Code2 icon button
-    await user.click(screen.getByRole('button', { name: /Expand CSS Panel \(1 lines\)/i }));
+    // Auto-expand via Code2 icon button (minified output = top watermark + body + bottom watermark = 3 lines)
+    await user.click(screen.getByRole('button', { name: /Expand CSS Panel \(3 lines\)/i }));
     expect(screen.getByTestId('css-output-code')).toBeInTheDocument();
   });
 

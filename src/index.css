@@ -345,6 +345,163 @@ dialog::backdrop {
   animation: pop-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Animation Card Hover Icon Previews */
+@keyframes cc-prev-in-fade {
+  0% { opacity: 0; }
+  55%, 100% { opacity: 1; }
+}
+@keyframes cc-prev-in-slide-up {
+  0% { opacity: 0; transform: translateY(7px); }
+  55%, 100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes cc-prev-in-slide-down {
+  0% { opacity: 0; transform: translateY(-7px); }
+  55%, 100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes cc-prev-in-slide-left {
+  0% { opacity: 0; transform: translateX(9px); }
+  55%, 100% { opacity: 1; transform: translateX(0); }
+}
+@keyframes cc-prev-in-slide-right {
+  0% { opacity: 0; transform: translateX(-9px); }
+  55%, 100% { opacity: 1; transform: translateX(0); }
+}
+@keyframes cc-prev-in-pop {
+  0% { opacity: 0; transform: scale(0.5); }
+  40% { opacity: 1; transform: scale(1.22); }
+  62%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes cc-prev-in-zoom-in {
+  0% { opacity: 0; transform: scale(0.5); }
+  55%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes cc-prev-in-zoom-out {
+  0% { opacity: 0; transform: scale(1.4); }
+  55%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes cc-prev-in-blur-in {
+  0% { opacity: 0; filter: blur(4px); transform: scale(1.08); }
+  55%, 100% { opacity: 1; filter: blur(0); transform: scale(1); }
+}
+@keyframes cc-prev-in-flip-x {
+  0% { opacity: 0; transform: perspective(120px) rotateX(-75deg); }
+  55%, 100% { opacity: 1; transform: perspective(120px) rotateX(0deg); }
+}
+@keyframes cc-prev-in-wipe-right {
+  0% { opacity: 0.2; clip-path: inset(0 100% 0 0); }
+  55%, 100% { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+
+@keyframes cc-prev-out-none {
+  0%, 48% { opacity: 1; }
+  49%, 84% { opacity: 0; }
+  85%, 100% { opacity: 1; }
+}
+@keyframes cc-prev-out-fade {
+  0%, 15% { opacity: 1; }
+  70%, 88% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes cc-prev-out-slide-up {
+  0%, 15% { opacity: 1; transform: translateY(0); }
+  70%, 88% { opacity: 0; transform: translateY(-7px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes cc-prev-out-slide-down {
+  0%, 15% { opacity: 1; transform: translateY(0); }
+  70%, 88% { opacity: 0; transform: translateY(7px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes cc-prev-out-slide-left {
+  0%, 15% { opacity: 1; transform: translateX(0); }
+  70%, 88% { opacity: 0; transform: translateX(-9px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+@keyframes cc-prev-out-slide-right {
+  0%, 15% { opacity: 1; transform: translateX(0); }
+  70%, 88% { opacity: 0; transform: translateX(9px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+@keyframes cc-prev-out-pop {
+  0%, 12% { opacity: 1; transform: scale(1); }
+  36% { opacity: 1; transform: scale(1.22); }
+  76%, 90% { opacity: 0; transform: scale(0.5); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes cc-prev-out-zoom-in {
+  0%, 15% { opacity: 1; transform: scale(1); }
+  70%, 88% { opacity: 0; transform: scale(1.4); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes cc-prev-out-zoom-out {
+  0%, 15% { opacity: 1; transform: scale(1); }
+  70%, 88% { opacity: 0; transform: scale(0.5); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes cc-prev-out-blur-out {
+  0%, 15% { opacity: 1; filter: blur(0); }
+  70%, 88% { opacity: 0; filter: blur(4px); }
+  100% { opacity: 1; filter: blur(0); }
+}
+@keyframes cc-prev-out-flip-x {
+  0%, 15% { opacity: 1; transform: perspective(120px) rotateX(0deg); }
+  70%, 88% { opacity: 0; transform: perspective(120px) rotateX(75deg); }
+  100% { opacity: 1; transform: perspective(120px) rotateX(0deg); }
+}
+@keyframes cc-prev-out-wipe-left {
+  0%, 15% { opacity: 1; clip-path: inset(0 0 0 0); }
+  70%, 88% { opacity: 0.15; clip-path: inset(0 100% 0 0); }
+  100% { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+
+.group:hover .anim-preview-in-fade,
+.group:focus-visible .anim-preview-in-fade { animation: cc-prev-in-fade 1.1s ease-out infinite; }
+.group:hover .anim-preview-in-slide-up,
+.group:focus-visible .anim-preview-in-slide-up { animation: cc-prev-in-slide-up 1.1s ease-out infinite; }
+.group:hover .anim-preview-in-slide-down,
+.group:focus-visible .anim-preview-in-slide-down { animation: cc-prev-in-slide-down 1.1s ease-out infinite; }
+.group:hover .anim-preview-in-slide-left,
+.group:focus-visible .anim-preview-in-slide-left { animation: cc-prev-in-slide-left 1.1s ease-out infinite; }
+.group:hover .anim-preview-in-slide-right,
+.group:focus-visible .anim-preview-in-slide-right { animation: cc-prev-in-slide-right 1.1s ease-out infinite; }
+.group:hover .anim-preview-in-pop,
+.group:focus-visible .anim-preview-in-pop { animation: cc-prev-in-pop 1.15s ease-out infinite; }
+.group:hover .anim-preview-in-zoom-in,
+.group:focus-visible .anim-preview-in-zoom-in { animation: cc-prev-in-zoom-in 1.1s ease-out infinite; }
+.group:hover .anim-preview-in-zoom-out,
+.group:focus-visible .anim-preview-in-zoom-out { animation: cc-prev-in-zoom-out 1.1s ease-out infinite; }
+.group:hover .anim-preview-in-blur-in,
+.group:focus-visible .anim-preview-in-blur-in { animation: cc-prev-in-blur-in 1.15s ease-out infinite; }
+.group:hover .anim-preview-in-flip-x,
+.group:focus-visible .anim-preview-in-flip-x { animation: cc-prev-in-flip-x 1.15s ease-out infinite; }
+.group:hover .anim-preview-in-wipe-right,
+.group:focus-visible .anim-preview-in-wipe-right { animation: cc-prev-in-wipe-right 1.15s ease-out infinite; }
+
+.group:hover .anim-preview-out-none,
+.group:focus-visible .anim-preview-out-none { animation: cc-prev-out-none 1.2s linear infinite; }
+.group:hover .anim-preview-out-fade,
+.group:focus-visible .anim-preview-out-fade { animation: cc-prev-out-fade 1.2s ease-out infinite; }
+.group:hover .anim-preview-out-slide-up,
+.group:focus-visible .anim-preview-out-slide-up { animation: cc-prev-out-slide-up 1.2s ease-out infinite; }
+.group:hover .anim-preview-out-slide-down,
+.group:focus-visible .anim-preview-out-slide-down { animation: cc-prev-out-slide-down 1.2s ease-out infinite; }
+.group:hover .anim-preview-out-slide-left,
+.group:focus-visible .anim-preview-out-slide-left { animation: cc-prev-out-slide-left 1.2s ease-out infinite; }
+.group:hover .anim-preview-out-slide-right,
+.group:focus-visible .anim-preview-out-slide-right { animation: cc-prev-out-slide-right 1.2s ease-out infinite; }
+.group:hover .anim-preview-out-pop,
+.group:focus-visible .anim-preview-out-pop { animation: cc-prev-out-pop 1.25s ease-out infinite; }
+.group:hover .anim-preview-out-zoom-in,
+.group:focus-visible .anim-preview-out-zoom-in { animation: cc-prev-out-zoom-in 1.2s ease-out infinite; }
+.group:hover .anim-preview-out-zoom-out,
+.group:focus-visible .anim-preview-out-zoom-out { animation: cc-prev-out-zoom-out 1.2s ease-out infinite; }
+.group:hover .anim-preview-out-blur-out,
+.group:focus-visible .anim-preview-out-blur-out { animation: cc-prev-out-blur-out 1.2s ease-out infinite; }
+.group:hover .anim-preview-out-flip-x,
+.group:focus-visible .anim-preview-out-flip-x { animation: cc-prev-out-flip-x 1.25s ease-out infinite; }
+.group:hover .anim-preview-out-wipe-left,
+.group:focus-visible .anim-preview-out-wipe-left { animation: cc-prev-out-wipe-left 1.2s ease-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
