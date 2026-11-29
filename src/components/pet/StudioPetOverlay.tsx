@@ -1716,9 +1716,10 @@ export const StudioPetOverlay: React.FC<StudioPetOverlayProps> = ({
             {bubble && (
               <div
                 data-testid="studio-pet-bubble"
-                className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap border-2 px-2 py-0.5 font-mono-code text-[10px] font-bold shadow-md"
+                className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap border-2 bg-clip-padding px-2 py-0.5 font-mono-code text-[10px] font-bold shadow-md"
                 style={{
                   backgroundColor: 'var(--color-accent)',
+                  backgroundClip: 'padding-box',
                   color: 'var(--color-on-accent)',
                   borderColor: '#07080A',
                 }}

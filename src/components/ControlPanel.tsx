@@ -276,8 +276,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       <div
         className={`flex sm:flex-col border-b sm:border-b-0 shrink-0 transition-[width] duration-200 ease-out ${
           collapsed
-            ? 'sm:w-14 overflow-x-auto sm:overflow-hidden'
-            : 'sm:border-r sm:w-[170px] overflow-x-auto sm:overflow-hidden'
+            ? 'sm:w-14 overflow-x-auto no-scrollbar sm:overflow-hidden'
+            : 'sm:border-r sm:w-[170px] overflow-x-auto no-scrollbar sm:overflow-hidden'
         }`}
         style={{
           backgroundColor: 'var(--color-background)',
@@ -316,7 +316,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         </div>
 
         <div
-          className={`flex sm:flex-col flex-1 gap-2 p-3 sm:overflow-y-auto ${
+          className={`flex sm:flex-col flex-1 gap-2 p-3 sm:overflow-y-auto no-scrollbar ${
             collapsed ? 'items-center' : ''
           }`}
         >
@@ -487,7 +487,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             id={`panel-${activeTab}`}
             aria-labelledby={`tab-${activeTab}`}
             className={`w-full md:w-[290px] lg:w-[320px] xl:w-[380px] flex-1 min-h-0 flex flex-col animate-panel-in ${
-              activeTab === 'customCss' ? 'h-full overflow-hidden' : 'md:overflow-y-auto'
+              activeTab === 'customCss' ? 'h-full overflow-hidden' : 'md:overflow-y-auto no-scrollbar'
             }`}
           >
         <div

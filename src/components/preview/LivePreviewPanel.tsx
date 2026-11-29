@@ -158,8 +158,29 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
   const [stageHeight, setStageHeight] = useState<number>(560);
   const [sceneMode, setSceneMode] = useState<'off' | '16x9' | '9x16'>('off');
   const [openMenu, setOpenMenu] = useState<'backdrop' | 'canvas' | null>(null);
+  const [menuLeft, setMenuLeft] = useState(12);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const toolbarScrollRef = useRef<HTMLDivElement | null>(null);
+  const backdropBtnRef = useRef<HTMLButtonElement | null>(null);
+  const canvasBtnRef = useRef<HTMLButtonElement | null>(null);
   const [exportingPng, setExportingPng] = useState(false);
+
+  const toggleToolbarMenu = (menu: 'backdrop' | 'canvas', btnEl: HTMLButtonElement | null) => {
+    setOpenMenu((prev) => {
+      if (prev === menu) return null;
+      const toolbarEl = toolbarRef.current;
+      if (toolbarEl && btnEl) {
+        const tRect = toolbarEl.getBoundingClientRect();
+        const bRect = btnEl.getBoundingClientRect();
+        const popoverWidth = menu === 'canvas' ? 256 : 208;
+        const maxLeft = Math.max(8, tRect.width - popoverWidth - 8);
+        setMenuLeft(Math.max(8, Math.min(maxLeft, Math.round(bRect.left - tRect.left))));
+      } else {
+        setMenuLeft(12);
+      }
+      return menu;
+    });
+  };
 
   useEffect(() => {
     if (!openMenu) return;
@@ -577,7 +598,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
       {/* Top Canvas Toolbar (Variasi 1: Grouped Popover Toolbar) */}
       <div
         ref={toolbarRef}
-        className="relative z-30 flex h-14 flex-nowrap items-center justify-between gap-2 border-b px-3 shrink-0"
+        className="relative z-30 h-14 border-b shrink-0"
         style={{
           backgroundColor: 'var(--color-card)',
           borderColor: 'var(--color-border)',
@@ -591,16 +612,30 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
           className="hidden"
         />
 
-        {/* Left Group: Backdrop Popover + Flash + Canvas/Scene Popover */}
-        <div className="flex items-center gap-2 min-w-0">
-          {/* Backdrop Popover */}
-          <div className="relative">
+        <div
+          ref={toolbarScrollRef}
+          onScroll={() => {
+            if (openMenu) setOpenMenu(null);
+          }}
+          onWheel={(e) => {
+            const el = toolbarScrollRef.current;
+            if (!el || el.scrollWidth <= el.clientWidth) return;
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+              el.scrollLeft += e.deltaY;
+            }
+          }}
+          className="no-scrollbar flex h-full w-full flex-nowrap items-center justify-between gap-2 overflow-x-auto overflow-y-hidden px-3"
+        >
+          {/* Left Group: Backdrop Popover + Flash + Canvas/Scene Popover */}
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Backdrop Popover Trigger */}
             <button
+              ref={backdropBtnRef}
               type="button"
               aria-expanded={openMenu === 'backdrop'}
               aria-haspopup="menu"
-              onClick={() => setOpenMenu((m) => (m === 'backdrop' ? null : 'backdrop'))}
-              className="inline-flex h-8 items-center gap-1.5 border px-2.5 text-[11px] font-medium transition-colors hover:bg-white/10"
+              onClick={() => toggleToolbarMenu('backdrop', backdropBtnRef.current)}
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors hover:bg-white/10"
               style={{
                 backgroundColor: 'var(--color-background)',
                 borderColor: openMenu === 'backdrop' ? 'var(--color-accent)' : 'var(--color-border)',
@@ -628,116 +663,32 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               />
             </button>
 
-            {openMenu === 'backdrop' && (
-              <div
-                role="menu"
-                aria-label={t('preview.backdrop')}
-                className="absolute left-0 top-full z-40 mt-2 w-52 border p-2 shadow-2xl flex flex-col gap-1 animate-panel-in"
-                style={{
-                  backgroundColor: 'var(--color-card)',
-                  borderColor: 'var(--color-border)',
-                }}
-              >
-                {(
-                  [
-                    ['checkerboard', t('preview.bgChecker')],
-                    ['gameplay-dark', t('preview.bgGameplay')],
-                    ['light', t('preview.bgLight')],
-                    ['custom', t('preview.bgCustom')],
-                    ['image', t('preview.bgImage')],
-                  ] as Array<[PreviewBackdrop, string]>
-                ).map(([id, label]) => {
-                  const active = backdrop === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={active}
-                      onClick={() => {
-                        if (id === 'image' && !backdropImageUrl) {
-                          bgFileInputRef.current?.click();
-                          setOpenMenu(null);
-                          return;
-                        }
-                        setBackdrop(id);
-                        if (id !== 'custom' && id !== 'image') setOpenMenu(null);
-                      }}
-                      className="flex h-8 w-full items-center justify-between gap-2 px-2 text-xs transition-colors hover:bg-white/[0.06]"
-                      style={{
-                        backgroundColor: active ? 'var(--color-muted)' : undefined,
-                        color: active ? 'var(--color-accent)' : 'var(--color-foreground)',
-                        fontWeight: active ? 600 : 500,
-                      }}
-                    >
-                      <span>{label}</span>
-                      {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                    </button>
-                  );
-                })}
-
-                {backdrop === 'custom' && (
-                  <div
-                    className="-mx-2 mt-1 flex items-center justify-between gap-2 border-t px-2 pt-2"
-                    style={{ borderColor: 'var(--color-border)' }}
-                  >
-                    <span className="text-[11px]" style={{ color: 'var(--color-muted-foreground)' }}>
-                      {t('preview.bgCustom')}
-                    </span>
-                    <input
-                      type="color"
-                      aria-label={t('preview.backdrop')}
-                      value={customBackdropColor}
-                      onChange={(e) => setCustomBackdropColor(e.target.value)}
-                      className="h-7 w-10 border bg-transparent p-0.5"
-                      style={{ borderColor: 'var(--color-border)' }}
-                    />
-                  </div>
-                )}
-
-                {backdrop === 'image' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      bgFileInputRef.current?.click();
-                      setOpenMenu(null);
-                    }}
-                    className="mt-1 inline-flex h-8 w-full items-center justify-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:bg-white/10"
-                  >
-                    <ImagePlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>{t('preview.uploadBg')}</span>
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Flash Check Quick Icon */}
-          <button
-            type="button"
-            onClick={() => setFlashCheck((v) => !v)}
-            aria-pressed={flashCheck}
-            aria-label={t('preview.flashCheck')}
-            title={t('preview.flashCheckHint')}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center border transition-colors"
-            style={{
-              backgroundColor: flashCheck ? '#FFFFFF' : 'var(--color-background)',
-              borderColor: flashCheck ? 'var(--color-accent)' : 'var(--color-border)',
-              color: flashCheck ? '#0B0C0E' : 'var(--color-muted-foreground)',
-            }}
-          >
-            <Sun className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          </button>
-
-          {/* Canvas & Scene Popover */}
-          <div className="relative">
+            {/* Flash Check Quick Icon */}
             <button
+              type="button"
+              onClick={() => setFlashCheck((v) => !v)}
+              aria-pressed={flashCheck}
+              aria-label={t('preview.flashCheck')}
+              title={t('preview.flashCheckHint')}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center border transition-colors"
+              style={{
+                backgroundColor: flashCheck ? '#FFFFFF' : 'var(--color-background)',
+                borderColor: flashCheck ? 'var(--color-accent)' : 'var(--color-border)',
+                color: flashCheck ? '#0B0C0E' : 'var(--color-muted-foreground)',
+              }}
+            >
+              <Sun className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </button>
+
+            {/* Canvas & Scene Popover Trigger */}
+            <button
+              ref={canvasBtnRef}
               type="button"
               aria-expanded={openMenu === 'canvas'}
               aria-haspopup="menu"
               aria-label={t('preview.viewport')}
-              onClick={() => setOpenMenu((m) => (m === 'canvas' ? null : 'canvas'))}
-              className="inline-flex h-8 items-center gap-1.5 border px-2.5 text-[11px] font-medium transition-colors hover:bg-white/10"
+              onClick={() => toggleToolbarMenu('canvas', canvasBtnRef.current)}
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors hover:bg-white/10"
               style={{
                 backgroundColor: 'var(--color-background)',
                 borderColor:
@@ -774,150 +725,10 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
                 aria-hidden="true"
               />
             </button>
-
-            {openMenu === 'canvas' && (
-              <div
-                role="menu"
-                aria-label={t('preview.viewport')}
-                className="absolute left-0 top-full z-40 mt-1.5 w-64 border p-2 shadow-2xl flex flex-col gap-2 animate-panel-in"
-                style={{
-                  backgroundColor: 'var(--color-card)',
-                  borderColor: 'var(--color-border)',
-                }}
-              >
-                {/* Scene Mode Segmented Toggle */}
-                <div
-                  className="grid grid-cols-3 gap-1 border p-1"
-                  style={{
-                    backgroundColor: 'var(--color-background)',
-                    borderColor: 'var(--color-border)',
-                  }}
-                >
-                  {(
-                    [
-                      ['off', 'Chat'],
-                      ['16x9', '16:9'],
-                      ['9x16', '9:16'],
-                    ] as const
-                  ).map(([mode, label]) => {
-                    const active = sceneMode === mode;
-                    return (
-                      <button
-                        key={mode}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => {
-                          setSceneMode(mode);
-                          if (mode === '9x16') {
-                            setChatPos({ x: 48, y: 1020 });
-                            setWebcamPos({ x: 640, y: 200 });
-                          }
-                        }}
-                        className="h-7 text-[11px] font-semibold transition-colors"
-                        style={{
-                          backgroundColor: active ? 'var(--color-secondary)' : undefined,
-                          color: active ? 'var(--color-on-secondary)' : 'var(--color-muted-foreground)',
-                        }}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Viewport Presets */}
-                <div className="flex flex-col gap-1">
-                  {(
-                    [
-                      ['half-height', t('preview.viewportHalfHeight'), 420, 540],
-                      ['full-height', t('preview.viewportFullHeight'), 420, 1080],
-                      ['horizontal-half', t('preview.viewportHorizontalHalf'), 960, 120],
-                      ['horizontal-full', t('preview.viewportHorizontalFull'), 1920, 120],
-                      ['custom', t('preview.customSize'), viewport.width, viewport.height],
-                    ] as Array<[ViewportSize['preset'], string, number, number]>
-                  ).map(([presetId, label, w, h]) => {
-                    const active = viewport.preset === presetId;
-                    return (
-                      <button
-                        key={presetId}
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={active}
-                        onClick={() => {
-                          if (presetId === 'custom') {
-                            setViewport((prev) => ({ ...prev, preset: 'custom' }));
-                          } else {
-                            setViewport({ width: w, height: h, preset: presetId });
-                            setOpenMenu(null);
-                          }
-                        }}
-                        className="flex h-8 w-full items-center justify-between gap-2 px-2 text-xs transition-colors hover:bg-white/[0.06]"
-                        style={{
-                          backgroundColor: active ? 'var(--color-muted)' : undefined,
-                          color: active ? 'var(--color-accent)' : 'var(--color-foreground)',
-                          fontWeight: active ? 600 : 500,
-                        }}
-                      >
-                        <span className="truncate">{label}</span>
-                        {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {viewport.preset === 'custom' && (
-                  <div
-                    className="-mx-2 flex items-center justify-between gap-1.5 border-t px-2 pt-2 text-[11px]"
-                    style={{ borderColor: 'var(--color-border)' }}
-                  >
-                    <input
-                      type="number"
-                      aria-label="Viewport width"
-                      min={260}
-                      max={1920}
-                      value={viewport.width}
-                      onChange={(e) =>
-                        setViewport((p) => ({
-                          ...p,
-                          width: Math.max(260, Math.min(1920, Number(e.target.value) || 420)),
-                        }))
-                      }
-                      className="h-7 flex-1 border px-2 font-mono-code text-xs"
-                      style={{
-                        backgroundColor: 'var(--color-input-bg)',
-                        borderColor: 'var(--color-border)',
-                        color: 'var(--color-foreground)',
-                      }}
-                    />
-                    <span style={{ color: 'var(--color-muted-foreground)' }}>×</span>
-                    <input
-                      type="number"
-                      aria-label="Viewport height"
-                      min={64}
-                      max={1080}
-                      value={viewport.height}
-                      onChange={(e) =>
-                        setViewport((p) => ({
-                          ...p,
-                          height: Math.max(64, Math.min(1080, Number(e.target.value) || 540)),
-                        }))
-                      }
-                      className="h-7 flex-1 border px-2 font-mono-code text-xs"
-                      style={{
-                        backgroundColor: 'var(--color-input-bg)',
-                        borderColor: 'var(--color-border)',
-                        color: 'var(--color-foreground)',
-                      }}
-                    />
-                  </div>
-                )}
-              </div>
-            )}
           </div>
-        </div>
 
-        {/* Right Group: Stream Simulation (1-click) + Export PNG */}
-        <div className="inline-flex items-center gap-2 shrink-0">
+          {/* Right Group: Stream Simulation (1-click) + Export PNG */}
+          <div className="inline-flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setStreamMode((m) => (m === '1x' ? 'off' : '1x'))}
@@ -998,7 +809,234 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
           >
             <Camera className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           </button>
+          </div>
         </div>
+
+        {/* Backdrop Popover Menu (rendered outside scroll container so it never clips) */}
+        {openMenu === 'backdrop' && (
+          <div
+            role="menu"
+            aria-label={t('preview.backdrop')}
+            className="absolute top-full z-40 mt-1.5 w-52 border p-2 shadow-2xl flex flex-col gap-1 animate-panel-in"
+            style={{
+              left: `${menuLeft}px`,
+              backgroundColor: 'var(--color-card)',
+              borderColor: 'var(--color-border)',
+            }}
+          >
+            {(
+              [
+                ['checkerboard', t('preview.bgChecker')],
+                ['gameplay-dark', t('preview.bgGameplay')],
+                ['light', t('preview.bgLight')],
+                ['custom', t('preview.bgCustom')],
+                ['image', t('preview.bgImage')],
+              ] as Array<[PreviewBackdrop, string]>
+            ).map(([id, label]) => {
+              const active = backdrop === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={active}
+                  onClick={() => {
+                    if (id === 'image' && !backdropImageUrl) {
+                      bgFileInputRef.current?.click();
+                      setOpenMenu(null);
+                      return;
+                    }
+                    setBackdrop(id);
+                    if (id !== 'custom' && id !== 'image') setOpenMenu(null);
+                  }}
+                  className="flex h-8 w-full items-center justify-between gap-2 px-2 text-xs transition-colors hover:bg-white/[0.06]"
+                  style={{
+                    backgroundColor: active ? 'var(--color-muted)' : undefined,
+                    color: active ? 'var(--color-accent)' : 'var(--color-foreground)',
+                    fontWeight: active ? 600 : 500,
+                  }}
+                >
+                  <span>{label}</span>
+                  {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                </button>
+              );
+            })}
+
+            {backdrop === 'custom' && (
+              <div
+                className="-mx-2 mt-1 flex items-center justify-between gap-2 border-t px-2 pt-2"
+                style={{ borderColor: 'var(--color-border)' }}
+              >
+                <span className="text-[11px]" style={{ color: 'var(--color-muted-foreground)' }}>
+                  {t('preview.bgCustom')}
+                </span>
+                <input
+                  type="color"
+                  aria-label={t('preview.backdrop')}
+                  value={customBackdropColor}
+                  onChange={(e) => setCustomBackdropColor(e.target.value)}
+                  className="h-7 w-10 border bg-transparent p-0.5"
+                  style={{ borderColor: 'var(--color-border)' }}
+                />
+              </div>
+            )}
+
+            {backdrop === 'image' && (
+              <button
+                type="button"
+                onClick={() => {
+                  bgFileInputRef.current?.click();
+                  setOpenMenu(null);
+                }}
+                className="mt-1 inline-flex h-8 w-full items-center justify-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:bg-white/10"
+              >
+                <ImagePlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{t('preview.uploadBg')}</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Canvas & Scene Popover Menu (rendered outside scroll container so it never clips) */}
+        {openMenu === 'canvas' && (
+          <div
+            role="menu"
+            aria-label={t('preview.viewport')}
+            className="absolute top-full z-40 mt-1.5 w-64 border p-2 shadow-2xl flex flex-col gap-2 animate-panel-in"
+            style={{
+              left: `${menuLeft}px`,
+              backgroundColor: 'var(--color-card)',
+              borderColor: 'var(--color-border)',
+            }}
+          >
+            {/* Scene Mode Segmented Toggle */}
+            <div
+              className="grid grid-cols-3 gap-1 border p-1"
+              style={{
+                backgroundColor: 'var(--color-background)',
+                borderColor: 'var(--color-border)',
+              }}
+            >
+              {(
+                [
+                  ['off', 'Chat'],
+                  ['16x9', '16:9'],
+                  ['9x16', '9:16'],
+                ] as const
+              ).map(([mode, label]) => {
+                const active = sceneMode === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setSceneMode(mode);
+                      if (mode === '9x16') {
+                        setChatPos({ x: 48, y: 1020 });
+                        setWebcamPos({ x: 640, y: 200 });
+                      }
+                    }}
+                    className="h-7 text-[11px] font-semibold transition-colors"
+                    style={{
+                      backgroundColor: active ? 'var(--color-secondary)' : undefined,
+                      color: active ? 'var(--color-on-secondary)' : 'var(--color-muted-foreground)',
+                    }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Viewport Presets */}
+            <div className="flex flex-col gap-1">
+              {(
+                [
+                  ['half-height', t('preview.viewportHalfHeight'), 420, 540],
+                  ['full-height', t('preview.viewportFullHeight'), 420, 1080],
+                  ['horizontal-half', t('preview.viewportHorizontalHalf'), 960, 120],
+                  ['horizontal-full', t('preview.viewportHorizontalFull'), 1920, 120],
+                  ['custom', t('preview.customSize'), viewport.width, viewport.height],
+                ] as Array<[ViewportSize['preset'], string, number, number]>
+              ).map(([presetId, label, w, h]) => {
+                const active = viewport.preset === presetId;
+                return (
+                  <button
+                    key={presetId}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={active}
+                    onClick={() => {
+                      if (presetId === 'custom') {
+                        setViewport((prev) => ({ ...prev, preset: 'custom' }));
+                      } else {
+                        setViewport({ width: w, height: h, preset: presetId });
+                        setOpenMenu(null);
+                      }
+                    }}
+                    className="flex h-8 w-full items-center justify-between gap-2 px-2 text-xs transition-colors hover:bg-white/[0.06]"
+                    style={{
+                      backgroundColor: active ? 'var(--color-muted)' : undefined,
+                      color: active ? 'var(--color-accent)' : 'var(--color-foreground)',
+                      fontWeight: active ? 600 : 500,
+                    }}
+                  >
+                    <span className="truncate">{label}</span>
+                    {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </div>
+
+            {viewport.preset === 'custom' && (
+              <div
+                className="-mx-2 flex items-center justify-between gap-1.5 border-t px-2 pt-2 text-[11px]"
+                style={{ borderColor: 'var(--color-border)' }}
+              >
+                <input
+                  type="number"
+                  aria-label="Viewport width"
+                  min={260}
+                  max={1920}
+                  value={viewport.width}
+                  onChange={(e) =>
+                    setViewport((p) => ({
+                      ...p,
+                      width: Math.max(260, Math.min(1920, Number(e.target.value) || 420)),
+                    }))
+                  }
+                  className="h-7 flex-1 border px-2 font-mono-code text-xs"
+                  style={{
+                    backgroundColor: 'var(--color-input-bg)',
+                    borderColor: 'var(--color-border)',
+                    color: 'var(--color-foreground)',
+                  }}
+                />
+                <span style={{ color: 'var(--color-muted-foreground)' }}>×</span>
+                <input
+                  type="number"
+                  aria-label="Viewport height"
+                  min={64}
+                  max={1080}
+                  value={viewport.height}
+                  onChange={(e) =>
+                    setViewport((p) => ({
+                      ...p,
+                      height: Math.max(64, Math.min(1080, Number(e.target.value) || 540)),
+                    }))
+                  }
+                  className="h-7 flex-1 border px-2 font-mono-code text-xs"
+                  style={{
+                    backgroundColor: 'var(--color-input-bg)',
+                    borderColor: 'var(--color-border)',
+                    color: 'var(--color-foreground)',
+                  }}
+                />
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Main Canvas Stage */}
@@ -1549,7 +1587,14 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
 
       {/* Bottom Message Inject Bar */}
       <div
-        className="flex h-14 flex-nowrap items-center gap-2 overflow-x-auto overflow-y-hidden border-t p-3 shrink-0"
+        onWheel={(e) => {
+          const el = e.currentTarget;
+          if (el.scrollWidth <= el.clientWidth) return;
+          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            el.scrollLeft += e.deltaY;
+          }
+        }}
+        className="no-scrollbar flex h-14 flex-nowrap items-center gap-2 overflow-x-auto overflow-y-hidden border-t p-3 shrink-0"
         style={{
           backgroundColor: 'var(--color-card)',
           borderColor: 'var(--color-border)',
