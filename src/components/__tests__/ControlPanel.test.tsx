@@ -227,4 +227,33 @@ describe('ControlPanel', () => {
       })
     );
   });
+
+  it('renders local-only card image upload controls without a remote URL input when enabled', async () => {
+    const user = userEvent.setup();
+    const withCardImageEnabled = {
+      ...DEFAULT_THEME_CONFIG,
+      layout: {
+        ...DEFAULT_THEME_CONFIG.layout,
+        cardImageEnabled: true,
+      },
+    };
+    const { container } = render(
+      <I18nProvider initialLocale="en">
+        <ControlPanel
+          config={withCardImageEnabled}
+          baselineConfig={DEFAULT_THEME_CONFIG}
+          activePresetId={null}
+          savedPresets={[]}
+          onChange={vi.fn()}
+          onSelectPreset={vi.fn()}
+          onSaveCustomPreset={vi.fn()}
+          onDeleteCustomPreset={vi.fn()}
+        />
+      </I18nProvider>
+    );
+
+    await user.click(screen.getByRole('tab', { name: /Layout/i }));
+    expect(screen.getByRole('button', { name: /Upload Image/i })).toBeInTheDocument();
+    expect(container.querySelector('input[type="url"]')).toBeNull();
+  });
 });

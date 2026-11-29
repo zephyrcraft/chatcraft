@@ -1,6 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Check, Copy, MonitorPlay, X } from 'lucide-react';
+import { useNativeDialog } from '../hooks/useNativeDialog';
 import { useI18n } from '../i18n/I18nContext';
+import { copyTextToClipboard } from '../lib/browserActions';
 import type { ViewportSize } from '../types/theme';
 
 interface ObsGuideModalProps {
@@ -21,80 +23,28 @@ export const ObsGuideModal: React.FC<ObsGuideModalProps> = ({
   const { t } = useI18n();
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (open) {
-      if (!dialog.open) {
-        if (typeof dialog.showModal === 'function') {
-          dialog.showModal();
-        } else {
-          dialog.setAttribute('open', '');
-        }
-      }
-    } else if (dialog.open) {
-      if (typeof dialog.close === 'function') {
-        dialog.close();
-      } else {
-        dialog.removeAttribute('open');
-      }
-    }
-  }, [open]);
+  useNativeDialog(dialogRef, open, onClose);
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    const handleClose = () => {
-      dialog.returnValue = '';
-      onClose();
-    };
-    dialog.addEventListener('close', handleClose);
-
-    // Fallback for browsers without native closedby="any" light dismiss
-    let pressedOutside = false;
-    const isOutside = (e: PointerEvent) => {
-      const r = dialog.getBoundingClientRect();
-      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-    };
-    const onPointerDown = (e: PointerEvent) => {
-      pressedOutside = isOutside(e);
-    };
-    const onPointerUp = (e: PointerEvent) => {
-      if (pressedOutside && isOutside(e)) {
-        if (typeof dialog.close === 'function') dialog.close();
-        else onClose();
-      }
-    };
-
-    const supportsClosedBy = typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype;
-    if (!supportsClosedBy) {
-      dialog.addEventListener('pointerdown', onPointerDown);
-      dialog.addEventListener('pointerup', onPointerUp);
-    }
-
     return () => {
-      dialog.removeEventListener('close', handleClose);
-      if (!supportsClosedBy) {
-        dialog.removeEventListener('pointerdown', onPointerDown);
-        dialog.removeEventListener('pointerup', onPointerUp);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
       }
     };
-  }, [onClose]);
+  }, []);
 
   const handleCopyTemplate = async () => {
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(YOUTUBE_POPOUT_TEMPLATE);
-      }
+    const ok = await copyTextToClipboard(YOUTUBE_POPOUT_TEMPLATE);
+    if (ok) {
       setCopiedUrl(true);
       onCopyTemplate();
-      window.setTimeout(() => setCopiedUrl(false), 1800);
-    } catch {
-      // Ignore clipboard failure
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => setCopiedUrl(false), 1800);
     }
   };
 

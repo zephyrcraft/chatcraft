@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { minifyCss } from '../engine/cssGenerator';
 import { useI18n } from '../i18n/I18nContext';
+import { copyTextToClipboard, downloadBlob } from '../lib/browserActions';
 
 interface CssOutputPanelProps {
   css: string;
@@ -87,8 +88,17 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
 }) => {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
   const [minified, setMinified] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const outputCss = useMemo(() => (minified ? minifyCss(css) : css), [css, minified]);
   const [displayCss, setDisplayCss] = useState(outputCss);
@@ -127,37 +137,21 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
   );
 
   const handleCopy = async () => {
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(outputCss);
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = outputCss;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-      }
+    const ok = await copyTextToClipboard(outputCss);
+    if (ok) {
       setCopied(true);
       onCopySuccess();
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 1800);
+    } else {
       onCopyError?.();
     }
   };
 
   const handleDownload = () => {
-    const blob = new Blob([outputCss], { type: 'text/css;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'chatcraft-obs.css';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadBlob(outputCss, 'chatcraft-obs.css', 'text/css;charset=utf-8');
     onDownloadSuccess();
   };
 
