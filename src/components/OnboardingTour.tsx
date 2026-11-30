@@ -545,8 +545,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
             onClick={onClose}
             aria-label={t('tour.close')}
             title={t('tour.close')}
-            className="inline-flex h-6 w-6 items-center justify-center transition-colors hover:bg-white/[0.08] hover:text-[var(--color-foreground)]"
-            style={{ color: 'var(--color-muted-foreground)' }}
+            className="inline-flex h-6 w-6 items-center justify-center text-[var(--color-muted-foreground)] transition-colors hover:bg-white/[0.08] hover:text-[var(--color-foreground)]"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -592,12 +591,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex h-8 items-center justify-center border px-3 text-[11px] font-medium transition-colors hover:bg-white/[0.07] hover:text-[var(--color-foreground)]"
-                style={{
-                  backgroundColor: 'var(--color-card)',
-                  borderColor: 'var(--color-border)',
-                  color: 'var(--color-muted-foreground)',
-                }}
+                className="inline-flex h-8 items-center justify-center border border-[var(--color-border)] bg-[var(--color-card)] px-3 text-[11px] font-medium text-[var(--color-muted-foreground)] transition-colors hover:bg-white/[0.08] hover:border-white/25 hover:text-[var(--color-foreground)]"
               >
                 {t('tour.skip')}
               </button>
@@ -620,8 +614,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex h-8 items-center justify-center px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.07] hover:text-[var(--color-foreground)]"
-                style={{ color: 'var(--color-muted-foreground)' }}
+                className="inline-flex h-8 items-center justify-center px-2 text-[11px] font-medium text-[var(--color-muted-foreground)] transition-colors hover:bg-white/[0.08] hover:text-[var(--color-foreground)]"
               >
                 {t('tour.skip')}
               </button>
@@ -631,12 +624,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
                   <button
                     type="button"
                     onClick={handleBack}
-                    className="inline-flex h-8 items-center justify-center gap-1 border px-2.5 text-[11px] font-medium transition-colors hover:bg-white/[0.07]"
-                    style={{
-                      backgroundColor: 'var(--color-card)',
-                      borderColor: 'var(--color-border)',
-                      color: 'var(--color-foreground)',
-                    }}
+                    className="inline-flex h-8 items-center justify-center gap-1 border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 text-[11px] font-medium text-[var(--color-foreground)] transition-colors hover:bg-white/[0.08] hover:border-white/25"
                   >
                     <ArrowLeft className="h-3 w-3" aria-hidden="true" />
                     <span>{t('tour.back')}</span>
