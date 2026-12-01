@@ -27,7 +27,7 @@ const OnboardingTour = lazy(() =>
 const StudioPetOverlay = lazy(() =>
   import('./components/pet/StudioPetOverlay').then((m) => ({ default: m.StudioPetOverlay }))
 );
-import { DEFAULT_PRESET_ID, DEFAULT_THEME_CONFIG } from './data/presets';
+import { BUILT_IN_PRESETS, DEFAULT_PRESET_ID, DEFAULT_THEME_CONFIG } from './data/presets';
 import { generateYouTubeChatCss } from './engine/cssGenerator';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { copyTextToClipboard, downloadBlob } from './lib/browserActions';
@@ -38,15 +38,33 @@ import {
   exportConfigToJson,
   hasCompletedTour,
   importAllPresetsFromJson,
+  renameSavedPreset,
   loadActiveConfig,
+  loadBuiltInOverrides,
   loadSavedPresets,
   markTourCompleted,
   parseImportedJson,
+  restoreAllBuiltInOverrides,
+  restoreBuiltInOverride,
   saveActiveConfig,
+  saveBuiltInOverride,
   saveCustomPreset,
+  updateSavedPreset,
 } from './lib/storage';
+import {
+  applyStudioTheme,
+  loadStudioTheme,
+  saveStudioTheme,
+  type StudioThemeConfig,
+} from './lib/studioTheme';
 import { buildShareableUrl, decodeConfigFromHash } from './lib/urlCodec';
-import type { ChatThemeConfig, SavedPreset, ViewportSize } from './types/theme';
+import type {
+  CardComposerElementId,
+  ChatThemeConfig,
+  PreviewMessageKind,
+  SavedPreset,
+  ViewportSize,
+} from './types/theme';
 
 const ChatCraftWorkspace: React.FC = () => {
   const { locale, setLocale, t } = useI18n();
@@ -58,7 +76,12 @@ const ChatCraftWorkspace: React.FC = () => {
   const [future, setFuture] = useState<ChatThemeConfig[]>([]);
   const lastHistoryPushRef = useRef<number>(0);
   const [activePresetId, setActivePresetId] = useState<string | null>(DEFAULT_PRESET_ID);
+  const [importedJsonName, setImportedJsonName] = useState<string | null>(null);
+  const [pendingImportName, setPendingImportName] = useState<string | null>(null);
   const [savedPresets, setSavedPresets] = useState<SavedPreset[]>(() => loadSavedPresets());
+  const [builtInOverrides, setBuiltInOverrides] = useState<Record<string, ChatThemeConfig>>(() =>
+    loadBuiltInOverrides()
+  );
   const [guideOpen, setGuideOpen] = useState(false);
   const [donateOpen, setDonateOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
@@ -69,9 +92,9 @@ const ChatCraftWorkspace: React.FC = () => {
     nonce: number;
   } | null>(null);
   const [previewViewport, setPreviewViewport] = useState<ViewportSize>({
-    width: 420,
-    height: 540,
-    preset: 'half-height',
+    width: 400,
+    height: 600,
+    preset: 'standard',
   });
   const [previewCommand, setPreviewCommand] = useState<PreviewCommand | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -81,6 +104,16 @@ const ChatCraftWorkspace: React.FC = () => {
   const [petEvent, setPetEvent] = useState<StudioPetEvent | null>(null);
   const [petHidden, setPetHidden] = useState<boolean>(() => loadPetState().hidden);
   const [pendingSharedConfig, setPendingSharedConfig] = useState<ChatThemeConfig | null>(null);
+  const [activeControlTab, setActiveControlTab] = useState<ControlTabId>('presets');
+  const [composerActiveCard, setComposerActiveCard] = useState<PreviewMessageKind>('regular');
+  const [composerSelectedEl, setComposerSelectedEl] = useState<CardComposerElementId | null>(null);
+  const [studioTheme, setStudioTheme] = useState<StudioThemeConfig>(() => loadStudioTheme());
+  const quickImportInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    applyStudioTheme(studioTheme);
+    saveStudioTheme(studioTheme);
+  }, [studioTheme]);
 
   const emitPreviewCommand = useCallback((type: PreviewCommandType) => {
     setPreviewCommand((prev) => ({ type, nonce: (prev?.nonce ?? 0) + 1 }));
@@ -212,7 +245,6 @@ const ChatCraftWorkspace: React.FC = () => {
     setPast((prev) => prev.slice(0, -1));
     setFuture((f) => [structuredClone(config), ...f.slice(0, 39)]);
     setConfig(previous);
-    setActivePresetId(null);
   }, [past, config]);
 
   const handleRedo = useCallback(() => {
@@ -221,18 +253,17 @@ const ChatCraftWorkspace: React.FC = () => {
     setFuture((prev) => prev.slice(1));
     setPast((p) => [...p.slice(-39), structuredClone(config)]);
     setConfig(next);
-    setActivePresetId(null);
   }, [future, config]);
 
   const handleConfigChange = (next: ChatThemeConfig) => {
     commitConfig(next);
-    setActivePresetId(null);
   };
 
   const handleSelectPreset = (presetId: string, presetConfig: ChatThemeConfig) => {
     commitConfig(presetConfig, true);
     setBaselineConfig(structuredClone(presetConfig));
     setActivePresetId(presetId);
+    setImportedJsonName(null);
     emitPetEvent('preset-change');
   };
 
@@ -241,6 +272,7 @@ const ChatCraftWorkspace: React.FC = () => {
     setSavedPresets(updated);
     const saved = updated.find((p) => p.name.toLowerCase() === name.trim().toLowerCase());
     if (saved) setActivePresetId(saved.id);
+    setImportedJsonName(null);
     setBaselineConfig(structuredClone(config));
     showToast(t('toast.presetSaved'), 'success');
   };
@@ -256,6 +288,7 @@ const ChatCraftWorkspace: React.FC = () => {
     commitConfig(structuredClone(DEFAULT_THEME_CONFIG), true);
     setBaselineConfig(structuredClone(DEFAULT_THEME_CONFIG));
     setActivePresetId(DEFAULT_PRESET_ID);
+    setImportedJsonName(null);
     showToast(t('toast.resetDone'), 'success');
     emitPetEvent('reset');
   };
@@ -264,6 +297,55 @@ const ChatCraftWorkspace: React.FC = () => {
     const json = exportAllPresetsToJson(savedPresets);
     downloadBlob(json, 'chatcraft-presets-backup.json', 'application/json;charset=utf-8');
     showToast(t('toast.presetsExported'), 'success');
+  };
+
+  const handleUpdateSavedPreset = (id: string) => {
+    const updated = updateSavedPreset(id, config);
+    setSavedPresets(updated);
+    setBaselineConfig(structuredClone(config));
+    showToast(t('toast.presetUpdated'), 'success');
+  };
+
+  const handleRenameSavedPreset = (id: string, name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const updated = renameSavedPreset(id, trimmed);
+    setSavedPresets(updated);
+    showToast(t('toast.presetRenamed'), 'success');
+  };
+
+  const handleUpdateBuiltInPreset = (id: string) => {
+    if (id === 'youtube-default') return;
+    const nextOverrides = saveBuiltInOverride(id, config);
+    setBuiltInOverrides(nextOverrides);
+    setBaselineConfig(structuredClone(config));
+    showToast(t('toast.presetUpdated'), 'success');
+  };
+
+  const handleRestoreBuiltInPreset = (id: string) => {
+    const nextOverrides = restoreBuiltInOverride(id);
+    setBuiltInOverrides(nextOverrides);
+    if (activePresetId === id) {
+      const original = BUILT_IN_PRESETS.find((p) => p.id === id);
+      if (original) {
+        handleConfigChange(structuredClone(original.config));
+        setBaselineConfig(structuredClone(original.config));
+      }
+    }
+    showToast(t('toast.presetRestored'), 'success');
+  };
+
+  const handleRestoreAllBuiltInPresets = () => {
+    const hadActiveOverride = Boolean(activePresetId && builtInOverrides[activePresetId]);
+    setBuiltInOverrides(restoreAllBuiltInOverrides());
+    if (hadActiveOverride && activePresetId) {
+      const original = BUILT_IN_PRESETS.find((p) => p.id === activePresetId);
+      if (original) {
+        handleConfigChange(structuredClone(original.config));
+        setBaselineConfig(structuredClone(original.config));
+      }
+    }
+    showToast(t('toast.allPresetsRestored'), 'success');
   };
 
   const MAX_IMPORT_FILE_BYTES = 2 * 1024 * 1024;
@@ -275,7 +357,8 @@ const ChatCraftWorkspace: React.FC = () => {
         return;
       }
       const text = await file.text();
-      const parsed = importAllPresetsFromJson(text);
+      const fallbackName = file.name.replace(/\.json$/i, '').trim() || undefined;
+      const parsed = importAllPresetsFromJson(text, fallbackName);
       if (!parsed.ok) {
         showToast(t('toast.jsonError'), 'error');
         return;
@@ -305,12 +388,15 @@ const ChatCraftWorkspace: React.FC = () => {
         showToast(t('toast.jsonError'), 'error');
         return;
       }
+      const sourceLabel = (parsed.name?.trim() || file.name.replace(/\.json$/i, '')).slice(0, 48);
       if (parsed.config.customCss.trim().length > 0) {
+        setPendingImportName(sourceLabel);
         setPendingSharedConfig(parsed.config);
         return;
       }
       commitConfig(parsed.config, true);
       setActivePresetId(null);
+      setImportedJsonName(sourceLabel);
       showToast(t('toast.jsonImported'), 'success');
     } catch {
       showToast(t('toast.jsonError'), 'error');
@@ -372,12 +458,39 @@ const ChatCraftWorkspace: React.FC = () => {
     } else if (e.altKey && !e.shiftKey && !mod && key === 'e') {
       e.preventDefault();
       handleExportJson();
+    } else if (e.altKey && !e.shiftKey && !mod && key === 'i') {
+      e.preventDefault();
+      quickImportInputRef.current?.click();
+    } else if (e.altKey && !e.shiftKey && !mod && key === 't') {
+      e.preventDefault();
+      emitPreviewCommand('test-all-tiers');
+    } else if (e.altKey && !e.shiftKey && !mod && key === 'b') {
+      e.preventDefault();
+      emitPreviewCommand('toggle-flash');
+    } else if (e.altKey && !e.shiftKey && !mod && key === 'v') {
+      e.preventDefault();
+      emitPreviewCommand('cycle-scene');
+    } else if (e.altKey && !e.shiftKey && !mod && key === 'p') {
+      e.preventDefault();
+      emitPreviewCommand('export-png');
+    } else if (e.altKey && !e.shiftKey && !mod && key === 'c') {
+      e.preventDefault();
+      emitPreviewCommand('clear-messages');
+    } else if (e.altKey && !e.shiftKey && !mod && key === 'm') {
+      e.preventDefault();
+      setPetHidden((prev) => !prev);
+    } else if (e.altKey && !e.shiftKey && !mod && key === 'g') {
+      e.preventDefault();
+      handleOpenTour();
     } else if (!mod && !e.altKey && !anyModalOpen && e.key === '?') {
       e.preventDefault();
       setGuideOpen(true);
     } else if (!mod && !e.altKey && e.shiftKey && !anyModalOpen && key === 'r') {
       e.preventDefault();
       emitPreviewCommand('toggle-raid');
+    } else if (!mod && !e.altKey && e.shiftKey && !anyModalOpen && key === 't') {
+      e.preventDefault();
+      emitPreviewCommand('test-message');
     } else if (
       !mod &&
       !e.altKey &&
@@ -405,16 +518,19 @@ const ChatCraftWorkspace: React.FC = () => {
         : pendingSharedConfig;
       commitConfig(next, true);
       setActivePresetId(null);
+      setImportedJsonName(pendingImportName);
+      setPendingImportName(null);
       saveActiveConfig(next);
       setPendingSharedConfig(null);
       clearUrlHash();
-      showToast(t('toast.urlLoaded'), 'success');
+      showToast(pendingImportName ? t('toast.jsonImported') : t('toast.urlLoaded'), 'success');
     },
-    [pendingSharedConfig, commitConfig, clearUrlHash, showToast, t]
+    [pendingSharedConfig, pendingImportName, commitConfig, clearUrlHash, showToast, t]
   );
 
   const handleDiscardSharedConfig = useCallback(() => {
     setPendingSharedConfig(null);
+    setPendingImportName(null);
     clearUrlHash();
   }, [clearUrlHash]);
 
@@ -435,9 +551,10 @@ const ChatCraftWorkspace: React.FC = () => {
         onShareUrl={handleShareUrl}
         onOpenGuide={() => setGuideOpen(true)}
         onOpenTour={handleOpenTour}
-        onOpenCommandPalette={() => setCommandOpen(true)}
         onCopyCss={() => void handleCopyCss()}
         copiedCss={headerCopied}
+        studioTheme={studioTheme}
+        onStudioThemeChange={setStudioTheme}
       />
 
       {pendingSharedConfig && (
@@ -516,11 +633,18 @@ const ChatCraftWorkspace: React.FC = () => {
               config={config}
               baselineConfig={baselineConfig}
               activePresetId={activePresetId}
+              importedJsonName={importedJsonName}
               navigateTabSignal={navigateTabSignal}
               savedPresets={savedPresets}
+              builtInOverrides={builtInOverrides}
               onChange={handleConfigChange}
               onSelectPreset={handleSelectPreset}
               onSaveCustomPreset={handleSaveCustomPreset}
+              onUpdateSavedPreset={handleUpdateSavedPreset}
+              onRenameSavedPreset={handleRenameSavedPreset}
+              onUpdateBuiltInPreset={handleUpdateBuiltInPreset}
+              onRestoreBuiltInPreset={handleRestoreBuiltInPreset}
+              onRestoreAllBuiltInPresets={handleRestoreAllBuiltInPresets}
               onDeleteCustomPreset={handleDeleteCustomPreset}
               onImportJsonFile={handleImportJsonFile}
               onExportJson={handleExportJson}
@@ -535,12 +659,29 @@ const ChatCraftWorkspace: React.FC = () => {
               onTestAnimation={() => emitPreviewCommand('test-message')}
               onTestExitAnimation={() => emitPreviewCommand('test-exit')}
               onTestSuperChatTiers={() => emitPreviewCommand('test-all-tiers')}
+              onOpenCommandPalette={() => setCommandOpen(true)}
+              composerActiveCard={composerActiveCard}
+              composerSelectedEl={composerSelectedEl}
+              onComposerSelectCard={setComposerActiveCard}
+              onComposerSelectEl={setComposerSelectedEl}
+              onActiveTabChange={setActiveControlTab}
             />
           </div>
 
           <div className="flex-1 min-w-0 md:h-[640px] xl:h-full min-h-0">
             <LivePreviewPanel
               css={generatedCss}
+              config={config}
+              splitComposer={activeControlTab === 'component'}
+              composerActiveCard={composerActiveCard}
+              composerSelectedEl={composerSelectedEl}
+              onComposerSelectEl={setComposerSelectedEl}
+              onCardComposerChange={(nextComposer) =>
+                handleConfigChange({
+                  ...config,
+                  ...(nextComposer ? { cardComposer: nextComposer } : { cardComposer: undefined }),
+                })
+              }
               messageLayout={config.layout.messageLayout}
               chatDirection={config.layout.chatDirection}
               previewCommand={previewCommand}
@@ -583,6 +724,7 @@ const ChatCraftWorkspace: React.FC = () => {
           <CommandPalette
             open={commandOpen}
             savedPresets={savedPresets}
+            builtInOverrides={builtInOverrides}
             canUndo={past.length > 0}
             canRedo={future.length > 0}
             onClose={() => setCommandOpen(false)}
@@ -593,15 +735,35 @@ const ChatCraftWorkspace: React.FC = () => {
             }}
             onToggleStream={() => emitPreviewCommand('toggle-stream')}
             onToggleRaid={() => emitPreviewCommand('toggle-raid')}
+            onSendTestMessage={() => emitPreviewCommand('test-message')}
+            onTestSuperChatTiers={() => emitPreviewCommand('test-all-tiers')}
+            onToggleFlashCheck={() => emitPreviewCommand('toggle-flash')}
+            onCycleSceneMode={() => emitPreviewCommand('cycle-scene')}
+            onExportPng={() => emitPreviewCommand('export-png')}
+            onClearMessages={() => emitPreviewCommand('clear-messages')}
+            onToggleMascot={() => setPetHidden((prev) => !prev)}
             onUndo={handleUndo}
             onRedo={handleRedo}
             onReset={handleReset}
             onShareUrl={handleShareUrl}
             onExportJson={handleExportJson}
+            onImportJson={() => quickImportInputRef.current?.click()}
             onOpenGuide={() => setGuideOpen(true)}
             onOpenTour={handleOpenTour}
           />
         )}
+
+        <input
+          ref={quickImportInputRef}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void handleImportJsonFile(file);
+            e.target.value = '';
+          }}
+        />
 
         {tourOpen && (
           <OnboardingTour

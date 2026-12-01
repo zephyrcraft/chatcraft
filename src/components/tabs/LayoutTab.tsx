@@ -5,8 +5,10 @@ import {
   ArrowDown,
   ArrowUp,
   ImagePlus,
+  Plus,
   Trash2,
   Wand2,
+  X,
 } from 'lucide-react';
 import { resolveCornerRadii } from '../../engine/cssGenerator';
 import { useI18n } from '../../i18n/I18nContext';
@@ -21,6 +23,7 @@ import {
   SliderControl,
   ToggleControl,
 } from '../controls/ControlPrimitives';
+import { StudioColorPicker } from '../controls/StudioColorPicker';
 
 export interface LayoutTabProps {
   layout: ChatThemeConfig['layout'];
@@ -37,7 +40,6 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
 }) => {
   const { t } = useI18n();
   const [cardImageError, setCardImageError] = useState<string | null>(null);
-  const [advancedCornersOpen, setAdvancedCornersOpen] = useState(false);
   const cardImageInputRef = useRef<HTMLInputElement | null>(null);
 
   const safeCardImageUrl = sanitizeCssImageUrl(layout.cardImageUrl);
@@ -265,6 +267,104 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
           </>
         )}
         <ToggleControl
+          label={t('layout.paletteCycle')}
+          checked={Boolean(layout.paletteCycleEnabled)}
+          onChange={(v) =>
+            onChangeLayout({
+              paletteCycleEnabled: v,
+              paletteCycleColors:
+                layout.paletteCycleColors && layout.paletteCycleColors.length >= 2
+                  ? layout.paletteCycleColors
+                  : ['#1B1726', '#132022', '#141B2D'],
+            })
+          }
+        />
+        {layout.paletteCycleEnabled && (() => {
+          const colors =
+            layout.paletteCycleColors && layout.paletteCycleColors.length >= 2
+              ? layout.paletteCycleColors
+              : ['#1B1726', '#132022', '#141B2D'];
+          const fallbackPalette = ['#1B1726', '#132022', '#141B2D', '#231624', '#1E293B', '#271E16'];
+          return (
+            <div className="flex flex-col gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {colors.map((hex, idx) => (
+                  <div
+                    key={idx}
+                    className="inline-flex items-center gap-1 border px-1.5 py-1"
+                    style={{
+                      backgroundColor: 'var(--color-input-bg)',
+                      borderColor: 'var(--color-border)',
+                    }}
+                  >
+                    <StudioColorPicker
+                      ariaLabel={`${t('layout.paletteCycle')} #${idx + 1}`}
+                      value={hex}
+                      onChange={(nextHex) => {
+                        const updated = colors.map((c, i) => (i === idx ? nextHex : c));
+                        updateLayout('paletteCycleColors', updated);
+                      }}
+                      triggerClassName="h-5 w-5 shrink-0 border p-0"
+                    />
+                    <span
+                      className="font-mono-code text-[10px] uppercase"
+                      style={{ color: 'var(--color-foreground)' }}
+                    >
+                      {hex.toUpperCase()}
+                    </span>
+                    {colors.length > 2 && (
+                      <button
+                        type="button"
+                        aria-label={`Remove cycle color ${idx + 1}`}
+                        onClick={() =>
+                          updateLayout(
+                            'paletteCycleColors',
+                            colors.filter((_, i) => i !== idx)
+                          )
+                        }
+                        className="inline-flex h-4 w-4 items-center justify-center text-[var(--color-muted-foreground)] hover:text-[var(--color-destructive)]"
+                      >
+                        <X className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {colors.length < 6 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateLayout('paletteCycleColors', [
+                        ...colors,
+                        fallbackPalette[colors.length % fallbackPalette.length],
+                      ])
+                    }
+                    className="inline-flex h-7 items-center gap-1 border border-dashed px-2 text-[10px] font-semibold transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+                    style={{
+                      borderColor: 'var(--color-border)',
+                      color: 'var(--color-muted-foreground)',
+                    }}
+                  >
+                    <Plus className="h-3 w-3" aria-hidden="true" />
+                    <span>{t('layout.paletteCycleAdd')}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+        <SegmentedControl
+          label={t('composer.pattern')}
+          value={layout.surfacePattern ?? 'none'}
+          options={[
+            { value: 'none', label: t('composer.patternNone') },
+            { value: 'dots', label: t('composer.patternDots') },
+            { value: 'grid', label: t('composer.patternGrid') },
+            { value: 'stripes', label: t('composer.patternStripes') },
+            { value: 'scanline', label: t('composer.patternScanline') },
+          ]}
+          onChange={(v) => updateLayout('surfacePattern', v)}
+        />
+        <ToggleControl
           label={t('layout.cardImageEnabled')}
           checked={Boolean(layout.cardImageEnabled)}
           onChange={(v) => {
@@ -436,11 +536,19 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
           min={0}
           max={28}
           onChange={(v) => {
+            const currentStyle = layout.borderRadiusStyle ?? 'uniform';
+            const nextStyle =
+              v === 0 && currentStyle !== 'custom'
+                ? 'square'
+                : v > 0 && currentStyle === 'square'
+                  ? 'uniform'
+                  : currentStyle;
             const nextLayout: ChatThemeConfig['layout'] = {
               ...layout,
               borderRadius: v,
+              borderRadiusStyle: nextStyle,
             };
-            if ((layout.borderRadiusStyle ?? 'uniform') !== 'custom') {
+            if (nextStyle !== 'custom') {
               nextLayout.borderRadiusCorners = resolveCornerRadii(nextLayout);
             }
             onChangeLayout(nextLayout);
@@ -448,9 +556,33 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
         />
         <CardSelectControl
           label={t('layout.cornerStyle')}
-          value={layout.borderRadiusStyle ?? 'uniform'}
+          value={
+            layout.borderRadius === 0 && (layout.borderRadiusStyle ?? 'uniform') === 'uniform'
+              ? 'square'
+              : (layout.borderRadiusStyle ?? 'uniform')
+          }
           columns={3}
           options={[
+            {
+              value: 'square',
+              label: t('layout.cornerSquare'),
+              preview: (
+                <div className="flex h-7 w-full items-center justify-center">
+                  <div
+                    className="h-5 w-10 border-2"
+                    style={{
+                      borderRadius: '0px',
+                      borderColor:
+                        layout.borderRadiusStyle === 'square' ||
+                        (layout.borderRadius === 0 && (layout.borderRadiusStyle ?? 'uniform') === 'uniform')
+                          ? 'var(--color-secondary)'
+                          : 'var(--color-muted-foreground)',
+                      backgroundColor: 'var(--color-muted)',
+                    }}
+                  />
+                </div>
+              ),
+            },
             {
               value: 'uniform',
               label: t('layout.cornerUniform'),
@@ -461,7 +593,7 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
                     style={{
                       borderRadius: '8px',
                       borderColor:
-                        (layout.borderRadiusStyle ?? 'uniform') === 'uniform'
+                        (layout.borderRadiusStyle ?? 'uniform') === 'uniform' && layout.borderRadius > 0
                           ? 'var(--color-secondary)'
                           : 'var(--color-muted-foreground)',
                       backgroundColor: 'var(--color-muted)',
@@ -500,25 +632,6 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
                       borderRadius: '8px 8px 1px 8px',
                       borderColor:
                         layout.borderRadiusStyle === 'bubble-br'
-                          ? 'var(--color-secondary)'
-                          : 'var(--color-muted-foreground)',
-                      backgroundColor: 'var(--color-muted)',
-                    }}
-                  />
-                </div>
-              ),
-            },
-            {
-              value: 'bubble-tl',
-              label: t('layout.cornerBubbleTL'),
-              preview: (
-                <div className="flex h-7 w-full items-center justify-center">
-                  <div
-                    className="h-5 w-10 border-2"
-                    style={{
-                      borderRadius: '1px 8px 8px 8px',
-                      borderColor:
-                        layout.borderRadiusStyle === 'bubble-tl'
                           ? 'var(--color-secondary)'
                           : 'var(--color-muted-foreground)',
                       backgroundColor: 'var(--color-muted)',
@@ -567,68 +680,71 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
             },
           ]}
           onChange={(v) => {
+            const nextRadius =
+              v === 'square'
+                ? 0
+                : layout.borderRadius === 0
+                  ? 12
+                  : layout.borderRadius;
             const nextLayout: ChatThemeConfig['layout'] = {
               ...layout,
+              borderRadius: nextRadius,
               borderRadiusStyle: v,
             };
-            if (v === 'custom') {
-              nextLayout.borderRadiusCorners = resolveCornerRadii(layout);
-              setAdvancedCornersOpen(true);
-            } else {
-              nextLayout.borderRadiusCorners = resolveCornerRadii(nextLayout);
-            }
+            nextLayout.borderRadiusCorners = resolveCornerRadii(
+              v === 'custom' ? { ...layout, borderRadius: nextRadius } : nextLayout
+            );
             onChangeLayout(nextLayout);
           }}
         />
-        <ToggleControl
-          label={t('layout.cornerAdvanced')}
-          checked={advancedCornersOpen || layout.borderRadiusStyle === 'custom'}
-          onChange={(v) => setAdvancedCornersOpen(v)}
-        />
-        {(advancedCornersOpen || layout.borderRadiusStyle === 'custom') && (() => {
+        {layout.borderRadiusStyle === 'custom' && (() => {
           const corners = resolveCornerRadii(layout);
-          const updateCorner = (corner: 'tl' | 'tr' | 'br' | 'bl', val: number) => {
+          const updateCorner = (corner: 'tl' | 'tr' | 'bl' | 'br', raw: string) => {
+            const parsed = Number(raw);
+            if (Number.isNaN(parsed)) return;
+            const clamped = Math.max(0, Math.min(32, Math.round(parsed)));
             onChangeLayout({
               borderRadiusStyle: 'custom',
-              borderRadiusCorners: { ...corners, [corner]: val },
+              borderRadiusCorners: { ...corners, [corner]: clamped },
             });
           };
           return (
-            <div
-              className="flex flex-col gap-2 border p-2.5"
-              style={{
-                backgroundColor: 'var(--color-background)',
-                borderColor: 'var(--color-border)',
-              }}
-            >
-              <SliderControl
-                label={t('layout.cornerTL')}
-                value={corners.tl}
-                min={0}
-                max={28}
-                onChange={(v) => updateCorner('tl', v)}
-              />
-              <SliderControl
-                label={t('layout.cornerTR')}
-                value={corners.tr}
-                min={0}
-                max={28}
-                onChange={(v) => updateCorner('tr', v)}
-              />
-              <SliderControl
-                label={t('layout.cornerBR')}
-                value={corners.br}
-                min={0}
-                max={28}
-                onChange={(v) => updateCorner('br', v)}
-              />
-              <SliderControl
-                label={t('layout.cornerBL')}
-                value={corners.bl}
-                min={0}
-                max={28}
-                onChange={(v) => updateCorner('bl', v)}
-              />
+            <div className="grid grid-cols-2 gap-1.5">
+              {(
+                [
+                  ['tl', 'TL', corners.tl, t('layout.cornerTL')],
+                  ['tr', 'TR', corners.tr, t('layout.cornerTR')],
+                  ['bl', 'BL', corners.bl, t('layout.cornerBL')],
+                  ['br', 'BR', corners.br, t('layout.cornerBR')],
+                ] as Array<['tl' | 'tr' | 'bl' | 'br', string, number, string]>
+              ).map(([cornerKey, shortLabel, val, fullLabel]) => (
+                <label
+                  key={cornerKey}
+                  className="flex h-7 min-w-0 items-center justify-between gap-1 border px-1.5 transition-colors focus-within:border-[var(--color-secondary)]"
+                  style={{
+                    backgroundColor: 'var(--color-input-bg)',
+                    borderColor: 'var(--color-border)',
+                  }}
+                >
+                  <span
+                    className="font-mono-code text-[10px] shrink-0 select-none"
+                    style={{ color: 'var(--color-muted-foreground)' }}
+                  >
+                    {shortLabel}
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={32}
+                    step={1}
+                    aria-label={fullLabel}
+                    value={val}
+                    onChange={(e) => updateCorner(cornerKey, e.target.value)}
+                    className="w-full min-w-0 bg-transparent text-right font-mono-code text-[11px] outline-none"
+                    style={{ color: 'var(--color-foreground)' }}
+                  />
+                </label>
+              ))}
             </div>
           );
         })()}

@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { StudioColorPicker } from './StudioColorPicker';
 import { Check, ChevronDown } from 'lucide-react';
 
 export const SectionCard: React.FC<{ title: string; children: React.ReactNode }> = ({
@@ -161,14 +162,11 @@ export const ColorControl: React.FC<{
         {label}
       </span>
       <div className="flex items-center gap-2">
-        <input
-          type="color"
-          aria-label={label}
+        <StudioColorPicker
+          ariaLabel={label}
           title={label}
           value={safeHex}
-          onChange={(e) => handlePickerChange(e.target.value)}
-          className="h-8 w-8 border p-0.5 bg-transparent transition-colors hover:border-white/30"
-          style={{ borderColor: 'var(--color-border)' }}
+          onChange={handlePickerChange}
         />
         <input
           type="text"

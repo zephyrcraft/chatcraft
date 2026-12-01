@@ -214,6 +214,51 @@ function findSupportingLedge(x: number, y: number, ledges: PetLedge[]): PetLedge
   return null;
 }
 
+const INTERACTIVE_CONTROL_SELECTOR =
+  'button, a, input, select, textarea, [role="button"], [role="tab"]';
+
+function isSpotOverInteractiveControl(x: number, y: number): boolean {
+  if (typeof document === 'undefined' || typeof document.elementsFromPoint !== 'function') {
+    return false;
+  }
+  const sampleY = clamp(
+    Math.round(y - PET_CANVAS_HEIGHT * 0.45),
+    0,
+    Math.max(0, window.innerHeight - 1)
+  );
+  for (const dx of [0, -18, 18]) {
+    const sampleX = clamp(Math.round(x + dx), 0, Math.max(0, window.innerWidth - 1));
+    const stack = document.elementsFromPoint(sampleX, sampleY);
+    for (const el of stack) {
+      if (!(el instanceof HTMLElement)) continue;
+      if (el.closest('[data-testid^="studio-pet-"]')) continue;
+      if (el.closest(INTERACTIVE_CONTROL_SELECTOR)) return true;
+      break;
+    }
+  }
+  return false;
+}
+
+function pickClearSpotOnLedge(
+  ledge: PetLedge,
+  preferredX: number,
+  avoidButtons: boolean
+): number {
+  const clamped = clamp(preferredX, ledge.left, ledge.right);
+  if (!avoidButtons || !isSpotOverInteractiveControl(clamped, ledge.y)) {
+    return clamped;
+  }
+  const span = ledge.right - ledge.left;
+  if (span <= 24) return clamped;
+  for (let delta = 28; delta <= span; delta += 28) {
+    const leftCandidate = clamp(clamped - delta, ledge.left, ledge.right);
+    if (!isSpotOverInteractiveControl(leftCandidate, ledge.y)) return leftCandidate;
+    const rightCandidate = clamp(clamped + delta, ledge.left, ledge.right);
+    if (!isSpotOverInteractiveControl(rightCandidate, ledge.y)) return rightCandidate;
+  }
+  return clamped;
+}
+
 function getInitialCoords(storedX: number | null, storedY: number | null): { x: number; y: number } {
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
   const floorY = typeof window !== 'undefined' ? getFloorY() : 600;
@@ -1195,11 +1240,8 @@ export const StudioPetOverlay: React.FC<StudioPetOverlayProps> = ({
             } else if (otherLedges.length > 0) {
               // 23% parabolic jump to another ledge or the floor
               const dest = otherLedges[Math.floor(Math.random() * otherLedges.length)];
-              const endX = clamp(
-                dest.left + Math.random() * Math.max(1, dest.right - dest.left),
-                dest.left,
-                dest.right
-              );
+              const rawEndX = dest.left + Math.random() * Math.max(1, dest.right - dest.left);
+              const endX = pickClearSpotOnLedge(dest, rawEndX, dest.id === 'floor');
               const dist = Math.hypot(endX - sim.x, dest.y - sim.y);
               const peakY = Math.max(PET_CANVAS_HEIGHT, Math.min(sim.y, dest.y) - 64);
               sim.facing = endX >= sim.x ? 1 : -1;
@@ -1259,7 +1301,11 @@ export const StudioPetOverlay: React.FC<StudioPetOverlayProps> = ({
                   ? currentLedge.left + span * 0.2
                   : currentLedge.right - span * 0.2;
               }
-              sim.targetX = clamp(nextX, currentLedge.left, currentLedge.right);
+              sim.targetX = pickClearSpotOnLedge(
+                currentLedge,
+                nextX,
+                currentLedge.id === 'floor'
+              );
               sim.facing = sim.targetX >= sim.x ? 1 : -1;
               sim.pose = 'walk';
             } else {

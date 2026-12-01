@@ -1,5 +1,5 @@
 import React from 'react';
-import { Globe, Monitor } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Globe, Monitor } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import type { ChatThemeConfig } from '../../types/theme';
 import {
@@ -201,11 +201,50 @@ export const TypographyTab: React.FC<TypographyTabProps> = ({
           checked={typography.messageItalic ?? false}
           onChange={(v) => updateTypography('messageItalic', v)}
         />
+        <SegmentedControl
+          label={t('composer.textAlign')}
+          value={typography.textAlign ?? 'left'}
+          options={[
+            { value: 'left', label: '', icon: <AlignLeft className="h-3.5 w-3.5" /> },
+            { value: 'center', label: '', icon: <AlignCenter className="h-3.5 w-3.5" /> },
+            { value: 'right', label: '', icon: <AlignRight className="h-3.5 w-3.5" /> },
+          ]}
+          onChange={(v) => updateTypography('textAlign', v)}
+        />
         <ColorControl
           label={t('typo.messageColor')}
           value={typography.messageColor}
           onChange={(v) => updateTypography('messageColor', v)}
         />
+        <ToggleControl
+          label={t('composer.textGradient')}
+          checked={Boolean(typography.textGradientEnabled)}
+          onChange={(v) =>
+            onChangeTypography({
+              textGradientEnabled: v,
+              textGradientColor2: typography.textGradientColor2 ?? '#5EEAD4',
+              textGradientAngle: typography.textGradientAngle ?? 90,
+            })
+          }
+        />
+        {typography.textGradientEnabled && (
+          <>
+            <ColorControl
+              label={t('composer.boxGradColor2')}
+              value={typography.textGradientColor2 ?? '#5EEAD4'}
+              onChange={(v) => updateTypography('textGradientColor2', v)}
+            />
+            <SliderControl
+              label={t('layout.gradientAngle')}
+              value={typography.textGradientAngle ?? 90}
+              min={0}
+              max={360}
+              step={15}
+              unit="°"
+              onChange={(v) => updateTypography('textGradientAngle', v)}
+            />
+          </>
+        )}
       </SectionCard>
 
       <SectionCard title={t('typo.outlineTitle')}>

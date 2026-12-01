@@ -1,14 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
+  Camera,
   Code2,
   Compass,
   Copy,
   Download,
+  Eye,
   Flame,
   Gift,
   Globe,
+  Layers,
   LayoutTemplate,
+  MessageSquarePlus,
+  Monitor,
   Palette,
   Play,
   Redo2,
@@ -16,8 +21,11 @@ import {
   Search,
   Share2,
   Sparkles,
+  Sun,
+  Trash2,
   Type,
   Undo2,
+  Upload,
   UserCircle2,
   Users,
   X,
@@ -31,6 +39,7 @@ import type { ControlTabId } from './ControlPanel';
 interface CommandPaletteProps {
   open: boolean;
   savedPresets: SavedPreset[];
+  builtInOverrides?: Record<string, ChatThemeConfig>;
   canUndo: boolean;
   canRedo: boolean;
   onClose: () => void;
@@ -39,11 +48,19 @@ interface CommandPaletteProps {
   onCopyCss: () => void;
   onToggleStream: () => void;
   onToggleRaid: () => void;
+  onSendTestMessage?: () => void;
+  onTestSuperChatTiers?: () => void;
+  onToggleFlashCheck?: () => void;
+  onCycleSceneMode?: () => void;
+  onExportPng?: () => void;
+  onClearMessages?: () => void;
+  onToggleMascot?: () => void;
   onUndo: () => void;
   onRedo: () => void;
   onReset: () => void;
   onShareUrl: () => void;
   onExportJson: () => void;
+  onImportJson?: () => void;
   onOpenGuide: () => void;
   onOpenTour?: () => void;
 }
@@ -140,6 +157,13 @@ const SETTING_ENTRIES: ReadonlyArray<{
     icon: <LayoutTemplate className="h-3.5 w-3.5" />,
   },
   {
+    id: 'set-surface-pattern',
+    tab: 'layout',
+    labelKey: 'composer.pattern',
+    extraKeywords: 'surface pattern dots grid stripes scanline crt pola tekstur',
+    icon: <LayoutTemplate className="h-3.5 w-3.5" />,
+  },
+  {
     id: 'set-edge-fade',
     tab: 'layout',
     labelKey: 'layout.edgeFadeEnabled',
@@ -180,6 +204,27 @@ const SETTING_ENTRIES: ReadonlyArray<{
     labelKey: 'typo.authorTransform',
     extraKeywords: 'uppercase lowercase capitalize italic letter spacing kapitalisasi miring jarak huruf',
     icon: <Type className="h-3.5 w-3.5" />,
+  },
+  {
+    id: 'set-text-align',
+    tab: 'typography',
+    labelKey: 'composer.textAlign',
+    extraKeywords: 'text align left center right rata kiri tengah kanan',
+    icon: <Type className="h-3.5 w-3.5" />,
+  },
+  {
+    id: 'set-text-gradient',
+    tab: 'typography',
+    labelKey: 'composer.textGradient',
+    extraKeywords: 'text gradient color gradasi warna teks',
+    icon: <Type className="h-3.5 w-3.5" />,
+  },
+  {
+    id: 'set-component-composer',
+    tab: 'component',
+    labelKey: 'tab.component',
+    extraKeywords: 'component composer freeform transform element surface media fx motion delay komposer elemen',
+    icon: <Layers className="h-3.5 w-3.5" />,
   },
   {
     id: 'set-avatar',
@@ -239,6 +284,7 @@ function bilingualKeywords(key: TranslationKey): string {
 export const CommandPalette: React.FC<CommandPaletteProps> = ({
   open,
   savedPresets,
+  builtInOverrides = {},
   canUndo,
   canRedo,
   onClose,
@@ -247,11 +293,19 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onCopyCss,
   onToggleStream,
   onToggleRaid,
+  onSendTestMessage,
+  onTestSuperChatTiers,
+  onToggleFlashCheck,
+  onCycleSceneMode,
+  onExportPng,
+  onClearMessages,
+  onToggleMascot,
   onUndo,
   onRedo,
   onReset,
   onShareUrl,
   onExportJson,
+  onImportJson,
   onOpenGuide,
   onOpenTour,
 }) => {
@@ -274,6 +328,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     const tabLabels: Record<ControlTabId, string> = {
       presets: t('tab.presets'),
       layout: t('tab.layout'),
+      component: t('tab.component'),
       typography: t('tab.typography'),
       avatarMeta: t('tab.avatarMeta'),
       roles: t('tab.roles'),
@@ -295,6 +350,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     const builtInPresetItems: CommandItem[] = BUILT_IN_PRESETS.map((preset) => {
       const nameKey = preset.nameKey as TranslationKey;
       const descKey = preset.descriptionKey as TranslationKey;
+      const overridden = preset.id !== 'youtube-default' ? builtInOverrides[preset.id] : undefined;
+      const effectiveConfig = overridden ?? preset.config;
       return {
         id: `preset-${preset.id}`,
         group: 'presets',
@@ -302,8 +359,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         subtitle: t(descKey),
         keywords: `preset ${preset.id} ${bilingualKeywords(nameKey)} ${bilingualKeywords(descKey)}`.toLowerCase(),
         icon: <Palette className="h-3.5 w-3.5" />,
-        accentColor: preset.previewColors.accent,
-        run: () => onSelectPreset(preset.id, structuredClone(preset.config)),
+        accentColor: overridden
+          ? effectiveConfig.layout.accentBorderLeftColor || preset.previewColors.accent
+          : preset.previewColors.accent,
+        run: () => onSelectPreset(preset.id, structuredClone(effectiveConfig)),
       };
     });
 
@@ -319,6 +378,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     }));
 
     const actionItems: CommandItem[] = [
+      // 1. Primary action
       {
         id: 'act-copy-css',
         group: 'actions',
@@ -328,6 +388,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         icon: <Copy className="h-3.5 w-3.5" />,
         run: onCopyCss,
       },
+      // 2. Preview & testing controls
       {
         id: 'act-toggle-stream',
         group: 'actions',
@@ -337,6 +398,19 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         icon: <Play className="h-3.5 w-3.5" />,
         run: onToggleStream,
       },
+      ...(onSendTestMessage
+        ? [
+            {
+              id: 'act-send-test',
+              group: 'actions' as const,
+              label: t('cmd.actionSendTest'),
+              shortcut: 'Shift+T',
+              keywords: `${bilingualKeywords('cmd.actionSendTest')} test message sample kirim pesan tes`.toLowerCase(),
+              icon: <MessageSquarePlus className="h-3.5 w-3.5" />,
+              run: onSendTestMessage,
+            },
+          ]
+        : []),
       {
         id: 'act-raid',
         group: 'actions',
@@ -346,6 +420,125 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         icon: <Flame className="h-3.5 w-3.5" />,
         run: onToggleRaid,
       },
+      ...(onTestSuperChatTiers
+        ? [
+            {
+              id: 'act-superchat-tiers',
+              group: 'actions' as const,
+              label: t('cmd.actionTestSuperChat'),
+              shortcut: 'Alt+T',
+              keywords: `${bilingualKeywords('cmd.actionTestSuperChat')} superchat super chat tiers donasi`.toLowerCase(),
+              icon: <Sparkles className="h-3.5 w-3.5" />,
+              run: onTestSuperChatTiers,
+            },
+          ]
+        : []),
+      ...(onToggleFlashCheck
+        ? [
+            {
+              id: 'act-flash-check',
+              group: 'actions' as const,
+              label: t('cmd.actionToggleFlash'),
+              shortcut: 'Alt+B',
+              keywords: `${bilingualKeywords('cmd.actionToggleFlash')} flash bright white contrast wcag latar terang`.toLowerCase(),
+              icon: <Sun className="h-3.5 w-3.5" />,
+              run: onToggleFlashCheck,
+            },
+          ]
+        : []),
+      ...(onCycleSceneMode
+        ? [
+            {
+              id: 'act-cycle-scene',
+              group: 'actions' as const,
+              label: t('cmd.actionCycleScene'),
+              shortcut: 'Alt+V',
+              keywords: `${bilingualKeywords('cmd.actionCycleScene')} scene mode 16:9 9:16 vertical mockup kanvas`.toLowerCase(),
+              icon: <Monitor className="h-3.5 w-3.5" />,
+              run: onCycleSceneMode,
+            },
+          ]
+        : []),
+      ...(onExportPng
+        ? [
+            {
+              id: 'act-export-png',
+              group: 'actions' as const,
+              label: t('cmd.actionExportPng'),
+              shortcut: 'Alt+P',
+              keywords: `${bilingualKeywords('cmd.actionExportPng')} screenshot png image export gambar`.toLowerCase(),
+              icon: <Camera className="h-3.5 w-3.5" />,
+              run: onExportPng,
+            },
+          ]
+        : []),
+      ...(onClearMessages
+        ? [
+            {
+              id: 'act-clear-messages',
+              group: 'actions' as const,
+              label: t('cmd.actionClearMessages'),
+              shortcut: 'Alt+C',
+              keywords: `${bilingualKeywords('cmd.actionClearMessages')} clear empty messages bersihkan pesan`.toLowerCase(),
+              icon: <Trash2 className="h-3.5 w-3.5" />,
+              run: onClearMessages,
+            },
+          ]
+        : []),
+      // 3. Share, file I/O, studio preferences & help
+      {
+        id: 'act-share',
+        group: 'actions',
+        label: t('header.shareUrl'),
+        shortcut: 'Alt+S',
+        keywords: `${bilingualKeywords('header.shareUrl')} share link bagikan url`.toLowerCase(),
+        icon: <Share2 className="h-3.5 w-3.5" />,
+        run: onShareUrl,
+      },
+      ...(onImportJson
+        ? [
+            {
+              id: 'act-import',
+              group: 'actions' as const,
+              label: t('header.importJson'),
+              shortcut: 'Alt+I',
+              keywords: `${bilingualKeywords('header.importJson')} import json file load muat`.toLowerCase(),
+              icon: <Download className="h-3.5 w-3.5" />,
+              run: onImportJson,
+            },
+          ]
+        : []),
+      {
+        id: 'act-export',
+        group: 'actions',
+        label: t('header.exportJson'),
+        shortcut: 'Alt+E',
+        keywords: `${bilingualKeywords('header.exportJson')} export backup json download`.toLowerCase(),
+        icon: <Upload className="h-3.5 w-3.5" />,
+        run: onExportJson,
+      },
+      {
+        id: 'act-lang',
+        group: 'actions',
+        label: `${t('header.switchLang')} (${locale === 'en' ? 'ID' : 'EN'})`,
+        shortcut: 'Alt+L',
+        keywords: `${bilingualKeywords('header.switchLang')} language bahasa english indonesia en id`.toLowerCase(),
+        icon: <Globe className="h-3.5 w-3.5" />,
+        run: () => setLocale(locale === 'en' ? 'id' : 'en'),
+      },
+      ...(onToggleMascot
+        ? [
+            {
+              id: 'act-toggle-mascot',
+              group: 'actions' as const,
+              label: t('cmd.actionToggleMascot'),
+              shortcut: 'Alt+M',
+              keywords: `${bilingualKeywords('cmd.actionToggleMascot')} pet mascot hide show maskot kucing rubah`.toLowerCase(),
+              icon: <Eye className="h-3.5 w-3.5" />,
+              run: onToggleMascot,
+            },
+          ]
+        : []),
       {
         id: 'act-guide',
         group: 'actions',
@@ -361,39 +554,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               id: 'act-tour',
               group: 'actions' as const,
               label: t('header.tour'),
+              shortcut: 'Alt+G',
               keywords: `${bilingualKeywords('header.tour')} tour walkthrough onboarding guide tur panduan kenalan`.toLowerCase(),
               icon: <Compass className="h-3.5 w-3.5" />,
               run: onOpenTour,
             },
           ]
         : []),
-      {
-        id: 'act-lang',
-        group: 'actions',
-        label: `${t('header.switchLang')} (${locale === 'en' ? 'ID' : 'EN'})`,
-        shortcut: 'Alt+L',
-        keywords: `${bilingualKeywords('header.switchLang')} language bahasa english indonesia en id`.toLowerCase(),
-        icon: <Globe className="h-3.5 w-3.5" />,
-        run: () => setLocale(locale === 'en' ? 'id' : 'en'),
-      },
-      {
-        id: 'act-share',
-        group: 'actions',
-        label: t('header.shareUrl'),
-        shortcut: 'Alt+S',
-        keywords: `${bilingualKeywords('header.shareUrl')} share link bagikan url`.toLowerCase(),
-        icon: <Share2 className="h-3.5 w-3.5" />,
-        run: onShareUrl,
-      },
-      {
-        id: 'act-export',
-        group: 'actions',
-        label: t('header.exportJson'),
-        shortcut: 'Alt+E',
-        keywords: `${bilingualKeywords('header.exportJson')} export backup json download`.toLowerCase(),
-        icon: <Download className="h-3.5 w-3.5" />,
-        run: onExportJson,
-      },
+      // 4. History & destructive actions
       ...(canUndo
         ? [
             {
@@ -437,6 +605,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     locale,
     setLocale,
     savedPresets,
+    builtInOverrides,
     canUndo,
     canRedo,
     onNavigateTab,
@@ -444,11 +613,19 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     onCopyCss,
     onToggleStream,
     onToggleRaid,
+    onSendTestMessage,
+    onTestSuperChatTiers,
+    onToggleFlashCheck,
+    onCycleSceneMode,
+    onExportPng,
+    onClearMessages,
+    onToggleMascot,
     onUndo,
     onRedo,
     onReset,
     onShareUrl,
     onExportJson,
+    onImportJson,
     onOpenGuide,
     onOpenTour,
   ]);

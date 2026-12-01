@@ -6,13 +6,19 @@ import {
   Copy,
   Globe,
   MoreVertical,
+  Palette,
   Redo2,
   RotateCcw,
-  Search,
   Share2,
   Undo2,
 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
+import {
+  DEFAULT_STUDIO_THEME,
+  STUDIO_THEME_PRESETS,
+  type StudioThemeConfig,
+} from '../lib/studioTheme';
+import { StudioColorPicker } from './controls/StudioColorPicker';
 
 interface HeaderBarProps {
   canUndo?: boolean;
@@ -23,9 +29,10 @@ interface HeaderBarProps {
   onShareUrl: () => void;
   onOpenGuide: () => void;
   onOpenTour?: () => void;
-  onOpenCommandPalette?: () => void;
   onCopyCss?: () => void;
   copiedCss?: boolean;
+  studioTheme?: StudioThemeConfig;
+  onStudioThemeChange?: (next: StudioThemeConfig) => void;
 }
 
 export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
@@ -37,23 +44,35 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
   onShareUrl,
   onOpenGuide,
   onOpenTour,
-  onOpenCommandPalette,
   onCopyCss,
   copiedCss = false,
+  studioTheme = DEFAULT_STUDIO_THEME,
+  onStudioThemeChange,
 }) => {
   const { locale, setLocale, t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const mobileMenuRef = useRef<HTMLDivElement | null>(null);
+  const themeMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!mobileMenuOpen) return;
+    if (!mobileMenuOpen && !themeMenuOpen) return;
     const onPointerDown = (e: MouseEvent) => {
+      if ((e.target as HTMLElement | null)?.closest?.('[data-color-picker-popover="true"]')) {
+        return;
+      }
       if (mobileMenuRef.current && !mobileMenuRef.current.contains(e.target as Node)) {
         setMobileMenuOpen(false);
       }
+      if (themeMenuRef.current && !themeMenuRef.current.contains(e.target as Node)) {
+        setThemeMenuOpen(false);
+      }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileMenuOpen(false);
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+        setThemeMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
@@ -61,11 +80,16 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
       document.removeEventListener('mousedown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [mobileMenuOpen]);
+  }, [mobileMenuOpen, themeMenuOpen]);
+
+  const isDefaultStudioTheme =
+    studioTheme.presetId === DEFAULT_STUDIO_THEME.presetId &&
+    studioTheme.background.toUpperCase() === DEFAULT_STUDIO_THEME.background &&
+    studioTheme.accent.toUpperCase() === DEFAULT_STUDIO_THEME.accent;
 
   return (
     <header
-      className="sticky top-0 z-30 shrink-0 border-b"
+      className="sticky top-0 z-50 shrink-0 border-b"
       style={{
         backgroundColor: 'var(--color-card)',
         borderColor: 'var(--color-border)',
@@ -81,10 +105,10 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
               className="h-8 w-8"
               aria-hidden="true"
             >
-              <rect width="32" height="32" fill="#0B0C0E" />
-              <rect x="1.25" y="1.25" width="29.5" height="29.5" stroke="#5EEAD4" strokeWidth="2.5" />
-              <path d="M8.5 10.5L14 15.5L8.5 20.5" stroke="#5EEAD4" strokeWidth="2.8" strokeLinecap="square" />
-              <rect x="16" y="18.5" width="7.5" height="2.8" fill="#5EEAD4" />
+              <rect width="32" height="32" fill="var(--color-background)" />
+              <rect x="1.25" y="1.25" width="29.5" height="29.5" stroke="var(--color-accent)" strokeWidth="2.5" />
+              <path d="M8.5 10.5L14 15.5L8.5 20.5" stroke="var(--color-accent)" strokeWidth="2.8" strokeLinecap="square" />
+              <rect x="16" y="18.5" width="7.5" height="2.8" fill="var(--color-accent)" />
             </svg>
           </div>
           <h1 className="text-base font-bold tracking-tight" style={{ color: 'var(--color-foreground)' }}>
@@ -93,19 +117,6 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
         </div>
 
         <div className="flex flex-nowrap items-center gap-1.5 p-2 shrink-0">
-          {onOpenCommandPalette && (
-            <button
-              type="button"
-              onClick={onOpenCommandPalette}
-              aria-label={t('cmd.buttonLabel')}
-              title={`${t('cmd.buttonLabel')} (Ctrl+K)`}
-              className="inline-flex h-8 w-8 items-center justify-center transition-colors hover:bg-white/[0.07] hover:text-[var(--color-foreground)]"
-              style={{ color: 'var(--color-muted-foreground)' }}
-            >
-              <Search className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          )}
-
           {/* Desktop actions (md and up) */}
           <div className="hidden md:inline-flex items-center gap-1.5">
             <div className="inline-flex items-center">
@@ -135,6 +146,17 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
 
             <button
               type="button"
+              aria-label={t('header.shareUrl')}
+              title={t('header.shareUrl')}
+              onClick={onShareUrl}
+              className="inline-flex h-8 w-8 items-center justify-center transition-colors hover:bg-white/[0.07] hover:text-[var(--color-foreground)]"
+              style={{ color: 'var(--color-muted-foreground)' }}
+            >
+              <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
               title={t('header.reset')}
               onClick={onReset}
               className="inline-flex h-8 items-center gap-1.5 px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.07] hover:text-[var(--color-foreground)]"
@@ -142,17 +164,6 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden lg:inline">{t('header.reset')}</span>
-            </button>
-
-            <button
-              type="button"
-              title={t('header.shareUrl')}
-              onClick={onShareUrl}
-              className="inline-flex h-8 items-center gap-1.5 px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.07] hover:text-[var(--color-foreground)]"
-              style={{ color: 'var(--color-muted-foreground)' }}
-            >
-              <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden lg:inline">{t('header.shareUrl')}</span>
             </button>
 
             <button
@@ -166,6 +177,221 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
               <Globe className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{locale.toUpperCase()}</span>
             </button>
+
+            {onStudioThemeChange && (
+              <div ref={themeMenuRef} className="relative">
+                <button
+                  type="button"
+                  aria-label={t('studioTheme.button')}
+                  aria-expanded={themeMenuOpen}
+                  aria-haspopup="dialog"
+                  title={t('studioTheme.button')}
+                  onClick={() => setThemeMenuOpen((v) => !v)}
+                  className="inline-flex h-8 w-8 items-center justify-center transition-colors hover:bg-white/[0.07] hover:text-[var(--color-foreground)]"
+                  style={{
+                    backgroundColor: themeMenuOpen ? 'var(--color-accent-subtle)' : undefined,
+                    color: themeMenuOpen ? 'var(--color-accent)' : 'var(--color-muted-foreground)',
+                  }}
+                >
+                  <Palette className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+
+                {themeMenuOpen && (
+                  <div
+                    role="dialog"
+                    aria-label={t('studioTheme.title')}
+                    className="absolute right-0 top-full z-50 mt-3 flex w-88 flex-col gap-2 border p-3 shadow-2xl animate-panel-in"
+                    style={{
+                      backgroundColor: 'var(--color-card)',
+                      borderColor: 'var(--color-border)',
+                    }}
+                  >
+                    <div className="flex h-6 items-center justify-between gap-2">
+                      <span
+                        className="text-xs font-semibold tracking-tight"
+                        style={{ color: 'var(--color-foreground)' }}
+                      >
+                        {t('studioTheme.title')}
+                      </span>
+                      {!isDefaultStudioTheme && (
+                        <button
+                          type="button"
+                          onClick={() => onStudioThemeChange(DEFAULT_STUDIO_THEME)}
+                          className="inline-flex h-6 items-center gap-1 px-1.5 text-[11px] font-medium transition-colors hover:bg-white/[0.08]"
+                          style={{ color: 'var(--color-muted-foreground)' }}
+                        >
+                          <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                          <span>{t('studioTheme.reset')}</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      {STUDIO_THEME_PRESETS.map((preset) => {
+                        const active = studioTheme.presetId === preset.id;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() =>
+                              onStudioThemeChange({
+                                presetId: preset.id,
+                                background: preset.background,
+                                accent: preset.accent,
+                              })
+                            }
+                            className="flex h-8 items-center gap-2 border px-2 text-left text-[11px] font-medium transition-colors hover:bg-white/[0.06]"
+                            style={{
+                              backgroundColor: active
+                                ? 'var(--color-accent-subtle)'
+                                : 'var(--color-background)',
+                              borderColor: active ? 'var(--color-accent)' : 'var(--color-border)',
+                              color: active ? 'var(--color-accent)' : 'var(--color-foreground)',
+                            }}
+                          >
+                            <span
+                              className="inline-flex h-4 w-5 shrink-0 overflow-hidden border"
+                              style={{ borderColor: 'rgba(128,128,128,0.35)' }}
+                              aria-hidden="true"
+                            >
+                              <span
+                                className="h-full w-1/2"
+                                style={{ backgroundColor: preset.background }}
+                              />
+                              <span
+                                className="h-full w-1/2"
+                                style={{ backgroundColor: preset.accent }}
+                              />
+                            </span>
+                            <span className="truncate">{preset.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div
+                      className="flex flex-col gap-2 border p-2"
+                      style={{
+                        backgroundColor: 'var(--color-background)',
+                        borderColor: 'var(--color-border)',
+                      }}
+                    >
+                      <span
+                        className="text-[11px] font-medium"
+                        style={{ color: 'var(--color-muted-foreground)' }}
+                      >
+                        {t('studioTheme.custom')}
+                      </span>
+                      <div className="grid grid-cols-2 gap-2">
+                        <StudioColorPicker
+                          ariaLabel={t('studioTheme.accent')}
+                          value={studioTheme.accent}
+                          onChange={(hex) =>
+                            onStudioThemeChange({
+                              presetId: 'custom',
+                              background: studioTheme.background,
+                              accent: hex,
+                            })
+                          }
+                          renderTrigger={({ open, toggle, triggerRef, safeHex }) => (
+                            <button
+                              ref={triggerRef}
+                              type="button"
+                              aria-label={t('studioTheme.accent')}
+                              aria-expanded={open}
+                              onClick={toggle}
+                              className="flex h-8 cursor-pointer items-center justify-between gap-1.5 border px-2"
+                              style={{
+                                backgroundColor: 'var(--color-input-bg)',
+                                borderColor: open ? 'var(--color-accent)' : 'var(--color-border)',
+                              }}
+                            >
+                              <span className="inline-flex items-center gap-1.5 min-w-0">
+                                <span
+                                  className="h-3.5 w-3.5 shrink-0 border"
+                                  style={{
+                                    backgroundColor: safeHex,
+                                    borderColor: 'rgba(128,128,128,0.35)',
+                                  }}
+                                />
+                                <span
+                                  className="truncate text-[10px] font-medium"
+                                  style={{ color: 'var(--color-muted-foreground)' }}
+                                >
+                                  {t('studioTheme.accent')}
+                                </span>
+                              </span>
+                              <span
+                                className="font-mono-code text-[10px] uppercase shrink-0"
+                                style={{ color: 'var(--color-foreground)' }}
+                              >
+                                {safeHex}
+                              </span>
+                            </button>
+                          )}
+                        />
+
+                        <StudioColorPicker
+                          ariaLabel={t('studioTheme.background')}
+                          value={studioTheme.background}
+                          onChange={(hex) =>
+                            onStudioThemeChange({
+                              presetId: 'custom',
+                              background: hex,
+                              accent: studioTheme.accent,
+                            })
+                          }
+                          renderTrigger={({ open, toggle, triggerRef, safeHex }) => (
+                            <button
+                              ref={triggerRef}
+                              type="button"
+                              aria-label={t('studioTheme.background')}
+                              aria-expanded={open}
+                              onClick={toggle}
+                              className="flex h-8 cursor-pointer items-center justify-between gap-1.5 border px-2"
+                              style={{
+                                backgroundColor: 'var(--color-input-bg)',
+                                borderColor: open ? 'var(--color-accent)' : 'var(--color-border)',
+                              }}
+                            >
+                              <span className="inline-flex items-center gap-1.5 min-w-0">
+                                <span
+                                  className="h-3.5 w-3.5 shrink-0 border"
+                                  style={{
+                                    backgroundColor: safeHex,
+                                    borderColor: 'rgba(128,128,128,0.35)',
+                                  }}
+                                />
+                                <span
+                                  className="truncate text-[10px] font-medium"
+                                  style={{ color: 'var(--color-muted-foreground)' }}
+                                >
+                                  {t('studioTheme.background')}
+                                </span>
+                              </span>
+                              <span
+                                className="font-mono-code text-[10px] uppercase shrink-0"
+                                style={{ color: 'var(--color-foreground)' }}
+                              >
+                                {safeHex}
+                              </span>
+                            </button>
+                          )}
+                        />
+                      </div>
+                    </div>
+
+                    <p
+                      className="text-[10px] leading-snug"
+                      style={{ color: 'var(--color-muted-foreground)' }}
+                    >
+                      {t('studioTheme.note')}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
 
             {onOpenTour && (
               <button
@@ -355,6 +581,52 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
                     {locale.toUpperCase()}
                   </span>
                 </button>
+
+                {studioTheme && onStudioThemeChange && (
+                  <>
+                    <div className="my-0.5 h-px w-full" style={{ backgroundColor: 'var(--color-border)' }} />
+                    <div className="flex flex-col gap-1.5 px-2 py-1">
+                      <span
+                        className="inline-flex items-center gap-1.5 text-[10px] font-semibold"
+                        style={{ color: 'var(--color-muted-foreground)' }}
+                      >
+                        <Palette className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span>{t('studioTheme.title')}</span>
+                      </span>
+                      <div className="grid grid-cols-6 gap-1">
+                        {STUDIO_THEME_PRESETS.map((preset) => {
+                          const active =
+                            studioTheme.accent.toUpperCase() === preset.accent.toUpperCase() &&
+                            studioTheme.background.toUpperCase() === preset.background.toUpperCase();
+                          return (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              title={preset.name}
+                              aria-label={preset.name}
+                              aria-pressed={active}
+                              onClick={() =>
+                                onStudioThemeChange({
+                                  presetId: preset.id,
+                                  accent: preset.accent,
+                                  background: preset.background,
+                                })
+                              }
+                              className="inline-flex h-6 w-full overflow-hidden border transition-opacity hover:opacity-90"
+                              style={{
+                                borderColor: active ? 'var(--color-accent)' : 'var(--color-border)',
+                                boxShadow: active ? '0 0 0 1px var(--color-accent)' : undefined,
+                              }}
+                            >
+                              <span className="h-full w-1/2" style={{ backgroundColor: preset.background }} />
+                              <span className="h-full w-1/2" style={{ backgroundColor: preset.accent }} />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </>
+                )}
 
                 <div className="my-0.5 h-px w-full" style={{ backgroundColor: 'var(--color-border)' }} />
 

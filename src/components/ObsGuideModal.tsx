@@ -100,39 +100,20 @@ export const ObsGuideModal: React.FC<ObsGuideModalProps> = ({
       desc: t('guide.step2Desc'),
       extra: (
         <div className="mt-3 flex flex-col gap-2">
-          {viewport?.preset === 'custom' && (
-            <div
-              className="flex items-center justify-between border px-2.5 py-1.5 text-[11px]"
-              style={{
-                backgroundColor: 'var(--color-background)',
-                borderColor: 'var(--color-secondary)',
-                boxShadow: '0 0 0 1px var(--color-secondary)',
-              }}
-            >
-              <span className="flex items-center gap-1.5 font-semibold" style={{ color: 'var(--color-foreground)' }}>
-                <span>{t('guide.currentPreviewSize')}</span>
-                <span
-                  className="px-1 py-0.5 text-[9px] font-bold uppercase tracking-wider"
-                  style={{
-                    backgroundColor: 'var(--color-secondary-subtle)',
-                    color: 'var(--color-secondary)',
-                  }}
-                >
-                  {t('presets.active')}
-                </span>
-              </span>
-              <span className="font-mono-code font-semibold" style={{ color: 'var(--color-secondary)' }}>
-                {viewport.width} × {viewport.height}
-              </span>
-            </div>
-          )}
           <div className="grid grid-cols-2 gap-2">
             {(
               [
-                { id: 'half-height', label: t('guide.halfHeight'), dims: '420 × 540' },
-                { id: 'full-height', label: t('guide.fullHeight'), dims: '420 × 1080' },
-                { id: 'horizontal-half', label: t('guide.halfBar'), dims: '960 × 120' },
-                { id: 'horizontal-full', label: t('guide.fullBar'), dims: '1920 × 120' },
+                { id: 'standard', label: t('guide.standard'), dims: '400 × 600' },
+                { id: 'compact', label: t('guide.compact'), dims: '340 × 420' },
+                { id: 'chatting', label: t('guide.chatting'), dims: '450 × 760' },
+                {
+                  id: 'custom',
+                  label: t('guide.custom'),
+                  dims:
+                    viewport?.preset === 'custom'
+                      ? `${viewport.width} × ${viewport.height}`
+                      : 'W × H',
+                },
               ] as const
             ).map((item) => {
               const isActive = viewport?.preset === item.id;

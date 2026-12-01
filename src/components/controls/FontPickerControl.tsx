@@ -205,7 +205,7 @@ export const FontPickerControl: React.FC<FontPickerControlProps> = ({
                   </span>
                   <span className="flex items-center gap-1.5 shrink-0">
                     <span
-                      className="font-mono-code text-[9px] uppercase"
+                      className="font-mono-code text-[10px] uppercase"
                       style={{ color: 'var(--color-muted-foreground)' }}
                     >
                       {font.category}

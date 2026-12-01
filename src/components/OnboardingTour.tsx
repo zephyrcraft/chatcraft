@@ -6,6 +6,7 @@ import type { TranslationKey } from '../i18n/translations';
 export type TourStepId =
   | 'welcome'
   | 'control-panel'
+  | 'component-composer'
   | 'preview-toolbar'
   | 'preview-message-bar'
   | 'copy-css'
@@ -33,6 +34,13 @@ const TOUR_STEPS: readonly TourStepDefinition[] = [
     preferredPlacement: 'right',
     titleKey: 'tour.step1Title',
     bodyKey: 'tour.step1Body',
+  },
+  {
+    id: 'component-composer',
+    selectors: ['#tab-component', '[data-tour="control-panel"]'],
+    preferredPlacement: 'right',
+    titleKey: 'tour.stepComponentTitle',
+    bodyKey: 'tour.stepComponentBody',
   },
   {
     id: 'preview-toolbar',
