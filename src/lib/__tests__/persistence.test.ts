@@ -69,7 +69,7 @@ describe('urlCodec and storage', () => {
     expect(afterDelete).toHaveLength(0);
 
     localStorage.setItem('chatcraft_active_config_v3', '{corrupt');
-    expect(loadActiveConfig()).toEqual(DEFAULT_THEME_CONFIG);
+    expect(loadActiveConfig()).toEqual(mergeWithDefaults(DEFAULT_THEME_CONFIG));
   });
 
   it('exports and imports all saved presets as a backup bundle', () => {
@@ -527,5 +527,19 @@ describe('urlCodec and storage', () => {
       const solo = singleImported.presets.find((p) => p.name === 'Solo Night Theme');
       expect(solo?.source).toBe('imported');
     }
+  });
+
+  it('keeps canonical config identical across empty-storage load, save, and reload (no false modified tabs)', () => {
+    localStorage.clear();
+    const firstLoad = loadActiveConfig();
+    const baseline = mergeWithDefaults(DEFAULT_THEME_CONFIG);
+    expect(JSON.stringify(firstLoad)).toBe(JSON.stringify(baseline));
+
+    saveActiveConfig(firstLoad);
+    const secondLoad = loadActiveConfig();
+    expect(JSON.stringify(secondLoad.layout)).toBe(JSON.stringify(baseline.layout));
+    expect(JSON.stringify(secondLoad.typography)).toBe(JSON.stringify(baseline.typography));
+    expect(JSON.stringify(secondLoad.animation)).toBe(JSON.stringify(baseline.animation));
+    expect(JSON.stringify(secondLoad)).toBe(JSON.stringify(baseline));
   });
 });

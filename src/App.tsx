@@ -43,6 +43,7 @@ import {
   loadBuiltInOverrides,
   loadSavedPresets,
   markTourCompleted,
+  mergeWithDefaults,
   parseImportedJson,
   restoreAllBuiltInOverrides,
   restoreBuiltInOverride,
@@ -70,7 +71,7 @@ const ChatCraftWorkspace: React.FC = () => {
   const { locale, setLocale, t } = useI18n();
   const [config, setConfig] = useState<ChatThemeConfig>(() => loadActiveConfig());
   const [baselineConfig, setBaselineConfig] = useState<ChatThemeConfig>(() =>
-    structuredClone(DEFAULT_THEME_CONFIG)
+    mergeWithDefaults(DEFAULT_THEME_CONFIG)
   );
   const [past, setPast] = useState<ChatThemeConfig[]>([]);
   const [future, setFuture] = useState<ChatThemeConfig[]>([]);
@@ -267,8 +268,9 @@ const ChatCraftWorkspace: React.FC = () => {
   };
 
   const handleSelectPreset = (presetId: string, presetConfig: ChatThemeConfig) => {
-    commitConfig(presetConfig, true);
-    setBaselineConfig(structuredClone(presetConfig));
+    const normalized = mergeWithDefaults(presetConfig);
+    commitConfig(normalized, true);
+    setBaselineConfig(structuredClone(normalized));
     setActivePresetId(presetId);
     setImportedJsonName(null);
     emitPetEvent('preset-change');
@@ -292,8 +294,9 @@ const ChatCraftWorkspace: React.FC = () => {
   };
 
   const handleReset = () => {
-    commitConfig(structuredClone(DEFAULT_THEME_CONFIG), true);
-    setBaselineConfig(structuredClone(DEFAULT_THEME_CONFIG));
+    const normalized = mergeWithDefaults(DEFAULT_THEME_CONFIG);
+    commitConfig(normalized, true);
+    setBaselineConfig(structuredClone(normalized));
     setActivePresetId(DEFAULT_PRESET_ID);
     setImportedJsonName(null);
     showToast(t('toast.resetDone'), 'success');
@@ -335,8 +338,9 @@ const ChatCraftWorkspace: React.FC = () => {
     if (activePresetId === id) {
       const original = BUILT_IN_PRESETS.find((p) => p.id === id);
       if (original) {
-        handleConfigChange(structuredClone(original.config));
-        setBaselineConfig(structuredClone(original.config));
+        const normalized = mergeWithDefaults(original.config);
+        handleConfigChange(normalized);
+        setBaselineConfig(structuredClone(normalized));
       }
     }
     showToast(t('toast.presetRestored'), 'success');
@@ -348,8 +352,9 @@ const ChatCraftWorkspace: React.FC = () => {
     if (hadActiveOverride && activePresetId) {
       const original = BUILT_IN_PRESETS.find((p) => p.id === activePresetId);
       if (original) {
-        handleConfigChange(structuredClone(original.config));
-        setBaselineConfig(structuredClone(original.config));
+        const normalized = mergeWithDefaults(original.config);
+        handleConfigChange(normalized);
+        setBaselineConfig(structuredClone(normalized));
       }
     }
     showToast(t('toast.allPresetsRestored'), 'success');

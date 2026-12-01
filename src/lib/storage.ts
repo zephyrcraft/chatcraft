@@ -27,14 +27,14 @@ export const TOUR_COMPLETED_KEY = 'chatcraft_tour_completed_v1';
 export function loadActiveConfig(): ChatThemeConfig {
   try {
     const raw = localStorage.getItem(ACTIVE_CONFIG_KEY);
-    if (!raw) return structuredClone(DEFAULT_THEME_CONFIG);
+    if (!raw) return mergeWithDefaults(DEFAULT_THEME_CONFIG);
     const parsed: unknown = JSON.parse(raw);
     if (!isLikelyConfigObject(parsed)) {
-      return structuredClone(DEFAULT_THEME_CONFIG);
+      return mergeWithDefaults(DEFAULT_THEME_CONFIG);
     }
     return mergeWithDefaults(parsed);
   } catch {
-    return structuredClone(DEFAULT_THEME_CONFIG);
+    return mergeWithDefaults(DEFAULT_THEME_CONFIG);
   }
 }
 
