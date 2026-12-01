@@ -1004,17 +1004,23 @@ const EVENT_KEY_TO_CARD_KIND: Record<keyof ChatEventsConfig, PreviewMessageKind>
   gift: 'gift',
 };
 
-function pruneCardComposer(next: CardComposerConfig): CardComposerConfig | undefined {
+/**
+ * Canonical CardComposerConfig pruner: strips empty element entries and empty card objects,
+ * returning `undefined` when no overrides remain.
+ */
+export function pruneComposerConfig(
+  next: CardComposerConfig | undefined
+): CardComposerConfig | undefined {
+  if (!next) return undefined;
   const cleaned: CardComposerConfig = {};
   let hasAny = false;
   for (const [kind, cardCfg] of Object.entries(next) as Array<
     [PreviewMessageKind, CardComposerCardConfig | undefined]
   >) {
     if (!cardCfg) continue;
-    const elements = cardCfg.elements ?? {};
-    const hasEls = Object.keys(elements).length > 0;
+    const entries = Object.entries(cardCfg.elements ?? {}).filter(([, v]) => Boolean(v));
     if (
-      hasEls ||
+      entries.length > 0 ||
       cardCfg.cardWidth !== undefined ||
       cardCfg.cardMinHeight !== undefined ||
       cardCfg.headerMinHeight !== undefined
@@ -1024,13 +1030,15 @@ function pruneCardComposer(next: CardComposerConfig): CardComposerConfig | undef
         ...(cardCfg.cardMinHeight !== undefined ? { cardMinHeight: cardCfg.cardMinHeight } : {}),
         ...(cardCfg.headerMinHeight !== undefined ? { headerMinHeight: cardCfg.headerMinHeight } : {}),
         ...(cardCfg.allowOverflow !== undefined ? { allowOverflow: cardCfg.allowOverflow } : {}),
-        elements,
+        elements: Object.fromEntries(entries),
       };
       hasAny = true;
     }
   }
   return hasAny ? cleaned : undefined;
 }
+
+const pruneCardComposer = pruneComposerConfig;
 
 function mapCardElement(
   composer: CardComposerConfig | undefined,

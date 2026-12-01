@@ -7,7 +7,7 @@ export const SectionCard: React.FC<{ title: string; children: React.ReactNode }>
   children,
 }) => (
   <section
-    className="flex flex-col gap-2 border p-3"
+    className="flex flex-col gap-3 border p-3"
     style={{
       backgroundColor: 'var(--color-card)',
       borderColor: 'var(--color-border)',
@@ -104,8 +104,9 @@ export const SliderControl: React.FC<{
 export const ColorControl: React.FC<{
   label: string;
   value: string;
+  contrastAgainst?: string;
   onChange: (value: string) => void;
-}> = ({ label, value, onChange }) => {
+}> = ({ label, value, contrastAgainst, onChange }) => {
   const labelId = useId();
   const [localValue, setLocalValue] = useState(value);
   const timerRef = useRef<number | null>(null);
@@ -166,6 +167,7 @@ export const ColorControl: React.FC<{
           ariaLabel={label}
           title={label}
           value={safeHex}
+          contrastAgainst={contrastAgainst}
           onChange={handlePickerChange}
         />
         <input

@@ -33,7 +33,8 @@ import {
 } from 'lucide-react';
 import { BUILT_IN_PRESETS } from '../data/presets';
 import { useI18n } from '../i18n/I18nContext';
-import { translations, type TranslationKey } from '../i18n/translations';
+import { enTranslations, type TranslationKey } from '../i18n/translations';
+import { getStudioShortcutBadge } from '../workspace/studioCommands';
 import type { ChatThemeConfig, SavedPreset } from '../types/theme';
 import type { ControlTabId } from './ControlPanel';
 
@@ -279,8 +280,9 @@ const SETTING_ENTRIES: ReadonlyArray<{
   },
 ];
 
-function bilingualKeywords(key: TranslationKey): string {
-  return `${translations.en[key]} ${translations.id[key]}`;
+function bilingualKeywords(key: TranslationKey, localized?: string): string {
+  const enVal = enTranslations[key];
+  return localized && localized !== enVal ? `${enVal} ${localized}` : enVal;
 }
 
 export const CommandPalette: React.FC<CommandPaletteProps> = ({
@@ -386,7 +388,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'act-copy-css',
         group: 'actions',
         label: t('cmd.actionCopyCss'),
-        shortcut: 'Ctrl+Shift+C',
+        shortcut: getStudioShortcutBadge('copy-css'),
         keywords: `${bilingualKeywords('cmd.actionCopyCss')} copy salin css clipboard`.toLowerCase(),
         icon: <Copy className="h-3.5 w-3.5" />,
         run: onCopyCss,
@@ -396,7 +398,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'act-toggle-stream',
         group: 'actions',
         label: t('cmd.actionToggleStream'),
-        shortcut: 'Space',
+        shortcut: getStudioShortcutBadge('toggle-stream'),
         keywords: `${bilingualKeywords('cmd.actionToggleStream')} play pause auto stream preview`.toLowerCase(),
         icon: <Play className="h-3.5 w-3.5" />,
         run: onToggleStream,
@@ -407,7 +409,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               id: 'act-send-test',
               group: 'actions' as const,
               label: t('cmd.actionSendTest'),
-              shortcut: 'Shift+T',
+              shortcut: getStudioShortcutBadge('test-message'),
               keywords: `${bilingualKeywords('cmd.actionSendTest')} test message sample kirim pesan tes`.toLowerCase(),
               icon: <MessageSquarePlus className="h-3.5 w-3.5" />,
               run: onSendTestMessage,
@@ -418,7 +420,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'act-raid',
         group: 'actions',
         label: t('cmd.actionTriggerRaid'),
-        shortcut: 'Shift+R',
+        shortcut: getStudioShortcutBadge('toggle-raid'),
         keywords: `${bilingualKeywords('cmd.actionTriggerRaid')} raid hype flood preview`.toLowerCase(),
         icon: <Flame className="h-3.5 w-3.5" />,
         run: onToggleRaid,
@@ -429,7 +431,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               id: 'act-superchat-tiers',
               group: 'actions' as const,
               label: t('cmd.actionTestSuperChat'),
-              shortcut: 'Alt+T',
+              shortcut: getStudioShortcutBadge('test-all-tiers'),
               keywords: `${bilingualKeywords('cmd.actionTestSuperChat')} superchat super chat tiers donasi`.toLowerCase(),
               icon: <Sparkles className="h-3.5 w-3.5" />,
               run: onTestSuperChatTiers,
@@ -442,7 +444,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               id: 'act-flash-check',
               group: 'actions' as const,
               label: t('cmd.actionToggleFlash'),
-              shortcut: 'Alt+B',
+              shortcut: getStudioShortcutBadge('toggle-flash'),
               keywords: `${bilingualKeywords('cmd.actionToggleFlash')} flash bright white contrast wcag latar terang`.toLowerCase(),
               icon: <Sun className="h-3.5 w-3.5" />,
               run: onToggleFlashCheck,
@@ -455,7 +457,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               id: 'act-cycle-scene',
               group: 'actions' as const,
               label: t('cmd.actionCycleScene'),
-              shortcut: 'Alt+V',
+              shortcut: getStudioShortcutBadge('cycle-scene'),
               keywords: `${bilingualKeywords('cmd.actionCycleScene')} scene mode 16:9 9:16 vertical mockup kanvas`.toLowerCase(),
               icon: <Monitor className="h-3.5 w-3.5" />,
               run: onCycleSceneMode,
@@ -468,7 +470,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               id: 'act-export-png',
               group: 'actions' as const,
               label: t('cmd.actionExportPng'),
-              shortcut: 'Alt+P',
+              shortcut: getStudioShortcutBadge('export-png'),
               keywords: `${bilingualKeywords('cmd.actionExportPng')} screenshot png image export gambar`.toLowerCase(),
               icon: <Camera className="h-3.5 w-3.5" />,
               run: onExportPng,
@@ -481,7 +483,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               id: 'act-clear-messages',
               group: 'actions' as const,
               label: t('cmd.actionClearMessages'),
-              shortcut: 'Alt+C',
+              shortcut: getStudioShortcutBadge('clear-messages'),
               keywords: `${bilingualKeywords('cmd.actionClearMessages')} clear empty messages bersihkan pesan`.toLowerCase(),
               icon: <Trash2 className="h-3.5 w-3.5" />,
               run: onClearMessages,
@@ -495,7 +497,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               id: 'act-save-preset',
               group: 'actions' as const,
               label: t('cmd.actionSavePreset'),
-              shortcut: 'Ctrl+Shift+S',
+              shortcut: getStudioShortcutBadge('save-preset'),
               keywords: `${bilingualKeywords('cmd.actionSavePreset')} save preset new custom simpan baru`.toLowerCase(),
               icon: <Save className="h-3.5 w-3.5" />,
               run: onSavePreset,
@@ -506,7 +508,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'act-share',
         group: 'actions',
         label: t('header.shareUrl'),
-        shortcut: 'Alt+S',
+        shortcut: getStudioShortcutBadge('share-url'),
         keywords: `${bilingualKeywords('header.shareUrl')} share link bagikan url`.toLowerCase(),
         icon: <Share2 className="h-3.5 w-3.5" />,
         run: onShareUrl,
@@ -517,7 +519,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               id: 'act-import',
               group: 'actions' as const,
               label: t('header.importJson'),
-              shortcut: 'Alt+I',
+              shortcut: getStudioShortcutBadge('import-json'),
               keywords: `${bilingualKeywords('header.importJson')} import json file load muat`.toLowerCase(),
               icon: <Download className="h-3.5 w-3.5" />,
               run: onImportJson,
@@ -528,7 +530,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'act-export',
         group: 'actions',
         label: t('header.exportJson'),
-        shortcut: 'Alt+E',
+        shortcut: getStudioShortcutBadge('export-json'),
         keywords: `${bilingualKeywords('header.exportJson')} export backup json download`.toLowerCase(),
         icon: <Upload className="h-3.5 w-3.5" />,
         run: onExportJson,
@@ -537,7 +539,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'act-lang',
         group: 'actions',
         label: `${t('header.switchLang')} (${locale === 'en' ? 'ID' : 'EN'})`,
-        shortcut: 'Alt+L',
+        shortcut: getStudioShortcutBadge('toggle-language'),
         keywords: `${bilingualKeywords('header.switchLang')} language bahasa english indonesia en id`.toLowerCase(),
         icon: <Globe className="h-3.5 w-3.5" />,
         run: () => setLocale(locale === 'en' ? 'id' : 'en'),
@@ -548,7 +550,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               id: 'act-toggle-mascot',
               group: 'actions' as const,
               label: t('cmd.actionToggleMascot'),
-              shortcut: 'Alt+M',
+              shortcut: getStudioShortcutBadge('toggle-pet'),
               keywords: `${bilingualKeywords('cmd.actionToggleMascot')} pet mascot hide show maskot kucing rubah`.toLowerCase(),
               icon: <Eye className="h-3.5 w-3.5" />,
               run: onToggleMascot,
@@ -559,7 +561,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'act-guide',
         group: 'actions',
         label: t('header.obsGuide'),
-        shortcut: '?',
+        shortcut: getStudioShortcutBadge('open-guide'),
         keywords: `${bilingualKeywords('header.obsGuide')} obs setup help panduan cara pasang`.toLowerCase(),
         icon: <BookOpen className="h-3.5 w-3.5" />,
         run: onOpenGuide,
@@ -570,7 +572,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               id: 'act-tour',
               group: 'actions' as const,
               label: t('header.tour'),
-              shortcut: 'Alt+G',
+              shortcut: getStudioShortcutBadge('open-tour'),
               keywords: `${bilingualKeywords('header.tour')} tour walkthrough onboarding guide tur panduan kenalan`.toLowerCase(),
               icon: <Compass className="h-3.5 w-3.5" />,
               run: onOpenTour,
@@ -584,7 +586,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               id: 'act-undo',
               group: 'actions' as const,
               label: t('header.undo'),
-              shortcut: 'Ctrl+Z',
+              shortcut: getStudioShortcutBadge('undo'),
               keywords: `${bilingualKeywords('header.undo')} undo batal`.toLowerCase(),
               icon: <Undo2 className="h-3.5 w-3.5" />,
               run: onUndo,
@@ -597,7 +599,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               id: 'act-redo',
               group: 'actions' as const,
               label: t('header.redo'),
-              shortcut: 'Ctrl+Y',
+              shortcut: getStudioShortcutBadge('redo'),
               keywords: `${bilingualKeywords('header.redo')} redo ulang`.toLowerCase(),
               icon: <Redo2 className="h-3.5 w-3.5" />,
               run: onRedo,
@@ -608,7 +610,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'act-reset',
         group: 'actions',
         label: t('header.reset'),
-        shortcut: 'Alt+Shift+R',
+        shortcut: getStudioShortcutBadge('reset-theme'),
         keywords: `${bilingualKeywords('header.reset')} reset default awal`.toLowerCase(),
         icon: <RotateCcw className="h-3.5 w-3.5" />,
         run: onReset,

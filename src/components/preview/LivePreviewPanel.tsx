@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -16,6 +16,8 @@ import {
   localizePreviewMessage,
   SAMPLE_MESSAGES,
 } from '../../data/sampleMessages';
+import { DEFAULT_THEME_CONFIG } from '../../data/presets';
+import { generateYouTubeChatCss } from '../../engine/cssGenerator';
 import { exportIframePreviewToPng } from '../../lib/exportPreviewPng';
 import type { ReadabilityResult } from '../../lib/contrast';
 import { useI18n } from '../../i18n/I18nContext';
@@ -120,6 +122,14 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
   );
   const [backdrop, setBackdrop] = useState<PreviewBackdrop>('gameplay-dark');
   const [flashCheck, setFlashCheck] = useState(false);
+  const [comparingOriginal, setComparingOriginal] = useState(false);
+  const defaultThemeCssRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (splitComposer) {
+      setComparingOriginal(false);
+    }
+  }, [splitComposer]);
   const [customBackdropColor, setCustomBackdropColor] = useState('#1E1E1E');
   const [backdropImageUrl, setBackdropImageUrl] = useState<string | null>(null);
   const [streamMode, setStreamMode] = useState<StreamMode>('off');
@@ -270,6 +280,32 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
     if (!exitPreviewActive) return css;
     return `${css}\n/* Live Exit Preview Override */\nyt-live-chat-item-list-renderer #items > *:last-child {\n  animation: chatcraft-out ${exitDurationMs}ms ease-out 0.35s forwards !important;\n}`;
   }, [css, exitPreviewActive, exitDurationMs]);
+  const deferredPreviewCss = useDeferredValue(previewCss);
+
+  const defaultThemeCss = useMemo(() => {
+    if (!comparingOriginal) return '';
+    if (defaultThemeCssRef.current === null) {
+      defaultThemeCssRef.current = generateYouTubeChatCss(DEFAULT_THEME_CONFIG);
+    }
+    return defaultThemeCssRef.current;
+  }, [comparingOriginal]);
+
+  const compareScale = useMemo(() => {
+    const totalW = layout.viewport.width * 2 + 24;
+    const totalH = layout.viewport.height + 36;
+    const fit = Math.min(
+      1,
+      Math.max(0.25, Math.min((layout.stageWidth - 40) / totalW, (layout.stageHeight - 88) / totalH))
+    );
+    return fit * layout.zoom;
+  }, [layout.stageWidth, layout.stageHeight, layout.viewport.width, layout.viewport.height, layout.zoom]);
+
+  const handleCompareChange = (next: boolean) => {
+    if (next && layout.sceneMode !== 'off') {
+      layout.selectSceneMode('off');
+    }
+    setComparingOriginal(next);
+  };
 
   useEffect(() => {
     if (streamMode === 'off') return;
@@ -317,6 +353,8 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
         onBgImageUpload={handleBgImageUpload}
         flashCheck={flashCheck}
         onToggleFlashCheck={() => setFlashCheck((v) => !v)}
+        comparingOriginal={comparingOriginal}
+        onCompareChange={handleCompareChange}
         viewport={layout.viewport}
         onViewportChange={layout.setViewport}
         sceneMode={layout.sceneMode}
@@ -594,7 +632,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
                 }}
               >
                 <PreviewFrame
-                  css={previewCss}
+                  css={deferredPreviewCss}
                   messages={localizedMessages}
                   chatDirection={chatDirection}
                   width={layout.viewport.width}
@@ -635,6 +673,68 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               </div>
             </div>
           </div>
+        ) : comparingOriginal ? (
+          <div
+            className="relative z-[1] flex items-start justify-center gap-6"
+            style={{
+              transform: `translate3d(${layout.pan.x}px, ${layout.pan.y}px, 0) scale(${compareScale})`,
+              transformOrigin: 'center center',
+              transition: layout.isDragging ? 'none' : 'transform 150ms ease-out',
+              willChange: 'transform',
+            }}
+          >
+            <div className="flex flex-col items-center gap-2">
+              <span
+                data-testid="compare-custom-badge"
+                className="inline-flex h-6 items-center border px-2.5 font-mono-code text-[10px] font-bold uppercase tracking-wider"
+                style={{
+                  backgroundColor: 'var(--color-accent)',
+                  borderColor: 'var(--color-accent)',
+                  color: 'var(--color-on-accent)',
+                }}
+              >
+                {t('preview.compareCustom')}
+              </span>
+              <PreviewFrame
+                css={deferredPreviewCss}
+                messages={localizedMessages}
+                chatDirection={chatDirection}
+                width={layout.viewport.width}
+                height={layout.viewport.height}
+                scale={1}
+                panX={0}
+                panY={0}
+                isDragging={layout.isDragging}
+                disablePointerEvents={layout.panMode}
+              />
+            </div>
+
+            <div className="flex flex-col items-center gap-2">
+              <span
+                data-testid="compare-original-badge"
+                className="inline-flex h-6 items-center border px-2.5 font-mono-code text-[10px] font-bold uppercase tracking-wider"
+                style={{
+                  backgroundColor: 'var(--color-card)',
+                  borderColor: 'var(--color-border)',
+                  color: 'var(--color-muted-foreground)',
+                }}
+              >
+                {t('preview.compareOriginal')}
+              </span>
+              <PreviewFrame
+                css={defaultThemeCss}
+                messages={localizedMessages}
+                chatDirection={chatDirection}
+                width={layout.viewport.width}
+                height={layout.viewport.height}
+                scale={1}
+                panX={0}
+                panY={0}
+                isDragging={layout.isDragging}
+                disablePointerEvents={layout.panMode}
+              />
+            </div>
+          </div>
         ) : (
           <div
             data-pet-ledge="preview-chat"
@@ -647,7 +747,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
             }}
           >
             <PreviewFrame
-              css={previewCss}
+              css={deferredPreviewCss}
               messages={localizedMessages}
               chatDirection={chatDirection}
               width={layout.viewport.width}

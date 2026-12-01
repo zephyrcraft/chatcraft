@@ -411,12 +411,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
               data-tour="obs-guide-btn"
               title={t('header.obsGuide')}
               onClick={onOpenGuide}
-              className="inline-flex h-8 items-center gap-2 border px-2.5 text-[11px] font-medium transition-colors hover:bg-white/[0.08] hover:border-white/25"
-              style={{
-                backgroundColor: 'var(--color-muted)',
-                borderColor: 'var(--color-border)',
-                color: 'var(--color-foreground)',
-              }}
+              className="inline-flex h-8 items-center gap-2 border border-[var(--color-border)] bg-[var(--color-muted)] px-2.5 text-xs font-medium text-[var(--color-foreground)] transition-colors duration-150 hover:bg-white/[0.09] hover:border-white/25"
             >
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t('header.obsGuide')}</span>
@@ -487,12 +482,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
                       onUndo?.();
                       setMobileMenuOpen(false);
                     }}
-                    className="inline-flex h-8 items-center justify-center gap-2 border text-[11px] font-medium transition-colors hover:bg-white/[0.07] disabled:opacity-35"
-                    style={{
-                      backgroundColor: 'var(--color-background)',
-                      borderColor: 'var(--color-border)',
-                      color: 'var(--color-foreground)',
-                    }}
+                    className="inline-flex h-8 items-center justify-center gap-2 border border-[var(--color-border)] bg-[var(--color-background)] text-[11px] font-medium text-[var(--color-foreground)] transition-colors duration-150 hover:bg-white/[0.08] hover:border-white/25 disabled:opacity-35"
                   >
                     <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t('header.undo')}</span>
@@ -505,12 +495,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
                       onRedo?.();
                       setMobileMenuOpen(false);
                     }}
-                    className="inline-flex h-8 items-center justify-center gap-2 border text-[11px] font-medium transition-colors hover:bg-white/[0.07] disabled:opacity-35"
-                    style={{
-                      backgroundColor: 'var(--color-background)',
-                      borderColor: 'var(--color-border)',
-                      color: 'var(--color-foreground)',
-                    }}
+                    className="inline-flex h-8 items-center justify-center gap-2 border border-[var(--color-border)] bg-[var(--color-background)] text-[11px] font-medium text-[var(--color-foreground)] transition-colors duration-150 hover:bg-white/[0.08] hover:border-white/25 disabled:opacity-35"
                   >
                     <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t('header.redo')}</span>

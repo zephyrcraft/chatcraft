@@ -10,6 +10,7 @@ import {
   Pause,
   Play,
   Smartphone,
+  SplitSquareHorizontal,
   Sun,
   Zap,
 } from 'lucide-react';
@@ -29,6 +30,8 @@ export interface PreviewToolbarProps {
   onBgImageUpload: (file: File) => void;
   flashCheck: boolean;
   onToggleFlashCheck: () => void;
+  comparingOriginal?: boolean;
+  onCompareChange?: (comparing: boolean) => void;
   viewport: ViewportSize;
   onViewportChange: React.Dispatch<React.SetStateAction<ViewportSize>>;
   sceneMode: SceneMode;
@@ -48,6 +51,8 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
   onBgImageUpload,
   flashCheck,
   onToggleFlashCheck,
+  comparingOriginal = false,
+  onCompareChange,
   viewport,
   onViewportChange,
   sceneMode,
@@ -152,11 +157,9 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
             aria-expanded={openMenu === 'backdrop'}
             aria-haspopup="menu"
             onClick={() => toggleToolbarMenu('backdrop', backdropBtnRef.current)}
-            className="inline-flex h-8 shrink-0 items-center gap-2 border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors hover:bg-white/[0.06] hover:border-white/25"
+            className="inline-flex h-8 shrink-0 items-center gap-2 border bg-[var(--color-background)] px-2.5 text-xs font-medium text-[var(--color-foreground)] whitespace-nowrap transition-colors duration-150 hover:bg-white/[0.08] hover:border-white/25"
             style={{
-              backgroundColor: 'var(--color-background)',
               borderColor: openMenu === 'backdrop' ? 'var(--color-secondary)' : 'var(--color-border)',
-              color: 'var(--color-foreground)',
             }}
           >
             <Palette
@@ -197,6 +200,23 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
             <Sun className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           </button>
 
+          {onCompareChange && (
+            <button
+              type="button"
+              aria-pressed={comparingOriginal}
+              aria-label={t('preview.compareHold')}
+              title={t('preview.compareHold')}
+              onClick={() => onCompareChange(!comparingOriginal)}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center transition-colors duration-150 hover:bg-white/[0.08] hover:text-[var(--color-foreground)] select-none"
+              style={{
+                backgroundColor: comparingOriginal ? 'var(--color-accent)' : undefined,
+                color: comparingOriginal ? 'var(--color-on-accent)' : 'var(--color-muted-foreground)',
+              }}
+            >
+              <SplitSquareHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </button>
+          )}
+
           <button
             type="button"
             disabled={exportingPng}
@@ -219,14 +239,12 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
             aria-haspopup="menu"
             aria-label={t('preview.viewport')}
             onClick={() => toggleToolbarMenu('canvas', canvasBtnRef.current)}
-            className="inline-flex h-8 shrink-0 items-center gap-2 border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors hover:bg-white/[0.06] hover:border-white/25"
+            className="inline-flex h-8 shrink-0 items-center gap-2 border bg-[var(--color-background)] px-2.5 text-xs font-medium text-[var(--color-foreground)] whitespace-nowrap transition-colors duration-150 hover:bg-white/[0.08] hover:border-white/25"
             style={{
-              backgroundColor: 'var(--color-background)',
               borderColor:
                 openMenu === 'canvas' || sceneMode !== 'off'
                   ? 'var(--color-secondary)'
                   : 'var(--color-border)',
-              color: 'var(--color-foreground)',
             }}
           >
             {sceneMode === '9x16' ? (

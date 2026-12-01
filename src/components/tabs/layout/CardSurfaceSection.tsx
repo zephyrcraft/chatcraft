@@ -14,6 +14,7 @@ import {
   ToggleControl,
 } from '../../controls/ControlPrimitives';
 import { StudioColorPicker } from '../../controls/StudioColorPicker';
+import { InspectorAccordion } from '../component/composerPrimitives';
 
 export interface CardSurfaceSectionProps {
   layout: ChatThemeConfig['layout'];
@@ -36,6 +37,30 @@ export const CardSurfaceSection: React.FC<CardSurfaceSectionProps> = ({
   const { t } = useI18n();
   const [cardImageError, setCardImageError] = useState<string | null>(null);
   const cardImageInputRef = useRef<HTMLInputElement | null>(null);
+  const [openGroup, setOpenGroup] = useState<{ fill: boolean; border: boolean; fx: boolean }>({
+    fill: true,
+    border: false,
+    fx: false,
+  });
+
+  const hasFillChanges =
+    layout.containerBgOpacity > 0 ||
+    Boolean(layout.useGradientBg) ||
+    Boolean(layout.paletteCycleEnabled) ||
+    Boolean(layout.surfacePattern && layout.surfacePattern !== 'none') ||
+    Boolean(layout.cardImageEnabled) ||
+    layout.backdropBlur > 0;
+  const hasBorderChanges =
+    layout.borderRadius > 0 ||
+    layout.borderWidth > 0 ||
+    layout.accentBorderLeftWidth > 0 ||
+    (layout.accentBorderRightWidth ?? 0) > 0;
+  const hasFxChanges =
+    layout.shadowPreset !== 'none' ||
+    Boolean(layout.cardOrnament && layout.cardOrnament !== 'none') ||
+    Boolean(layout.animatedBorder && layout.animatedBorder !== 'none') ||
+    Boolean(layout.holoSweep) ||
+    Boolean(layout.edgeFadeEnabled);
 
   const safeCardImageUrl = sanitizeCssImageUrl(layout.cardImageUrl);
 
@@ -65,6 +90,13 @@ export const CardSurfaceSection: React.FC<CardSurfaceSectionProps> = ({
 
   return (
       <SectionCard title={t('layout.containerTitle')}>
+        <div className="-mx-3 -mb-3 flex flex-col">
+          <InspectorAccordion
+            title={t('layout.surfaceFillTitle')}
+            open={openGroup.fill}
+            onToggle={() => setOpenGroup((g) => ({ ...g, fill: !g.fill }))}
+            hasChanges={hasFillChanges}
+          >
         <ColorControl
           label={t('layout.bgColor')}
           value={layout.containerBgColor}
@@ -365,6 +397,14 @@ export const CardSurfaceSection: React.FC<CardSurfaceSectionProps> = ({
           max={24}
           onChange={(v) => updateLayout('backdropBlur', v)}
         />
+          </InspectorAccordion>
+
+          <InspectorAccordion
+            title={t('layout.surfaceBorderTitle')}
+            open={openGroup.border}
+            onToggle={() => setOpenGroup((g) => ({ ...g, border: !g.border }))}
+            hasChanges={hasBorderChanges}
+          >
         <SliderControl
           label={t('layout.borderRadius')}
           value={layout.borderRadius}
@@ -669,6 +709,14 @@ export const CardSurfaceSection: React.FC<CardSurfaceSectionProps> = ({
           value={layout.accentBorderRightColor ?? layout.accentBorderLeftColor}
           onChange={(v) => updateLayout('accentBorderRightColor', v)}
         />
+          </InspectorAccordion>
+
+          <InspectorAccordion
+            title={t('layout.surfaceFxTitle')}
+            open={openGroup.fx}
+            onToggle={() => setOpenGroup((g) => ({ ...g, fx: !g.fx }))}
+            hasChanges={hasFxChanges}
+          >
         <CardSelectControl
           label={t('layout.shadowPreset')}
           value={layout.shadowPreset}
@@ -837,6 +885,8 @@ export const CardSurfaceSection: React.FC<CardSurfaceSectionProps> = ({
             onChange={(v) => updateLayout('edgeFadeSize', v)}
           />
         )}
+          </InspectorAccordion>
+        </div>
       </SectionCard>
   );
 };

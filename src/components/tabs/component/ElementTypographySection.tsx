@@ -98,7 +98,7 @@ export const ElementTypographySection: React.FC<ElementTypographySectionProps> =
                           fontFamily: e.target.value || undefined,
                         })
                       }
-                      className="h-7 flex-1 min-w-0 border px-1.5 text-[11px] outline-none"
+                      className="h-8 flex-1 min-w-0 border px-2 text-xs outline-none"
                       style={{
                         backgroundColor: 'var(--color-input-bg)',
                         borderColor: 'var(--color-border)',
@@ -117,15 +117,16 @@ export const ElementTypographySection: React.FC<ElementTypographySectionProps> =
                   </div>
 
                   {/* 2. Sizing: Size | Weight | Line Height | Tracking */}
-                  <div className="grid grid-cols-2 gap-1">
+                  <div className="grid grid-cols-2 gap-1.5">
                     <CompactNumberCell
                       key={`${activeCard}-${selectedEl}-fontSize`}
-                      label="Sz"
+                      label="Size"
                       ariaLabel={`${t(selectedMeta.labelKey as TranslationKey)} Font Size`}
                       value={selectedCfg.fontSize ?? 0}
                       min={0}
                       max={42}
                       step={1}
+                      unit="px"
                       onCommit={(v) =>
                         commitElementPatch(selectedEl, {
                           fontSize: v < 10 ? undefined : v,
@@ -134,7 +135,7 @@ export const ElementTypographySection: React.FC<ElementTypographySectionProps> =
                     />
                     <CompactNumberCell
                       key={`${activeCard}-${selectedEl}-fontWeight`}
-                      label="Wt"
+                      label="Weight"
                       ariaLabel={`${t(selectedMeta.labelKey as TranslationKey)} Font Weight`}
                       value={selectedCfg.fontWeight ?? 0}
                       min={0}
@@ -148,7 +149,7 @@ export const ElementTypographySection: React.FC<ElementTypographySectionProps> =
                     />
                     <CompactNumberCell
                       key={`${activeCard}-${selectedEl}-lineHeight`}
-                      label="LH"
+                      label="Line H."
                       ariaLabel={`${t(selectedMeta.labelKey as TranslationKey)} Line Height`}
                       value={selectedCfg.lineHeight ?? 0}
                       min={0}
@@ -163,13 +164,14 @@ export const ElementTypographySection: React.FC<ElementTypographySectionProps> =
                     />
                     <CompactNumberCell
                       key={`${activeCard}-${selectedEl}-letterSpacing`}
-                      label="Trk"
+                      label="Spacing"
                       ariaLabel={`${t(selectedMeta.labelKey as TranslationKey)} Letter Spacing`}
                       value={selectedCfg.letterSpacing ?? 0}
                       min={-2}
                       max={8}
                       step={0.5}
                       isFloat
+                      unit="px"
                       onCommit={(v) =>
                         commitElementPatch(selectedEl, {
                           letterSpacing: v === 0 ? undefined : v,
@@ -179,9 +181,9 @@ export const ElementTypographySection: React.FC<ElementTypographySectionProps> =
                   </div>
 
                   {/* 3. Text Transform (4-way matching TypographyTab) + Italic */}
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <div
-                      className="grid flex-1 grid-cols-4 border"
+                      className="grid h-8 flex-1 grid-cols-4 border"
                       style={{
                         backgroundColor: 'var(--color-background)',
                         borderColor: 'var(--color-border)',
@@ -209,7 +211,7 @@ export const ElementTypographySection: React.FC<ElementTypographySectionProps> =
                                 uppercase: undefined,
                               })
                             }
-                            className="h-7 text-[10px] font-medium transition-colors hover:bg-white/[0.07]"
+                            className="h-full text-[11px] font-medium transition-colors duration-150 hover:bg-white/[0.07]"
                             style={{
                               backgroundColor: active ? 'var(--color-secondary-subtle)' : undefined,
                               color: active ? 'var(--color-secondary)' : 'var(--color-muted-foreground)',
@@ -230,11 +232,11 @@ export const ElementTypographySection: React.FC<ElementTypographySectionProps> =
                           italic: selectedCfg.italic ? undefined : true,
                         })
                       }
-                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center border transition-colors hover:bg-white/[0.07]"
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center border bg-[var(--color-background)] transition-colors duration-150 hover:bg-white/[0.07]"
                       style={{
                         backgroundColor: selectedCfg.italic
                           ? 'var(--color-secondary-subtle)'
-                          : 'var(--color-background)',
+                          : undefined,
                         borderColor: selectedCfg.italic
                           ? 'var(--color-secondary)'
                           : 'var(--color-border)',
@@ -243,7 +245,7 @@ export const ElementTypographySection: React.FC<ElementTypographySectionProps> =
                           : 'var(--color-muted-foreground)',
                       }}
                     >
-                      <Italic className="h-3 w-3" aria-hidden="true" />
+                      <Italic className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
 

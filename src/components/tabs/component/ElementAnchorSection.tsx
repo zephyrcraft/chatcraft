@@ -132,20 +132,20 @@ export const ElementAnchorSection: React.FC<ElementAnchorSectionProps> = ({
 
   return (
     <div
-      className="flex flex-col gap-2 border-t p-2"
+      className="flex flex-col gap-2 border-t p-3"
       style={{ borderColor: 'var(--color-border)' }}
     >
       {/* Row 1: Anchor Target Selector + Card 6-Point Grid (when Card is selected) */}
       <div className="flex items-center justify-between gap-2">
-        <div ref={dropdownRef} className="relative flex flex-1 min-w-0 items-center gap-1.5">
+        <div ref={dropdownRef} className="relative flex flex-1 min-w-0 items-center gap-2">
           <span
             id={labelId}
-            className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium"
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium"
             style={{ color: 'var(--color-muted-foreground)' }}
           >
             {isElementAttached && (
               <Link2
-                className="h-3 w-3 shrink-0"
+                className="h-3.5 w-3.5 shrink-0"
                 style={{ color: 'var(--color-secondary)' }}
                 aria-hidden="true"
               />
@@ -158,9 +158,8 @@ export const ElementAnchorSection: React.FC<ElementAnchorSectionProps> = ({
             aria-expanded={dropdownOpen}
             aria-haspopup="listbox"
             onClick={() => setDropdownOpen((v) => !v)}
-            className="flex h-7 flex-1 min-w-0 items-center justify-between gap-1.5 border px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.06]"
+            className="flex h-8 flex-1 min-w-0 items-center justify-between gap-1.5 border bg-[var(--color-input-bg)] px-2.5 text-xs font-medium transition-colors duration-150 hover:bg-white/[0.06]"
             style={{
-              backgroundColor: 'var(--color-input-bg)',
               borderColor: dropdownOpen
                 ? 'var(--color-secondary)'
                 : isElementAttached
@@ -181,7 +180,7 @@ export const ElementAnchorSection: React.FC<ElementAnchorSectionProps> = ({
             <div
               role="listbox"
               aria-labelledby={labelId}
-              className="absolute top-full left-0 right-0 z-40 mt-1 border p-1 shadow-2xl flex flex-col gap-0.5 max-h-48 overflow-y-auto"
+              className="absolute top-full left-0 right-0 z-40 mt-2 border p-2 shadow-2xl flex flex-col gap-1 max-h-48 overflow-y-auto"
               style={{
                 backgroundColor: 'var(--color-card)',
                 borderColor: 'var(--color-border)',
@@ -246,7 +245,7 @@ export const ElementAnchorSection: React.FC<ElementAnchorSectionProps> = ({
       {isElementAttached && (
         <>
           <div
-            className="grid grid-cols-4 border"
+            className="grid h-8 grid-cols-4 border"
             style={{
               backgroundColor: 'var(--color-background)',
               borderColor: 'var(--color-border)',
@@ -260,7 +259,7 @@ export const ElementAnchorSection: React.FC<ElementAnchorSectionProps> = ({
                   type="button"
                   aria-pressed={active}
                   onClick={() => commitElementPatch(selectedEl, { attachSide: sideVal })}
-                  className="h-6 text-[10px] font-medium transition-colors hover:bg-white/[0.07]"
+                  className="h-full text-[11px] font-medium transition-colors duration-150 hover:bg-white/[0.07]"
                   style={{
                     backgroundColor: active ? 'var(--color-secondary-subtle)' : undefined,
                     color: active ? 'var(--color-secondary)' : 'var(--color-muted-foreground)',
@@ -275,7 +274,7 @@ export const ElementAnchorSection: React.FC<ElementAnchorSectionProps> = ({
 
           <div className="grid grid-cols-3 gap-1">
             <div
-              className="col-span-2 grid grid-cols-3 border"
+              className="col-span-2 grid h-8 grid-cols-3 border"
               style={{
                 backgroundColor: 'var(--color-background)',
                 borderColor: 'var(--color-border)',
@@ -289,7 +288,7 @@ export const ElementAnchorSection: React.FC<ElementAnchorSectionProps> = ({
                     type="button"
                     aria-pressed={active}
                     onClick={() => commitElementPatch(selectedEl, { attachAlign: alignVal })}
-                    className="h-7 text-[10px] font-medium transition-colors hover:bg-white/[0.07]"
+                    className="h-full text-[11px] font-medium transition-colors duration-150 hover:bg-white/[0.07]"
                     style={{
                       backgroundColor: active ? 'var(--color-secondary-subtle)' : undefined,
                       color: active ? 'var(--color-secondary)' : 'var(--color-muted-foreground)',
@@ -310,6 +309,7 @@ export const ElementAnchorSection: React.FC<ElementAnchorSectionProps> = ({
               min={-40}
               max={120}
               step={1}
+              unit="px"
               onCommit={(v) => commitElementPatch(selectedEl, { attachGap: v })}
             />
           </div>

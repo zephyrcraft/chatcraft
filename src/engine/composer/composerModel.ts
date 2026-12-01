@@ -12,9 +12,12 @@ import {
   computeAutoAnchor,
   createDefaultElementBoxStyle,
   createDefaultElementConfig,
+  pruneComposerConfig,
   type RectLike,
 } from '../css/cardComposer';
 import { mergeCardLayoutOnly } from '../css/cardRecipes';
+
+export { pruneComposerConfig };
 
 export const TEXT_CARD_KINDS: PreviewMessageKind[] = [
   'regular',
@@ -66,42 +69,6 @@ export function isElementHiddenByConfig(
     return false;
   }
   return false;
-}
-
-/**
- * Canonical CardComposerConfig pruner: strips empty element entries and empty card objects,
- * returning `undefined` when no overrides remain.
- */
-export function pruneComposerConfig(
-  next: CardComposerConfig | undefined
-): CardComposerConfig | undefined {
-  if (!next) return undefined;
-  const cleaned: CardComposerConfig = {};
-  let hasAny = false;
-  for (const [kindKey, cardCfg] of Object.entries(next) as Array<
-    [PreviewMessageKind, CardComposerConfig[PreviewMessageKind]]
-  >) {
-    if (!cardCfg) continue;
-    const entries = Object.entries(cardCfg.elements ?? {}).filter(([, v]) => Boolean(v));
-    if (
-      entries.length > 0 ||
-      cardCfg.cardWidth !== undefined ||
-      cardCfg.cardMinHeight !== undefined ||
-      cardCfg.headerMinHeight !== undefined
-    ) {
-      cleaned[kindKey] = {
-        ...(cardCfg.cardWidth !== undefined ? { cardWidth: cardCfg.cardWidth } : {}),
-        ...(cardCfg.cardMinHeight !== undefined ? { cardMinHeight: cardCfg.cardMinHeight } : {}),
-        ...(cardCfg.headerMinHeight !== undefined
-          ? { headerMinHeight: cardCfg.headerMinHeight }
-          : {}),
-        ...(cardCfg.allowOverflow !== undefined ? { allowOverflow: cardCfg.allowOverflow } : {}),
-        elements: Object.fromEntries(entries),
-      };
-      hasAny = true;
-    }
-  }
-  return hasAny ? cleaned : undefined;
 }
 
 export function resolveElementConfig(

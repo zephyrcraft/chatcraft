@@ -163,11 +163,18 @@ export function createInMemoryWorkspaceStorageAdapter(initial?: {
   };
 }
 
+export interface ThemeHistorySnapshot {
+  config: ChatThemeConfig;
+  baselineConfig: ChatThemeConfig;
+  activePresetId: string | null;
+  importedJsonName: string | null;
+}
+
 export interface ThemeWorkspaceState {
   config: ChatThemeConfig;
   baselineConfig: ChatThemeConfig;
-  past: ChatThemeConfig[];
-  future: ChatThemeConfig[];
+  past: ThemeHistorySnapshot[];
+  future: ThemeHistorySnapshot[];
   activePresetId: string | null;
   importedJsonName: string | null;
   savedPresets: SavedPreset[];
@@ -273,6 +280,27 @@ export function createThemeWorkspaceStore(
     emit();
   };
 
+  const captureSnapshot = (s: ThemeWorkspaceState): ThemeHistorySnapshot => ({
+    config: structuredClone(s.config),
+    baselineConfig: structuredClone(s.baselineConfig),
+    activePresetId: s.activePresetId,
+    importedJsonName: s.importedJsonName,
+  });
+
+  const resolveRestoredPresetId = (
+    id: string | null,
+    savedPresets: SavedPreset[]
+  ): string | null => {
+    if (id === null) return null;
+    if (
+      BUILT_IN_PRESETS.some((p) => p.id === id) ||
+      savedPresets.some((p) => p.id === id)
+    ) {
+      return id;
+    }
+    return null;
+  };
+
   const commitConfig = (next: ChatThemeConfig, forceSnapshot = false) => {
     const now = Date.now();
     const shouldPush = forceSnapshot || now - lastHistoryPush > 350;
@@ -280,7 +308,7 @@ export function createThemeWorkspaceStore(
     let nextFuture = state.future;
     if (shouldPush) {
       lastHistoryPush = now;
-      nextPast = [...state.past.slice(-39), structuredClone(state.config)];
+      nextPast = [...state.past.slice(-39), captureSnapshot(state)];
       nextFuture = [];
     }
     setState({
@@ -301,21 +329,31 @@ export function createThemeWorkspaceStore(
     undo: () => {
       if (state.past.length === 0) return;
       const previous = state.past[state.past.length - 1];
+      const restoredPresetId = resolveRestoredPresetId(previous.activePresetId, state.savedPresets);
+      adapter.saveActivePresetId(restoredPresetId);
       setState({
         ...state,
         past: state.past.slice(0, -1),
-        future: [structuredClone(state.config), ...state.future.slice(0, 39)],
-        config: previous,
+        future: [captureSnapshot(state), ...state.future.slice(0, 39)],
+        config: previous.config,
+        baselineConfig: previous.baselineConfig,
+        activePresetId: restoredPresetId,
+        importedJsonName: previous.importedJsonName,
       });
     },
     redo: () => {
       if (state.future.length === 0) return;
       const next = state.future[0];
+      const restoredPresetId = resolveRestoredPresetId(next.activePresetId, state.savedPresets);
+      adapter.saveActivePresetId(restoredPresetId);
       setState({
         ...state,
         future: state.future.slice(1),
-        past: [...state.past.slice(-39), structuredClone(state.config)],
-        config: next,
+        past: [...state.past.slice(-39), captureSnapshot(state)],
+        config: next.config,
+        baselineConfig: next.baselineConfig,
+        activePresetId: restoredPresetId,
+        importedJsonName: next.importedJsonName,
       });
     },
     selectPreset: (presetId, presetConfig) => {
@@ -327,7 +365,7 @@ export function createThemeWorkspaceStore(
         ...state,
         config: normalized,
         baselineConfig: structuredClone(normalized),
-        past: [...state.past.slice(-39), structuredClone(state.config)],
+        past: [...state.past.slice(-39), captureSnapshot(state)],
         future: [],
         activePresetId: presetId,
         importedJsonName: null,
@@ -442,7 +480,7 @@ export function createThemeWorkspaceStore(
         ...state,
         config: normalized,
         baselineConfig: structuredClone(normalized),
-        past: [...state.past.slice(-39), structuredClone(state.config)],
+        past: [...state.past.slice(-39), captureSnapshot(state)],
         future: [],
         activePresetId: DEFAULT_PRESET_ID,
         importedJsonName: null,
@@ -455,7 +493,7 @@ export function createThemeWorkspaceStore(
       setState({
         ...state,
         config: normalized,
-        past: [...state.past.slice(-39), structuredClone(state.config)],
+        past: [...state.past.slice(-39), captureSnapshot(state)],
         future: [],
         activePresetId: null,
         importedJsonName: sourceName,

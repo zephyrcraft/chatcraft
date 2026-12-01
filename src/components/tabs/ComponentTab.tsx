@@ -4,6 +4,7 @@ import {
   Copy,
   RotateCcw,
 } from 'lucide-react';
+import { SliderControl } from '../controls/ControlPrimitives';
 import {
   CARD_COMPOSER_CARD_MAP,
   hasCardOverrides,
@@ -105,9 +106,9 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
     Record<'transform' | 'typography' | 'surface' | 'media' | 'motion', boolean>
   >({
     transform: true,
-    typography: true,
-    surface: true,
-    media: true,
+    typography: false,
+    surface: false,
+    media: false,
     motion: false,
   });
   const toggleSection = useCallback(
@@ -274,7 +275,7 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
         {selectedEl && selectedCfg && selectedMeta ? (
           <>
             {/* Header: Element Name / Flow-Safe + Copy/Paste Style + Reset */}
-            <div className="flex items-center justify-between gap-2 p-2">
+            <div className="flex items-center justify-between gap-2 p-3">
               {selectedCfg.mode === 'anchored' ? (
                 <span
                   className="text-xs font-semibold truncate"
@@ -423,12 +424,98 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                 (selectedCfg.opacity !== undefined && selectedCfg.opacity < 100)
               }
             >
-              <div className="grid grid-cols-3 gap-1">
+              {selectedCfg.mode === 'anchored' && !selectedCfg.attachTo && (
+                <div className="flex flex-col gap-1.5">
+                  <span
+                    className="text-xs font-medium"
+                    style={{ color: 'var(--color-muted-foreground)' }}
+                  >
+                    {t('composer.quickAlign')}
+                  </span>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    <div
+                      className="col-span-3 grid h-8 grid-cols-3 border"
+                      style={{
+                        backgroundColor: 'var(--color-background)',
+                        borderColor: 'var(--color-border)',
+                      }}
+                    >
+                      {(
+                        [
+                          ['left', t('composer.attachSideLeft')],
+                          ['center', t('composer.attachAlignCenter')],
+                          ['right', t('composer.attachSideRight')],
+                        ] as const
+                      ).map(([ax, label]) => {
+                        const active = selectedCfg.anchorX === ax && selectedCfg.x === 0;
+                        return (
+                          <button
+                            key={ax}
+                            type="button"
+                            aria-pressed={active}
+                            title={`Align ${ax} (X = 0px)`}
+                            onClick={() => commitElementPatch(selectedEl, { anchorX: ax, x: 0 })}
+                            className="h-full text-[11px] font-medium transition-colors duration-150 hover:bg-white/[0.07]"
+                            style={{
+                              backgroundColor: active ? 'var(--color-secondary-subtle)' : undefined,
+                              color: active
+                                ? 'var(--color-secondary)'
+                                : 'var(--color-muted-foreground)',
+                              fontWeight: active ? 600 : 500,
+                            }}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div
+                      className="col-span-2 grid h-8 grid-cols-2 border"
+                      style={{
+                        backgroundColor: 'var(--color-background)',
+                        borderColor: 'var(--color-border)',
+                      }}
+                    >
+                      {(
+                        [
+                          ['top', t('composer.attachSideTop')],
+                          ['bottom', t('composer.attachSideBottom')],
+                        ] as const
+                      ).map(([ay, label]) => {
+                        const active = selectedCfg.anchorY === ay && selectedCfg.y === 0;
+                        return (
+                          <button
+                            key={ay}
+                            type="button"
+                            aria-pressed={active}
+                            title={`Align ${ay} (Y = 0px)`}
+                            onClick={() => commitElementPatch(selectedEl, { anchorY: ay, y: 0 })}
+                            className="h-full text-[11px] font-medium transition-colors duration-150 hover:bg-white/[0.07]"
+                            style={{
+                              backgroundColor: active ? 'var(--color-secondary-subtle)' : undefined,
+                              color: active
+                                ? 'var(--color-secondary)'
+                                : 'var(--color-muted-foreground)',
+                              fontWeight: active ? 600 : 500,
+                            }}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2">
                 {(
                   [
                     [
                       'x',
                       'X',
+                      'X',
+                      'px',
                       selectedCfg.x,
                       selectedCfg.mode === 'flow' ? 0 : -400,
                       selectedCfg.mode === 'flow' ? 240 : 400,
@@ -437,40 +524,44 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                     [
                       'y',
                       'Y',
+                      'Y',
+                      'px',
                       selectedCfg.y,
                       selectedCfg.mode === 'flow' ? (isTwoSectionEvent ? -400 : 0) : -400,
                       selectedCfg.mode === 'flow' ? 240 : 400,
                       1,
                     ],
-                    ['rotate', 'Rot°', selectedCfg.rotate, -180, 180, 1],
-                    ['scale', 'Sc', selectedCfg.scale, 0.25, 3, 0.05],
-                    ['skewX', 'SkX', selectedCfg.skewX, -45, 45, 1],
-                    ['skewY', 'SkY', selectedCfg.skewY, -45, 45, 1],
-                  ] as Array<[keyof CardComposerElementConfig, string, number, number, number, number]>
-                ).map(([field, label, val, min, max, step]) => (
+                    ['rotate', 'Rotate', 'Rot°', '°', selectedCfg.rotate, -180, 180, 1],
+                    ['scale', 'Scale', 'Scale', '×', selectedCfg.scale, 0.25, 3, 0.05],
+                    ['skewX', 'Skew X', 'Skew X', '°', selectedCfg.skewX, -45, 45, 1],
+                    ['skewY', 'Skew Y', 'Skew Y', '°', selectedCfg.skewY, -45, 45, 1],
+                  ] as Array<
+                    [keyof CardComposerElementConfig, string, string, string, number, number, number, number]
+                  >
+                ).map(([field, label, ariaSuffix, unit, val, min, max, step]) => (
                   <CompactNumberCell
                     key={`${activeCard}-${selectedEl}-${field}`}
                     label={label}
-                    ariaLabel={`${t(selectedMeta.labelKey as TranslationKey)} ${label}`}
+                    ariaLabel={`${t(selectedMeta.labelKey as TranslationKey)} ${ariaSuffix}`}
                     value={val}
                     min={min}
                     max={max}
                     step={step}
+                    unit={unit}
                     isFloat={field === 'scale'}
                     onCommit={(clamped) => commitElementPatch(selectedEl, { [field]: clamped })}
                   />
                 ))}
               </div>
 
-              <CompactNumberCell
-                key={`${activeCard}-${selectedEl}-opacity`}
-                label={t('composer.elOpacity')}
-                ariaLabel={`${t(selectedMeta.labelKey as TranslationKey)} ${t('composer.elOpacity')}`}
+              <SliderControl
+                label="Opacity"
                 value={selectedCfg.opacity ?? 100}
                 min={0}
                 max={100}
                 step={5}
-                onCommit={(clamped) =>
+                unit="%"
+                onChange={(clamped) =>
                   commitElementPatch(selectedEl, {
                     opacity: clamped >= 100 ? undefined : clamped,
                   })
@@ -491,7 +582,7 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                 )}
               >
                 <div
-                  className="grid grid-cols-5 border"
+                  className="grid h-8 grid-cols-5 border"
                   style={{
                     backgroundColor: 'var(--color-background)',
                     borderColor: 'var(--color-border)',
@@ -513,7 +604,7 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                         type="button"
                         aria-pressed={active}
                         onClick={() => commitElementMediaPatch(selectedEl, { shape: sVal })}
-                        className="h-6 text-[10px] font-medium transition-colors hover:bg-white/[0.07]"
+                        className="h-full text-[11px] font-medium transition-colors duration-150 hover:bg-white/[0.07]"
                         style={{
                           backgroundColor: active ? 'var(--color-secondary-subtle)' : undefined,
                           color: active ? 'var(--color-secondary)' : 'var(--color-muted-foreground)',
@@ -525,7 +616,7 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                     );
                   })}
                 </div>
-                <div className="grid grid-cols-2 gap-1">
+                <div className="grid grid-cols-2 gap-2">
                   <CompactNumberCell
                     key={`${activeCard}-${selectedEl}-ringW`}
                     label={t('composer.mediaRing')}
@@ -534,6 +625,7 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                     min={0}
                     max={6}
                     step={1}
+                    unit="px"
                     onCommit={(v) =>
                       commitElementMediaPatch(selectedEl, {
                         ringWidth: v,
@@ -557,9 +649,8 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                         aria-label={`${t(selectedMeta.labelKey as TranslationKey)} ${t('composer.mediaRing')} Color`}
                         aria-expanded={open}
                         onClick={toggle}
-                        className="flex h-7 min-w-0 cursor-pointer items-center justify-between gap-1 border px-1.5"
+                        className="flex h-8 min-w-0 cursor-pointer items-center justify-between gap-1.5 border bg-[var(--color-input-bg)] px-2 transition-colors duration-150 hover:bg-white/[0.06]"
                         style={{
-                          backgroundColor: 'var(--color-input-bg)',
                           borderColor: open ? 'var(--color-accent)' : 'var(--color-border)',
                         }}
                       >
@@ -571,7 +662,7 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                           }}
                         />
                         <span
-                          className="font-mono-code text-[10px] uppercase"
+                          className="font-mono-code text-[11px] uppercase"
                           style={{ color: 'var(--color-foreground)' }}
                         >
                           {safeHex}
@@ -680,7 +771,7 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                   })
                 }
               />
-              <div className="grid grid-cols-3 gap-1">
+              <div className="grid grid-cols-3 gap-2">
                 {(
                   [
                     ['none', t('composer.motionNone')],
@@ -702,11 +793,9 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                           motion: mVal === 'none' ? undefined : mVal,
                         })
                       }
-                      className="h-7 border text-[11px] font-medium transition-colors hover:bg-white/[0.07]"
+                      className="h-8 border bg-[var(--color-background)] text-[11px] font-medium transition-colors duration-150 hover:bg-white/[0.07] hover:border-white/25"
                       style={{
-                        backgroundColor: active
-                          ? 'var(--color-secondary-subtle)'
-                          : 'var(--color-background)',
+                        backgroundColor: active ? 'var(--color-secondary-subtle)' : undefined,
                         borderColor: active ? 'var(--color-secondary)' : 'var(--color-border)',
                         color: active ? 'var(--color-secondary)' : 'var(--color-muted-foreground)',
                         fontWeight: active ? 600 : 500,

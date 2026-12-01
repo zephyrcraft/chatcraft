@@ -214,7 +214,7 @@ export const BuiltInPresetsTab: React.FC<BuiltInPresetsTabProps> = ({
 
           {filteredBuiltInPresets.length === 0 ? (
             <div
-              className="border border-dashed p-4 text-center text-[11px]"
+              className="border border-dashed p-8 text-center text-[11px]"
               style={{
                 borderColor: 'var(--color-border)',
                 color: 'var(--color-muted-foreground)',

@@ -18,13 +18,14 @@ export interface CompactNumberCellProps {
   max: number;
   step: number;
   isFloat?: boolean;
+  unit?: string;
   placeholder?: string;
   onCommit: (next: number) => void;
 }
 
 /**
- * Figma-style compact inline input cell: label prefix + editable numeric field in one sharp border box.
- * Zero wasted horizontal space inside 3-col and 4-col studio grids.
+ * Studio compact inline input cell: readable label prefix + editable numeric field in one sharp border box.
+ * Standardized to h-8 (32px) across all inspector panels.
  */
 export const CompactNumberCell: React.FC<CompactNumberCellProps> = ({
   label,
@@ -34,6 +35,7 @@ export const CompactNumberCell: React.FC<CompactNumberCellProps> = ({
   max,
   step,
   isFloat = false,
+  unit,
   placeholder,
   onCommit,
 }) => {
@@ -48,64 +50,74 @@ export const CompactNumberCell: React.FC<CompactNumberCellProps> = ({
 
   return (
     <label
-      className="flex h-7 min-w-0 items-center justify-between gap-1 border px-1.5 transition-colors focus-within:border-[var(--color-secondary)]"
+      className="flex h-8 min-w-0 items-center justify-between gap-1.5 border px-2 transition-colors focus-within:border-[var(--color-secondary)]"
       style={{
         backgroundColor: 'var(--color-input-bg)',
         borderColor: 'var(--color-border)',
       }}
     >
       <span
-        className="font-mono-code text-[10px] shrink-0 select-none"
+        className="text-[11px] font-medium shrink-0 select-none"
         style={{ color: 'var(--color-muted-foreground)' }}
       >
         {label}
       </span>
-      <input
-        type="text"
-        inputMode="decimal"
-        aria-label={ariaLabel}
-        placeholder={placeholder}
-        value={text}
-        onFocus={() => setFocused(true)}
-        onBlur={() => {
-          setFocused(false);
-          const parsed = Number(text);
-          if (Number.isNaN(parsed) || text.trim() === '') {
-            setText(String(value));
-          } else {
+      <span className="flex min-w-0 flex-1 items-center justify-end gap-0.5">
+        <input
+          type="text"
+          inputMode="decimal"
+          aria-label={ariaLabel}
+          placeholder={placeholder}
+          value={text}
+          onFocus={() => setFocused(true)}
+          onBlur={() => {
+            setFocused(false);
+            const parsed = Number(text);
+            if (Number.isNaN(parsed) || text.trim() === '') {
+              setText(String(value));
+            } else {
+              const clamped = isFloat
+                ? Math.round(clamp(parsed, min, max) * 100) / 100
+                : Math.round(clamp(parsed, min, max));
+              setText(String(clamped));
+              onCommit(clamped);
+            }
+          }}
+          onChange={(e) => {
+            const raw = e.target.value;
+            setText(raw);
+            if (raw === '' || raw === '-' || raw === '.' || raw === '-.') return;
+            const parsed = Number(raw);
+            if (Number.isNaN(parsed)) return;
             const clamped = isFloat
               ? Math.round(clamp(parsed, min, max) * 100) / 100
               : Math.round(clamp(parsed, min, max));
-            setText(String(clamped));
             onCommit(clamped);
-          }
-        }}
-        onChange={(e) => {
-          const raw = e.target.value;
-          setText(raw);
-          if (raw === '' || raw === '-' || raw === '.' || raw === '-.') return;
-          const parsed = Number(raw);
-          if (Number.isNaN(parsed)) return;
-          const clamped = isFloat
-            ? Math.round(clamp(parsed, min, max) * 100) / 100
-            : Math.round(clamp(parsed, min, max));
-          onCommit(clamped);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-            e.preventDefault();
-            const dir = e.key === 'ArrowUp' ? 1 : -1;
-            const delta = dir * (e.shiftKey ? step * 5 : step);
-            const next = isFloat
-              ? Math.round(clamp(value + delta, min, max) * 100) / 100
-              : Math.round(clamp(value + delta, min, max));
-            setText(String(next));
-            onCommit(next);
-          }
-        }}
-        className="w-full min-w-0 bg-transparent text-right font-mono-code text-[11px] outline-none"
-        style={{ color: 'var(--color-foreground)' }}
-      />
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+              e.preventDefault();
+              const dir = e.key === 'ArrowUp' ? 1 : -1;
+              const delta = dir * (e.shiftKey ? step * 5 : step);
+              const next = isFloat
+                ? Math.round(clamp(value + delta, min, max) * 100) / 100
+                : Math.round(clamp(value + delta, min, max));
+              setText(String(next));
+              onCommit(next);
+            }
+          }}
+          className="w-full min-w-0 bg-transparent text-right font-mono-code text-xs outline-none"
+          style={{ color: 'var(--color-foreground)' }}
+        />
+        {unit && (
+          <span
+            className="font-mono-code text-[10px] shrink-0 select-none"
+            style={{ color: 'var(--color-muted-foreground)' }}
+          >
+            {unit}
+          </span>
+        )}
+      </span>
     </label>
   );
 };
@@ -128,7 +140,7 @@ export const InspectorAccordion: React.FC<InspectorAccordionProps> = ({
   children,
 }) => (
   <div
-    className="flex flex-col gap-2 border-t p-2"
+    className="flex flex-col gap-2 border-t p-3"
     style={{ borderColor: 'var(--color-border)' }}
   >
     <button

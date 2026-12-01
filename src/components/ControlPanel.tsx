@@ -70,11 +70,11 @@ type TabId = ControlTabId;
 interface ControlPanelProps {
   config: ChatThemeConfig;
   baselineConfig?: ChatThemeConfig;
-  activePresetId: string | null;
+  activePresetId?: string | null;
   importedJsonName?: string | null;
   navigateTabSignal?: { tab: ControlTabId; nonce: number } | null;
   savePresetSignal?: number;
-  savedPresets: SavedPreset[];
+  savedPresets?: SavedPreset[];
   builtInOverrides?: Record<string, ChatThemeConfig>;
   onChange: (next: ChatThemeConfig) => void;
   onSelectPreset: (presetId: string, config: ChatThemeConfig) => void;
@@ -775,6 +775,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
               {activeTab === 'typography' && (
                 <TypographyTab
                   typography={config.typography}
+                  cardBgColor={config.layout.containerBgColor}
                   onChangeTypography={(patch) =>
                     onChange({
                       ...config,
@@ -788,6 +789,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
               {activeTab === 'avatarMeta' && (
                 <AvatarMetaTab
                   avatarAndMeta={config.avatarAndMeta}
+                  cardBgColor={config.layout.containerBgColor}
                   onChangeMeta={(patch) =>
                     onChange({
                       ...config,
@@ -799,7 +801,11 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
               )}
 
               {activeTab === 'roles' && (
-                <RolesTab roles={config.roles} onUpdateRole={updateRole} />
+                <RolesTab
+                  roles={config.roles}
+                  cardBgColor={config.layout.containerBgColor}
+                  onUpdateRole={updateRole}
+                />
               )}
 
               {activeTab === 'events' && (

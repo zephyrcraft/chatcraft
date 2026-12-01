@@ -1,8 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { Locale } from '../types/theme';
-import { translations, type TranslationKey } from './translations';
+import { enTranslations, type TranslationKey } from './translations';
 
 const LOCALE_STORAGE_KEY = 'chatcraft_locale';
+
+let cachedIdTranslations: Record<TranslationKey, string> | null = null;
 
 interface I18nContextValue {
   locale: Locale;
@@ -28,6 +30,9 @@ export const I18nProvider: React.FC<{ initialLocale?: Locale; children: React.Re
   children,
 }) => {
   const [locale, setLocaleState] = useState<Locale>(() => detectInitialLocale(initialLocale));
+  const [idDict, setIdDict] = useState<Record<TranslationKey, string> | null>(
+    () => cachedIdTranslations
+  );
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
@@ -42,9 +47,24 @@ export const I18nProvider: React.FC<{ initialLocale?: Locale; children: React.Re
     document.documentElement.lang = locale;
   }, [locale]);
 
+  useEffect(() => {
+    if (locale !== 'id' || idDict) return;
+    let cancelled = false;
+    void import('./translationsId').then((mod) => {
+      cachedIdTranslations = mod.idTranslations;
+      if (!cancelled) {
+        setIdDict(mod.idTranslations);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [locale, idDict]);
+
   const t = useCallback(
-    (key: TranslationKey): string => translations[locale][key] ?? translations.en[key] ?? key,
-    [locale]
+    (key: TranslationKey): string =>
+      (locale === 'id' ? idDict?.[key] : undefined) ?? enTranslations[key] ?? key,
+    [locale, idDict]
   );
 
   return <I18nContext.Provider value={{ locale, setLocale, t }}>{children}</I18nContext.Provider>;

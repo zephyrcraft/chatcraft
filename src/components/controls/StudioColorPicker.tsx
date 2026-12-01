@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { contrastRatio, parseHexRgb } from '../../lib/contrast';
 
 const HEX6_RE = /^#[0-9a-fA-F]{6}$/;
 
@@ -89,6 +90,8 @@ export interface StudioColorPickerProps {
   }) => React.ReactNode;
   triggerClassName?: string;
   triggerStyle?: React.CSSProperties;
+  /** Optional background hex color to display a contextual WCAG contrast ratio badge inside the popover. */
+  contrastAgainst?: string;
 }
 
 /**
@@ -104,6 +107,7 @@ export const StudioColorPicker: React.FC<StudioColorPickerProps> = ({
   renderTrigger,
   triggerClassName,
   triggerStyle,
+  contrastAgainst,
 }) => {
   const safeHex = normalizeHex(value);
   const [open, setOpen] = useState(false);
@@ -381,6 +385,32 @@ export const StudioColorPicker: React.FC<StudioColorPickerProps> = ({
                 }}
               />
             </div>
+
+            {/* Contextual inline WCAG contrast ratio badge (only on text color pickers) */}
+            {contrastAgainst &&
+              (() => {
+                const fgRgb = parseHexRgb(currentHex);
+                const bgRgb = parseHexRgb(contrastAgainst);
+                if (!fgRgb || !bgRgb) return null;
+                const ratio = contrastRatio(fgRgb, bgRgb);
+                const rounded = Math.round(ratio * 10) / 10;
+                const grade = ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : 'Low';
+                const ok = ratio >= 4.5;
+                return (
+                  <div
+                    data-testid="wcag-contrast-badge"
+                    className="flex items-center justify-between gap-2 border px-2 py-1 font-mono-code text-[10px]"
+                    style={{
+                      backgroundColor: ok ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)',
+                      borderColor: ok ? 'rgba(16,185,129,0.35)' : 'rgba(245,158,11,0.35)',
+                      color: ok ? '#34D399' : '#FBBF24',
+                    }}
+                  >
+                    <span>WCAG {rounded.toFixed(1)}:1</span>
+                    <span className="font-semibold">{grade}</span>
+                  </div>
+                );
+              })()}
           </div>,
           document.body
         )

@@ -1167,12 +1167,38 @@ export const StudioPetOverlay: React.FC<StudioPetOverlayProps> = ({
         }
       }
 
+      scheduleNext();
+    };
+
+    const scheduleNext = () => {
+      if (typeof document !== 'undefined' && document.hidden) {
+        rafId = 0;
+        return;
+      }
       rafId = window.requestAnimationFrame(loop);
     };
 
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (!rafId) {
+        lastTs = performance.now();
+        rafId = window.requestAnimationFrame(loop);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     applyTransform();
-    rafId = window.requestAnimationFrame(loop);
-    return () => window.cancelAnimationFrame(rafId);
+    scheduleNext();
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
   }, [hidden, suppressed, persistNow, sendToBed, pickQuip, showBubble]);
 
   // Pointer handlers on the pet itself (click to pet, drag to move/perch)

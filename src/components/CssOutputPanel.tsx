@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   Code2,
+  Copy,
   Download,
   Maximize2,
   Minimize2,
@@ -11,13 +13,44 @@ import {
 } from 'lucide-react';
 import { minifyCss } from '../engine/cssGenerator';
 import { useI18n } from '../i18n/I18nContext';
-import { downloadBlob } from '../lib/browserActions';
+import { copyTextToClipboard, downloadBlob } from '../lib/browserActions';
 
 interface CssOutputPanelProps {
   css: string;
+  autoCollapseSignal?: number;
   onCopySuccess?: () => void;
   onCopyError?: () => void;
   onDownloadSuccess: () => void;
+}
+
+interface CssSectionAnchor {
+  id: string;
+  label: string;
+  startIndex: number;
+  endIndex: number;
+}
+
+function detectCssSections(css: string): CssSectionAnchor[] {
+  const markers: Array<{ id: string; label: string; regex: RegExp }> = [
+    { id: 'global', label: 'Global', regex: /yt-live-chat-text-message-renderer\s*\{/ },
+    { id: 'roles', label: 'Roles', regex: /yt-live-chat-text-message-renderer\[author-type="member"\]/ },
+    { id: 'events', label: 'Events', regex: /yt-live-chat-paid-message-renderer/ },
+    { id: 'anim', label: 'Anim', regex: /@keyframes\s+chatcraft-in/ },
+    { id: 'composer', label: 'Composer', regex: /\/\*\s*Freeform Card Composer Overrides\s*\*\// },
+    { id: 'custom', label: 'Custom', regex: /\/\*\s*User Custom CSS\s*\*\// },
+  ];
+  const found: Array<{ id: string; label: string; startIndex: number }> = [];
+  for (const m of markers) {
+    const match = m.regex.exec(css);
+    if (match && match.index >= 0) {
+      found.push({ id: m.id, label: m.label, startIndex: match.index });
+    }
+  }
+  found.sort((a, b) => a.startIndex - b.startIndex);
+  return found.map((item, idx) => ({
+    ...item,
+    endIndex: idx < found.length - 1 ? found[idx + 1].startIndex : css.length,
+  }));
 }
 
 function abbreviateDataUriForDisplay(line: string): string {
@@ -80,11 +113,22 @@ function renderHighlightedLine(line: string, index: number): React.ReactNode {
 
 export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
   css,
+  autoCollapseSignal = 0,
   onDownloadSuccess,
 }) => {
   const { t } = useI18n();
   const [minified, setMinified] = useState(false);
   const [collapsed, setCollapsed] = useState(true);
+  const [copiedSectionId, setCopiedSectionId] = useState<string | null>(null);
+  const codePreRef = useRef<HTMLPreElement | null>(null);
+  const lastCollapseSignalRef = useRef(autoCollapseSignal);
+
+  useEffect(() => {
+    if (autoCollapseSignal > lastCollapseSignalRef.current) {
+      lastCollapseSignalRef.current = autoCollapseSignal;
+      setCollapsed(true);
+    }
+  }, [autoCollapseSignal]);
 
   const outputCss = useMemo(() => (minified ? minifyCss(css) : css), [css, minified]);
   const [displayCss, setDisplayCss] = useState(outputCss);
@@ -136,6 +180,28 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
     }
     return displayCss.split('\n').map((line, i) => renderHighlightedLine(line, i));
   }, [collapsed, displayCss, lineCount]);
+
+  const sections = useMemo(
+    () => (collapsed || minified ? [] : detectCssSections(displayCss)),
+    [collapsed, minified, displayCss]
+  );
+
+  const handleJumpToSection = (section: CssSectionAnchor) => {
+    const pre = codePreRef.current;
+    if (!pre || displayCss.length === 0) return;
+    const ratio = section.startIndex / displayCss.length;
+    pre.scrollTop = Math.max(0, Math.round(pre.scrollHeight * ratio - 12));
+  };
+
+  const handleCopySection = async (section: CssSectionAnchor) => {
+    const slice = displayCss.slice(section.startIndex, section.endIndex).trim();
+    if (!slice) return;
+    const ok = await copyTextToClipboard(slice);
+    if (ok) {
+      setCopiedSectionId(section.id);
+      window.setTimeout(() => setCopiedSectionId(null), 1200);
+    }
+  };
 
   const handleDownload = () => {
     downloadBlob(outputCss, 'chatcraft-obs.css', 'text/css;charset=utf-8');
@@ -295,12 +361,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
                 onClick={handleDownload}
                 aria-label={t('output.download')}
                 title={t('output.download')}
-                className="inline-flex h-8 box-border items-center gap-2 border px-2.5 text-[11px] font-medium transition-colors hover:bg-white/[0.08] hover:border-white/25"
-                style={{
-                  backgroundColor: 'var(--color-muted)',
-                  borderColor: 'var(--color-border)',
-                  color: 'var(--color-foreground)',
-                }}
+                className="inline-flex h-8 box-border items-center gap-2 border border-[var(--color-border)] bg-[var(--color-muted)] px-2.5 text-xs font-medium text-[var(--color-foreground)] transition-colors duration-150 hover:bg-white/[0.09] hover:border-white/25"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>.CSS</span>
@@ -368,7 +429,58 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
             )}
           </div>
 
+          {sections.length > 1 && (
+            <div
+              className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto border-b p-2 shrink-0"
+              style={{
+                backgroundColor: 'var(--color-card)',
+                borderColor: 'var(--color-border)',
+              }}
+            >
+              {sections.map((sec) => {
+                const isCopied = copiedSectionId === sec.id;
+                return (
+                  <div
+                    key={sec.id}
+                    className="inline-flex h-5 shrink-0 items-center border"
+                    style={{
+                      backgroundColor: 'var(--color-background)',
+                      borderColor: isCopied ? 'var(--color-accent)' : 'var(--color-border)',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleJumpToSection(sec)}
+                      className="h-full px-1.5 font-mono-code text-[9px] font-medium transition-colors hover:bg-white/[0.08]"
+                      style={{ color: 'var(--color-foreground)' }}
+                    >
+                      {sec.label}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`${t('output.copySection')}: ${sec.label}`}
+                      title={isCopied ? t('output.sectionCopied') : `${t('output.copySection')}: ${sec.label}`}
+                      onClick={() => void handleCopySection(sec)}
+                      className="inline-flex h-full items-center border-l px-1 transition-colors hover:bg-white/[0.08]"
+                      style={{
+                        borderColor: 'var(--color-border)',
+                        color: isCopied ? 'var(--color-accent)' : 'var(--color-muted-foreground)',
+                      }}
+                    >
+                      {isCopied ? (
+                        <Check className="h-2.5 w-2.5" aria-hidden="true" />
+                      ) : (
+                        <Copy className="h-2.5 w-2.5" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           <pre
+            ref={codePreRef}
             data-testid="css-output-code"
             data-pet-ledge="css-code"
             className="font-mono-code m-0 flex-1 max-h-80 xl:max-h-none overflow-auto p-3 text-[11px] leading-relaxed"

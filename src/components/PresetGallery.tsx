@@ -11,9 +11,9 @@ import { BuiltInPresetsTab } from './presets/BuiltInPresetsTab';
 import { SavedPresetsTab } from './presets/SavedPresetsTab';
 
 interface PresetGalleryProps {
-  activePresetId: string | null;
+  activePresetId?: string | null;
   importedJsonName?: string | null;
-  savedPresets: SavedPreset[];
+  savedPresets?: SavedPreset[];
   builtInOverrides?: Record<string, ChatThemeConfig>;
   onSelectPreset: (presetId: string, config: ChatThemeConfig) => void;
   onSaveCustomPreset: (name: string) => void;
@@ -32,10 +32,10 @@ interface PresetGalleryProps {
 }
 
 export const PresetGallery: React.FC<PresetGalleryProps> = ({
-  activePresetId,
-  importedJsonName = null,
-  savedPresets,
-  builtInOverrides = {},
+  activePresetId: activePresetIdProp,
+  importedJsonName: importedJsonNameProp,
+  savedPresets: savedPresetsProp,
+  builtInOverrides: builtInOverridesProp,
   onSelectPreset,
   onSaveCustomPreset,
   onUpdateSavedPreset,
@@ -53,6 +53,12 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
 }) => {
   const { t } = useI18n();
   const workspace = useOptionalThemeWorkspace();
+  const activePresetId =
+    activePresetIdProp !== undefined ? activePresetIdProp : (workspace?.state.activePresetId ?? null);
+  const importedJsonName =
+    importedJsonNameProp !== undefined ? importedJsonNameProp : (workspace?.state.importedJsonName ?? null);
+  const savedPresets = savedPresetsProp ?? workspace?.state.savedPresets ?? [];
+  const builtInOverrides = builtInOverridesProp ?? workspace?.state.builtInOverrides ?? {};
   const [presetName, setPresetName] = useState('');
   const [subTab, setSubTab] = useState<'builtIn' | 'saved'>('builtIn');
   const [localFavoriteIds, setLocalFavoriteIds] = useState<string[]>(() =>

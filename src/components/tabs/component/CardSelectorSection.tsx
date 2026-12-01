@@ -74,11 +74,9 @@ export const CardSelectorSection: React.FC<CardSelectorSectionProps> = ({
                   aria-expanded={copyMenuOpen}
                   aria-haspopup="menu"
                   onClick={() => setCopyMenuOpen((v) => !v)}
-                  className="inline-flex h-6 items-center gap-1 border px-1.5 text-[11px] font-medium transition-colors hover:bg-white/[0.06]"
+                  className="inline-flex h-6 items-center gap-1 border bg-[var(--color-background)] px-1.5 text-[11px] font-medium text-[var(--color-foreground)] transition-colors duration-150 hover:bg-white/[0.08] hover:border-white/25"
                   style={{
-                    backgroundColor: 'var(--color-background)',
                     borderColor: copyMenuOpen ? 'var(--color-secondary)' : 'var(--color-border)',
-                    color: 'var(--color-foreground)',
                   }}
                 >
                   <Copy className="h-2.5 w-2.5" aria-hidden="true" />
@@ -148,7 +146,7 @@ export const CardSelectorSection: React.FC<CardSelectorSectionProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-1">
+        <div className="grid grid-cols-2 gap-2">
           {CARD_COMPOSER_CARDS.map((card) => {
             const active = activeCard === card.kind;
             const modified = hasCardOverrides(config.cardComposer?.[card.kind]);
@@ -198,7 +196,7 @@ export const CardSelectorSection: React.FC<CardSelectorSectionProps> = ({
 
         {cardMeta.group === 'text' && (
           <div
-            className="flex flex-col gap-1.5 border-t pt-2"
+            className="-mx-3 mt-1 flex flex-col gap-2 border-t px-3 pt-2.5"
             style={{ borderColor: 'var(--color-border)' }}
           >
             <span
@@ -208,18 +206,13 @@ export const CardSelectorSection: React.FC<CardSelectorSectionProps> = ({
               <LayoutTemplate className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span>{t('composer.recipesTitle')}</span>
             </span>
-            <div className="grid grid-cols-2 gap-1">
+            <div className="grid grid-cols-2 gap-2">
               {CARD_RECIPES.map((recipe) => (
                 <button
                   key={recipe.id}
                   type="button"
                   onClick={() => handleApplyRecipe(recipe.id)}
-                  className="inline-flex h-7 items-center justify-center border px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.07] hover:border-[var(--color-secondary)] hover:text-[var(--color-secondary)]"
-                  style={{
-                    backgroundColor: 'var(--color-background)',
-                    borderColor: 'var(--color-border)',
-                    color: 'var(--color-foreground)',
-                  }}
+                  className="inline-flex h-7 items-center justify-center border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-medium text-[var(--color-foreground)] transition-colors duration-150 hover:bg-white/[0.08] hover:border-[var(--color-secondary)] hover:text-[var(--color-secondary)]"
                 >
                   {t(recipe.labelKey)}
                 </button>

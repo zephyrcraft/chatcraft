@@ -27,6 +27,32 @@ describe('Theme Workspace headless store', () => {
     expect(store.getState().config.layout.borderRadius).toBe(22);
   });
 
+  it('restores activePresetId, baselineConfig, and storage persistence on undo/redo across preset switches', () => {
+    const adapter = createInMemoryWorkspaceStorageAdapter();
+    const store = createThemeWorkspaceStore(adapter);
+
+    const cozy = BUILT_IN_PRESETS.find((p) => p.id === 'cozy-talk')!;
+    const cyber = BUILT_IN_PRESETS.find((p) => p.id === 'cyber-ticker')!;
+
+    store.selectPreset(cozy.id, cozy.config);
+    expect(store.getState().activePresetId).toBe('cozy-talk');
+
+    store.selectPreset(cyber.id, cyber.config);
+    expect(store.getState().activePresetId).toBe('cyber-ticker');
+    expect(adapter.loadActivePresetId(null)).toBe('cyber-ticker');
+
+    store.undo();
+    expect(store.getState().activePresetId).toBe('cozy-talk');
+    expect(store.getState().config.layout.messageLayout).toBe(cozy.config.layout.messageLayout);
+    expect(store.getState().baselineConfig.layout.messageLayout).toBe(cozy.config.layout.messageLayout);
+    expect(adapter.loadActivePresetId(null)).toBe('cozy-talk');
+
+    store.redo();
+    expect(store.getState().activePresetId).toBe('cyber-ticker');
+    expect(store.getState().config.layout.messageLayout).toBe(cyber.config.layout.messageLayout);
+    expect(adapter.loadActivePresetId(null)).toBe('cyber-ticker');
+  });
+
   it('manages custom presets, built-in overrides, favorites, and extracted palettes headlessly', () => {
     const adapter = createInMemoryWorkspaceStorageAdapter();
     const store = createThemeWorkspaceStore(adapter);

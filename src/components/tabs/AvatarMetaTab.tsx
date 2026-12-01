@@ -12,11 +12,13 @@ import {
 
 export interface AvatarMetaTabProps {
   avatarAndMeta: ChatThemeConfig['avatarAndMeta'];
+  cardBgColor?: string;
   onChangeMeta: (patch: Partial<ChatThemeConfig['avatarAndMeta']>) => void;
 }
 
 export const AvatarMetaTab: React.FC<AvatarMetaTabProps> = ({
   avatarAndMeta,
+  cardBgColor,
   onChangeMeta,
 }) => {
   const { t } = useI18n();
@@ -165,6 +167,7 @@ export const AvatarMetaTab: React.FC<AvatarMetaTabProps> = ({
         <ColorControl
           label={t('meta.timestampColor')}
           value={avatarAndMeta.timestampColor}
+          contrastAgainst={cardBgColor}
           onChange={(v) => updateMeta('timestampColor', v)}
         />
         <SliderControl

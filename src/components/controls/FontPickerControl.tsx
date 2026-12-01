@@ -86,7 +86,7 @@ export const FontPickerControl: React.FC<FontPickerControlProps> = ({
   };
 
   return (
-    <div ref={rootRef} className="relative flex flex-col gap-1">
+    <div ref={rootRef} className="relative flex flex-col gap-2">
       <span
         id={labelId}
         className="block text-xs font-medium"
@@ -132,7 +132,7 @@ export const FontPickerControl: React.FC<FontPickerControlProps> = ({
           }}
         >
           <div
-            className="flex items-center gap-1 border-b px-2 py-1.5"
+            className="flex items-center gap-2 border-b p-2"
             style={{
               backgroundColor: 'var(--color-background)',
               borderColor: 'var(--color-border)',
@@ -191,7 +191,7 @@ export const FontPickerControl: React.FC<FontPickerControlProps> = ({
                   role="option"
                   aria-selected={isSelected}
                   onClick={() => selectFont(font.family)}
-                  className="flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left transition-colors hover:bg-white/[0.06]"
+                  className="flex w-full items-center justify-between gap-2 p-2 text-left transition-colors hover:bg-white/[0.06]"
                   style={{
                     backgroundColor: isSelected ? 'var(--color-muted)' : undefined,
                     color: isSelected ? 'var(--color-secondary)' : 'var(--color-foreground)',

@@ -473,6 +473,8 @@ export function useSceneLayout({
     sceneCanvasH,
     mockupScale,
     effectiveScale,
+    stageWidth,
+    stageHeight,
     webcamPos,
     webcamSize,
     chatPos,

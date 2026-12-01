@@ -13,11 +13,13 @@ import { FontPickerControl } from '../controls/FontPickerControl';
 
 export interface TypographyTabProps {
   typography: ChatThemeConfig['typography'];
+  cardBgColor?: string;
   onChangeTypography: (patch: Partial<ChatThemeConfig['typography']>) => void;
 }
 
 export const TypographyTab: React.FC<TypographyTabProps> = ({
   typography,
+  cardBgColor,
   onChangeTypography,
 }) => {
   const { t } = useI18n();
@@ -214,6 +216,7 @@ export const TypographyTab: React.FC<TypographyTabProps> = ({
         <ColorControl
           label={t('typo.messageColor')}
           value={typography.messageColor}
+          contrastAgainst={cardBgColor}
           onChange={(v) => updateTypography('messageColor', v)}
         />
         <ToggleControl

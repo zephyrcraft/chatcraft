@@ -6,6 +6,7 @@ import { ColorControl, SectionCard, ToggleControl } from '../controls/ControlPri
 
 export interface RolesTabProps {
   roles: ChatThemeConfig['roles'];
+  cardBgColor?: string;
   onUpdateRole: (
     roleKey: keyof ChatThemeConfig['roles'],
     patch: Partial<RoleStyleConfig>
@@ -19,18 +20,21 @@ const ROLE_ENTRIES: Array<[keyof ChatThemeConfig['roles'], TranslationKey]> = [
   ['regular', 'roles.regular'],
 ];
 
-export const RolesTab: React.FC<RolesTabProps> = ({ roles, onUpdateRole }) => {
+export const RolesTab: React.FC<RolesTabProps> = ({ roles, cardBgColor, onUpdateRole }) => {
   const { t } = useI18n();
 
   return (
     <>
       {ROLE_ENTRIES.map(([roleKey, titleKey]) => {
         const role = roles[roleKey];
+        const effectiveCardBg = role.useCardHighlight ? (role.cardBgColor ?? cardBgColor) : cardBgColor;
+        const effectiveAuthorBg = role.usePill ? role.pillBgColor : effectiveCardBg;
         return (
           <SectionCard key={roleKey} title={t(titleKey)}>
             <ColorControl
               label={t('roles.authorColor')}
               value={role.authorColor}
+              contrastAgainst={effectiveAuthorBg}
               onChange={(v) => onUpdateRole(roleKey, { authorColor: v })}
             />
             <ToggleControl
@@ -54,6 +58,7 @@ export const RolesTab: React.FC<RolesTabProps> = ({ roles, onUpdateRole }) => {
               <ColorControl
                 label={t('roles.messageColorOverride')}
                 value={role.messageColorOverride}
+                contrastAgainst={effectiveCardBg}
                 onChange={(v) => onUpdateRole(roleKey, { messageColorOverride: v })}
               />
             )}

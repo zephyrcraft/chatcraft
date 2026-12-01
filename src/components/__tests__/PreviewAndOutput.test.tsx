@@ -209,4 +209,48 @@ describe('LivePreviewPanel and CssOutputPanel', () => {
     expect(iframeText).toContain('QA Tester');
     expect(iframeText).toContain('Hello custom user!');
   });
+
+  it('toggles side-by-side comparison showing both YOUR THEME and ORIGINAL previews', async () => {
+    const user = userEvent.setup();
+    render(
+      <I18nProvider initialLocale="en">
+        <LivePreviewPanel css="yt-live-chat-renderer { color: #fff; }" />
+      </I18nProvider>
+    );
+
+    const compareBtn = screen.getByRole('button', { name: /Compare side-by-side with YouTube Default/i });
+    expect(compareBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByTestId('compare-original-badge')).not.toBeInTheDocument();
+
+    await user.click(compareBtn);
+    expect(compareBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('compare-custom-badge')).toBeInTheDocument();
+    expect(screen.getByTestId('compare-original-badge')).toBeInTheDocument();
+    expect(screen.getAllByTitle('ChatCraft OBS Live Preview')).toHaveLength(2);
+
+    await user.click(compareBtn);
+    expect(compareBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByTestId('compare-original-badge')).not.toBeInTheDocument();
+    expect(screen.getAllByTitle('ChatCraft OBS Live Preview')).toHaveLength(1);
+  });
+
+  it('renders section jump chips in CssOutputPanel when multiple CSS sections exist', async () => {
+    const user = userEvent.setup();
+    const multiSectionCss = [
+      'yt-live-chat-text-message-renderer { color: #fff; }',
+      'yt-live-chat-text-message-renderer[author-type="member"] { color: #0f0; }',
+      'yt-live-chat-paid-message-renderer { border-radius: 12px; }',
+    ].join('\n');
+
+    render(
+      <I18nProvider initialLocale="en">
+        <CssOutputPanel css={multiSectionCss} onDownloadSuccess={vi.fn()} />
+      </I18nProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: /^Expand CSS Panel$/i }));
+    expect(screen.getByRole('button', { name: /^Global$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Roles$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Events$/i })).toBeInTheDocument();
+  });
 });

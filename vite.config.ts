@@ -14,6 +14,9 @@ export default defineConfig({
             if (id.includes('react-dom') || id.includes('react')) return 'vendor-react';
             return 'vendor';
           }
+          if (id.includes('/src/data/presets') || id.includes('\\src\\data\\presets')) {
+            return 'data-presets';
+          }
         },
       },
     },

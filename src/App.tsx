@@ -67,7 +67,6 @@ const ChatCraftWorkspace: React.FC = () => {
     past,
     future,
     activePresetId,
-    importedJsonName,
     savedPresets,
     builtInOverrides,
   } = useSyncExternalStore(workspace.subscribe, workspace.getState, workspace.getState);
@@ -83,6 +82,7 @@ const ChatCraftWorkspace: React.FC = () => {
     nonce: number;
   } | null>(null);
   const [savePresetSignal, setSavePresetSignal] = useState(0);
+  const [cssAutoCollapseSignal, setCssAutoCollapseSignal] = useState(0);
   const [previewViewport, setPreviewViewport] = useState<ViewportSize>({
     width: 400,
     height: 600,
@@ -115,15 +115,26 @@ const ChatCraftWorkspace: React.FC = () => {
     setPetEvent((prev) => ({ type, nonce: (prev?.nonce ?? 0) + 1 }));
   }, []);
 
-  const showToast = useCallback((message: string, tone: 'success' | 'error' = 'success') => {
-    setToast({ message, tone });
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast(null);
-    }, 3000);
-  }, []);
+  const showToast = useCallback(
+    (
+      message: string,
+      tone: 'success' | 'error' = 'success',
+      action?: { label: string; onAction: () => void }
+    ) => {
+      setToast({
+        message,
+        tone,
+        ...(action ? { actionLabel: action.label, onAction: action.onAction } : {}),
+      });
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      toastTimerRef.current = window.setTimeout(() => {
+        setToast(null);
+      }, action ? 4200 : 3000);
+    },
+    []
+  );
 
   useEffect(() => {
     return () => {
@@ -520,12 +531,8 @@ const ChatCraftWorkspace: React.FC = () => {
             <ControlPanel
               config={config}
               baselineConfig={baselineConfig}
-              activePresetId={activePresetId}
-              importedJsonName={importedJsonName}
               navigateTabSignal={navigateTabSignal}
               savePresetSignal={savePresetSignal}
-              savedPresets={savedPresets}
-              builtInOverrides={builtInOverrides}
               onChange={handleConfigChange}
               onSelectPreset={handleSelectPreset}
               onSaveCustomPreset={handleSaveCustomPreset}
@@ -540,7 +547,11 @@ const ChatCraftWorkspace: React.FC = () => {
               onExportAllPresets={handleExportAllPresets}
               onImportAllPresetsFile={handleImportAllPresetsFile}
               onPaletteMatched={(ok) =>
-                showToast(ok ? t('toast.paletteMatched') : t('toast.paletteError'), ok ? 'success' : 'error')
+                showToast(
+                  ok ? t('toast.paletteMatched') : t('toast.paletteError'),
+                  ok ? 'success' : 'error',
+                  ok ? { label: t('toast.undo'), onAction: handleUndo } : undefined
+                )
               }
               onOpenDonate={() => setDonateOpen(true)}
               petHidden={petHidden}
@@ -553,7 +564,12 @@ const ChatCraftWorkspace: React.FC = () => {
               composerSelectedEl={composerSelectedEl}
               onComposerSelectCard={setComposerActiveCard}
               onComposerSelectEl={setComposerSelectedEl}
-              onActiveTabChange={setActiveControlTab}
+              onActiveTabChange={(tab) => {
+                setActiveControlTab(tab);
+                if (tab === 'component' && typeof window !== 'undefined' && window.innerWidth < 1440) {
+                  setCssAutoCollapseSignal((n) => n + 1);
+                }
+              }}
             />
           </div>
 
@@ -586,6 +602,7 @@ const ChatCraftWorkspace: React.FC = () => {
 
         <CssOutputPanel
           css={deferredCss}
+          autoCollapseSignal={cssAutoCollapseSignal}
           onCopySuccess={useCallback(() => {
             showToast(t('toast.cssCopied'), 'success');
             emitPetEvent('copy-success');

@@ -5,6 +5,8 @@ import { useI18n } from '../i18n/I18nContext';
 export interface ToastState {
   message: string;
   tone: 'success' | 'error';
+  actionLabel?: string;
+  onAction?: () => void;
 }
 
 export const Toast: React.FC<{ toast: ToastState | null; onDismiss?: () => void }> = ({
@@ -34,6 +36,23 @@ export const Toast: React.FC<{ toast: ToastState | null; onDismiss?: () => void 
         <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: 'var(--color-success)' }} aria-hidden="true" />
       )}
       <span>{toast.message}</span>
+      {toast.actionLabel && toast.onAction && (
+        <button
+          type="button"
+          onClick={() => {
+            toast.onAction?.();
+            onDismiss?.();
+          }}
+          className="ml-1 inline-flex h-5 items-center border px-1.5 text-[10px] font-semibold transition-colors hover:bg-white/10"
+          style={{
+            borderColor: 'var(--color-secondary)',
+            color: 'var(--color-secondary)',
+            backgroundColor: 'var(--color-secondary-subtle)',
+          }}
+        >
+          {toast.actionLabel}
+        </button>
+      )}
       {onDismiss && (
         <button
           type="button"
