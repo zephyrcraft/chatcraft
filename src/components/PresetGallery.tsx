@@ -260,30 +260,12 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
         <div key="builtIn" className="flex flex-col gap-2 animate-panel-in">
           <div className="flex h-6 items-center justify-between gap-2">
             <h3
-              className="text-xs font-semibold tracking-tight"
+              className="shrink-0 whitespace-nowrap text-xs font-semibold tracking-tight"
               style={{ color: 'var(--color-foreground)' }}
             >
               {t('presets.builtInTitle')}
             </h3>
             <div className="inline-flex items-center gap-1.5 min-w-0">
-              <button
-                type="button"
-                onClick={openSaveAsNew}
-                className="inline-flex h-6 shrink-0 items-center gap-1 border border-[var(--color-border)] bg-[var(--color-background)] px-1.5 text-[10px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-subtle)] hover:text-[var(--color-accent)]"
-              >
-                <Save className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-                <span>{t('presets.saveAsNew')}</span>
-              </button>
-              {hasAnyBuiltInOverrides && onRestoreAllBuiltInPresets && (
-                <button
-                  type="button"
-                  onClick={onRestoreAllBuiltInPresets}
-                  className="inline-flex h-6 shrink-0 items-center gap-1 border border-[var(--color-border)] bg-[var(--color-background)] px-1.5 text-[10px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-subtle)] hover:text-[var(--color-accent)]"
-                >
-                  <RotateCcw className="h-2.5 w-2.5" aria-hidden="true" />
-                  <span>{t('presets.restoreAll')}</span>
-                </button>
-              )}
               {activeBuiltIn && (
                 <span
                   className="text-[11px] font-semibold truncate"
@@ -309,6 +291,27 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
           <p className="text-[11px]" style={{ color: 'var(--color-muted-foreground)' }}>
             {t('presets.builtInHint')}
           </p>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={openSaveAsNew}
+              className="inline-flex h-7 flex-1 items-center justify-center gap-1.5 whitespace-nowrap border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-subtle)] hover:text-[var(--color-accent)]"
+            >
+              <Save className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>{t('presets.saveAsNew')}</span>
+            </button>
+            {hasAnyBuiltInOverrides && onRestoreAllBuiltInPresets && (
+              <button
+                type="button"
+                onClick={onRestoreAllBuiltInPresets}
+                className="inline-flex h-7 flex-1 items-center justify-center gap-1.5 whitespace-nowrap border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-subtle)] hover:text-[var(--color-accent)]"
+              >
+                <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>{t('presets.restoreAll')}</span>
+              </button>
+            )}
+          </div>
 
           {/* Search & Tag Filter Bar */}
           <div className="flex flex-col gap-1">

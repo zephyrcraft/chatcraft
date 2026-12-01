@@ -142,7 +142,7 @@ input[type="range"] {
 }
 
 .checkerboard-bg {
-  background-color: #121216;
+  background-color: #0B0C0E;
   background-image: radial-gradient(circle, rgba(255, 255, 255, 0.16) 1px, transparent 1px);
   background-size: 16px 16px;
 }

@@ -25,7 +25,6 @@ export const BASE_IFRAME_CSS = `
     background: transparent;
     font-family: Inter, system-ui, sans-serif;
     color: #f8fafc;
-    cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M3%202L3%2018.5L7.5%2014L11%2020.5L13.5%2019.2L10%2012.8L16.5%2012.8L3%202Z%22%20fill%3D%22%230B0C0E%22%20stroke%3D%22%23D4F92A%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22miter%22%2F%3E%3Ccircle%20cx%3D%2218.5%22%20cy%3D%226.5%22%20r%3D%223%22%20fill%3D%22%23EF4444%22%20stroke%3D%22%230B0C0E%22%20stroke-width%3D%221.2%22%2F%3E%3C%2Fsvg%3E") 2 2, default;
   }
   yt-live-chat-renderer {
     display: flex;
