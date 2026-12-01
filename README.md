@@ -4,9 +4,16 @@ ChatCraft is a browser-based CSS editor for styling YouTube Live Chat overlays i
 
 Try it live: [trychatcraft.vercel.app](https://trychatcraft.vercel.app/)
 
-<p align="center">
-  <img src="./public/readme-hero.png" alt="ChatCraft Studio" />
-</p>
+<table>
+  <tr>
+    <td><img src="./public/readme-presets-default.jpg" alt="ChatCraft — Presets Gallery (YouTube Default)" /></td>
+    <td><img src="./public/readme-presets-styled.jpg" alt="ChatCraft — Styled Preset Preview (Risograph Zine)" /></td>
+  </tr>
+  <tr>
+    <td><img src="./public/readme-component.png" alt="ChatCraft — Freeform Card Composer (Split View)" /></td>
+    <td><img src="./public/readme-layout.jpg" alt="ChatCraft — Layout & Card Surface Controls" /></td>
+  </tr>
+</table>
 
 ## What it does
 
