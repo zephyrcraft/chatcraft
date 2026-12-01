@@ -12,50 +12,37 @@ import type {
   SpecialEventConfig,
 } from '../../types/theme';
 
+import {
+  ALIGNMENTS,
+  ANIMATED_BORDERS,
+  ANIMATION_EASINGS,
+  AVATAR_SHAPES,
+  BORDER_RADIUS_STYLES,
+  BORDER_STYLES,
+  CARD_IMAGE_MODES,
+  CARD_ORNAMENTS,
+  CHAT_DIRECTIONS,
+  COMPOSER_ANCHOR_X,
+  COMPOSER_ANCHOR_Y,
+  COMPOSER_ATTACH_ALIGNS,
+  COMPOSER_ATTACH_SIDES,
+  COMPOSER_MEDIA_SHAPES,
+  COMPOSER_MODES,
+  COMPOSER_MOTIONS,
+  EMOTE_ANIMATIONS,
+  ENTRANCE_STYLES,
+  EXIT_STYLES,
+  FONT_SOURCES,
+  INLINE_SEPARATORS,
+  MESSAGE_LAYOUTS,
+  SHADOW_PRESETS,
+  SURFACE_PATTERNS,
+  TEXT_ALIGNS,
+  TEXT_TRANSFORMS,
+  THEME_BOUNDS,
+} from '../../types/themeSchema';
+
 const MAX_CUSTOM_CSS_CHARS = 50_000; // 50 KB cap for custom CSS
-const ALIGNMENTS = ['left', 'right'] as const;
-const MESSAGE_LAYOUTS = ['inline', 'stacked', 'horizontal'] as const;
-const CHAT_DIRECTIONS = ['bottom-up', 'top-down'] as const;
-const INLINE_SEPARATORS = ['none', 'colon', 'dash', 'arrow', 'dot'] as const;
-const CARD_IMAGE_MODES = ['fill', 'frame'] as const;
-const BORDER_STYLES = ['solid', 'dashed', 'dotted'] as const;
-const BORDER_RADIUS_STYLES = ['square', 'uniform', 'bubble-bl', 'bubble-br', 'bubble-tl', 'diagonal', 'custom'] as const;
-const SHADOW_PRESETS = ['none', 'soft', 'hard', 'neon'] as const;
-const CARD_ORNAMENTS = ['none', 'sparkles', 'hud-brackets', 'washi-tape', 'pixel-heart', 'crown'] as const;
-const ANIMATED_BORDERS = ['none', 'rainbow', 'neon-pulse', 'gold-shimmer'] as const;
-const EMOTE_ANIMATIONS = ['none', 'pop', 'wiggle', 'float'] as const;
-const FONT_SOURCES = ['google', 'custom'] as const;
-const AUTHOR_TRANSFORMS = ['none', 'uppercase', 'lowercase', 'capitalize'] as const;
-const AVATAR_SHAPES = ['circle', 'rounded', 'square'] as const;
-const ANIMATION_EASINGS = ['auto', 'smooth', 'snappy', 'bouncy', 'linear'] as const;
-const ENTRANCE_STYLES = [
-  'none',
-  'fade',
-  'slide-up',
-  'slide-down',
-  'slide-left',
-  'slide-right',
-  'pop',
-  'zoom-in',
-  'zoom-out',
-  'blur-in',
-  'flip-x',
-  'wipe-right',
-] as const;
-const EXIT_STYLES = [
-  'none',
-  'fade',
-  'slide-up',
-  'slide-down',
-  'slide-left',
-  'slide-right',
-  'pop',
-  'zoom-in',
-  'zoom-out',
-  'blur-out',
-  'flip-x',
-  'wipe-left',
-] as const;
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -148,19 +135,6 @@ function mergeEvent(base: SpecialEventConfig, incoming: unknown): SpecialEventCo
   };
 }
 
-const COMPOSER_MODES = ['anchored', 'flow'] as const;
-const COMPOSER_ANCHOR_X = ['left', 'center', 'right'] as const;
-const COMPOSER_ANCHOR_Y = ['top', 'bottom'] as const;
-const COMPOSER_ATTACH_SIDES = ['right', 'left', 'top', 'bottom'] as const;
-const COMPOSER_ATTACH_ALIGNS = ['start', 'center', 'end'] as const;
-const COMPOSER_TEXT_ALIGNS = ['left', 'center', 'right'] as const;
-const COMPOSER_SHADOW_PRESETS = ['none', 'hard', 'soft', 'neon'] as const;
-const COMPOSER_CORNER_STYLES = ['square', 'uniform', 'bubble-bl', 'bubble-br', 'bubble-tl', 'diagonal', 'custom'] as const;
-const COMPOSER_BORDER_STYLES = ['solid', 'dashed', 'dotted'] as const;
-const COMPOSER_MOTIONS = ['none', 'float', 'pulse', 'wiggle', 'glow', 'shimmer'] as const;
-const COMPOSER_PATTERNS = ['none', 'dots', 'grid', 'stripes', 'scanline'] as const;
-const COMPOSER_MEDIA_SHAPES = ['auto', 'circle', 'rounded', 'square', 'hex'] as const;
-
 function sanitizeComposerAffix(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   const cleaned = value.replace(/["'\\\r\n]/g, '').slice(0, 6);
@@ -236,7 +210,7 @@ function sanitizeCardComposer(incoming: unknown): CardComposerConfig | undefined
 
       if (elMeta.supportsTextBox) {
         if (rawEl.textAlign !== undefined) {
-          cleanEl.textAlign = sanitizeEnum(rawEl.textAlign, COMPOSER_TEXT_ALIGNS, 'left');
+          cleanEl.textAlign = sanitizeEnum(rawEl.textAlign, TEXT_ALIGNS, 'left');
         }
         const textColor = sanitizeOptionalColor(rawEl.textColor, undefined);
         if (textColor !== undefined) {
@@ -274,7 +248,7 @@ function sanitizeCardComposer(incoming: unknown): CardComposerConfig | undefined
           cleanEl.letterSpacing = Math.round(clampNumber(rawEl.letterSpacing, -2, 8, 0) * 10) / 10;
         }
         if (rawEl.textTransform !== undefined) {
-          const tt = sanitizeEnum(rawEl.textTransform, AUTHOR_TRANSFORMS, 'none');
+          const tt = sanitizeEnum(rawEl.textTransform, TEXT_TRANSFORMS, 'none');
           if (tt !== 'none') {
             cleanEl.textTransform = tt;
           }
@@ -311,13 +285,13 @@ function sanitizeCardComposer(incoming: unknown): CardComposerConfig | undefined
               ? { gradientAngle: Math.round(clampNumber(rawEl.box.gradientAngle, 0, 360, 135)) }
               : {}),
             ...(rawEl.box.pattern !== undefined
-              ? { pattern: sanitizeEnum(rawEl.box.pattern, COMPOSER_PATTERNS, 'none') }
+              ? { pattern: sanitizeEnum(rawEl.box.pattern, SURFACE_PATTERNS, 'none') }
               : {}),
             paddingX: Math.round(clampNumber(rawEl.box.paddingX, 0, 48, 10)),
             paddingY: Math.round(clampNumber(rawEl.box.paddingY, 0, 48, 4)),
             borderWidth: Math.round(clampNumber(rawEl.box.borderWidth, 0, 8, 1)),
             ...(rawEl.box.borderStyle !== undefined
-              ? { borderStyle: sanitizeEnum(rawEl.box.borderStyle, COMPOSER_BORDER_STYLES, 'solid') }
+              ? { borderStyle: sanitizeEnum(rawEl.box.borderStyle, BORDER_STYLES, 'solid') }
               : {}),
             borderColor: sanitizeColor(rawEl.box.borderColor, '#EAE7DF'),
             ...(typeof rawEl.box.accentLeftWidth === 'number' && rawEl.box.accentLeftWidth > 0
@@ -337,7 +311,7 @@ function sanitizeCardComposer(incoming: unknown): CardComposerConfig | undefined
               ? {
                   borderRadiusStyle: sanitizeEnum(
                     rawEl.box.borderRadiusStyle,
-                    COMPOSER_CORNER_STYLES,
+                    BORDER_RADIUS_STYLES,
                     'uniform'
                   ),
                 }
@@ -353,13 +327,22 @@ function sanitizeCardComposer(incoming: unknown): CardComposerConfig | undefined
                 }
               : {}),
             ...(rawEl.box.shadowPreset !== undefined
-              ? { shadowPreset: sanitizeEnum(rawEl.box.shadowPreset, COMPOSER_SHADOW_PRESETS, 'none') }
+              ? { shadowPreset: sanitizeEnum(rawEl.box.shadowPreset, SHADOW_PRESETS, 'none') }
               : {}),
             ...(rawEl.box.shadowColor !== undefined
               ? { shadowColor: sanitizeColor(rawEl.box.shadowColor, '#000000') }
               : {}),
             ...(rawEl.box.backdropBlur !== undefined
-              ? { backdropBlur: Math.round(clampNumber(rawEl.box.backdropBlur, 0, 24, 0)) }
+              ? {
+                  backdropBlur: Math.round(
+                    clampNumber(
+                      rawEl.box.backdropBlur,
+                      THEME_BOUNDS.backdropBlur.min,
+                      THEME_BOUNDS.backdropBlur.max,
+                      0
+                    )
+                  ),
+                }
               : {}),
           };
         }
@@ -528,14 +511,19 @@ export function mergeWithDefaults(partial: unknown): ChatThemeConfig {
         }
       : {}),
     ...(layoutIn.surfacePattern !== undefined
-      ? { surfacePattern: sanitizeEnum(layoutIn.surfacePattern, COMPOSER_PATTERNS, 'none') }
+      ? { surfacePattern: sanitizeEnum(layoutIn.surfacePattern, SURFACE_PATTERNS, 'none') }
       : {}),
     cardImageEnabled: rawCardImageEnabled && Boolean(safeCardImageUrl),
     cardImageMode: sanitizeEnum(layoutIn.cardImageMode, CARD_IMAGE_MODES, base.layout.cardImageMode ?? 'fill'),
     cardImageUrl: safeCardImageUrl,
     cardImageSlice: clampNumber(layoutIn.cardImageSlice, 4, 96, base.layout.cardImageSlice ?? 24),
     cardImageBorderWidth: clampNumber(layoutIn.cardImageBorderWidth, 4, 48, base.layout.cardImageBorderWidth ?? 14),
-    backdropBlur: clampNumber(layoutIn.backdropBlur, 0, 32, base.layout.backdropBlur),
+    backdropBlur: clampNumber(
+      layoutIn.backdropBlur,
+      THEME_BOUNDS.backdropBlur.min,
+      THEME_BOUNDS.backdropBlur.max,
+      base.layout.backdropBlur
+    ),
     borderWidth: clampNumber(layoutIn.borderWidth, 0, 16, base.layout.borderWidth),
     borderColor: sanitizeColor(layoutIn.borderColor, base.layout.borderColor),
     borderStyle: sanitizeEnum(layoutIn.borderStyle, BORDER_STYLES, base.layout.borderStyle),
@@ -610,7 +598,7 @@ export function mergeWithDefaults(partial: unknown): ChatThemeConfig {
     lineHeight: clampNumber(typoIn.lineHeight, 1, 3, base.typography.lineHeight),
     messageColor: sanitizeColor(typoIn.messageColor, base.typography.messageColor),
     ...(typoIn.textAlign !== undefined
-      ? { textAlign: sanitizeEnum(typoIn.textAlign, COMPOSER_TEXT_ALIGNS, 'left') }
+      ? { textAlign: sanitizeEnum(typoIn.textAlign, TEXT_ALIGNS, 'left') }
       : {}),
     ...(typoIn.textGradientEnabled !== undefined
       ? {
@@ -621,7 +609,7 @@ export function mergeWithDefaults(partial: unknown): ChatThemeConfig {
       : {}),
     authorTransform: sanitizeEnum(
       typoIn.authorTransform,
-      AUTHOR_TRANSFORMS,
+      TEXT_TRANSFORMS,
       base.typography.authorTransform ?? 'none'
     ),
     authorItalic: sanitizeBool(typoIn.authorItalic, base.typography.authorItalic ?? false),

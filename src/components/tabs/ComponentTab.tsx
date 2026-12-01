@@ -6,15 +6,25 @@ import {
 } from 'lucide-react';
 import {
   CARD_COMPOSER_CARD_MAP,
-  createDefaultElementBoxStyle,
-  createDefaultElementConfig,
   hasCardOverrides,
 } from '../../engine/css/cardComposer';
 import {
   applyCardRecipeToCard,
-  mergeCardLayoutOnly,
   type CardRecipeId,
 } from '../../engine/css/cardRecipes';
+import {
+  applyComposerCardToAllTextRoles,
+  applyComposerLayoutOnlyToAllTextRoles,
+  copyComposerCard,
+  patchComposerElement,
+  patchComposerElementBox,
+  patchComposerElementMedia,
+  pruneComposerConfig,
+  reorderComposerLayers,
+  resetComposerCard,
+  resetComposerElement,
+  resolveElementConfig,
+} from '../../engine/composer/composerModel';
 import { useI18n } from '../../i18n/I18nContext';
 import type { TranslationKey } from '../../i18n/translations';
 import type {
@@ -31,8 +41,6 @@ import type {
 import {
   CompactNumberCell,
   InspectorAccordion,
-  TEXT_KINDS,
-  pruneComposerConfig,
 } from './component/composerPrimitives';
 import { ElementAnchorSection } from './component/ElementAnchorSection';
 import { ElementTypographySection } from './component/ElementTypographySection';
@@ -126,145 +134,62 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
   }, [copyMenuOpen]);
 
   const getElementConfig = useCallback(
-    (elId: CardComposerElementId): CardComposerElementConfig => {
-      const existing = activeCardCfg?.elements?.[elId];
-      if (existing) return existing;
-      const meta = cardMeta.elements.find((e) => e.id === elId);
-      return createDefaultElementConfig(meta?.defaultMode ?? 'anchored');
-    },
-    [activeCardCfg, cardMeta.elements]
+    (elId: CardComposerElementId): CardComposerElementConfig =>
+      resolveElementConfig(config.cardComposer, activeCard, elId),
+    [activeCard, config.cardComposer]
   );
 
   const commitElementPatch = useCallback(
     (elId: CardComposerElementId, patch: Partial<CardComposerElementConfig>) => {
-      const currentCard = config.cardComposer?.[activeCard];
-      const existing = currentCard?.elements?.[elId];
-      const meta = cardMeta.elements.find((e) => e.id === elId);
-      const fallback = existing ?? getElementConfig(elId);
-      const merged: CardComposerElementConfig = {
-        ...fallback,
-        ...patch,
-        mode: patch.mode ?? fallback.mode ?? meta?.defaultMode ?? 'anchored',
-      };
-      onCardComposerChange(
-        pruneComposerConfig({
-          ...(config.cardComposer ?? {}),
-          [activeCard]: {
-            ...(currentCard ?? { elements: {} }),
-            allowOverflow: currentCard?.allowOverflow ?? false,
-            elements: {
-              ...(currentCard?.elements ?? {}),
-              [elId]: merged,
-            },
-          },
-        })
-      );
+      onCardComposerChange(patchComposerElement(config.cardComposer, activeCard, elId, patch));
     },
-    [activeCard, cardMeta.elements, config.cardComposer, getElementConfig, onCardComposerChange]
+    [activeCard, config.cardComposer, onCardComposerChange]
   );
 
   const commitElementBoxPatch = useCallback(
     (elId: CardComposerElementId, boxPatch: Partial<CardComposerElementBoxStyle>) => {
-      const currentEl = getElementConfig(elId);
-      const baseBox = currentEl.box ?? createDefaultElementBoxStyle();
-      commitElementPatch(elId, {
-        box: {
-          ...baseBox,
-          ...boxPatch,
-        },
-      });
-    },
-    [commitElementPatch, getElementConfig]
-  );
-
-  const commitElementMediaPatch = useCallback(
-    (elId: CardComposerElementId, mediaPatch: Partial<CardComposerMediaStyle>) => {
-      const currentEl = getElementConfig(elId);
-      const nextMedia: CardComposerMediaStyle = {
-        ...(currentEl.media ?? {}),
-        ...mediaPatch,
-      };
-      const hasAny =
-        (nextMedia.shape && nextMedia.shape !== 'auto') ||
-        (nextMedia.ringWidth && nextMedia.ringWidth > 0) ||
-        Boolean(nextMedia.glowEnabled);
-      commitElementPatch(elId, {
-        media: hasAny ? nextMedia : undefined,
-      });
-    },
-    [commitElementPatch, getElementConfig]
-  );
-
-  const handleResetElement = useCallback(
-    (elId: CardComposerElementId) => {
-      const currentCard = config.cardComposer?.[activeCard];
-      if (!currentCard?.elements?.[elId]) return;
-      const nextElements = { ...currentCard.elements };
-      delete nextElements[elId];
       onCardComposerChange(
-        pruneComposerConfig({
-          ...(config.cardComposer ?? {}),
-          [activeCard]: {
-            ...currentCard,
-            elements: nextElements,
-          },
-        })
+        patchComposerElementBox(config.cardComposer, activeCard, elId, boxPatch)
       );
     },
     [activeCard, config.cardComposer, onCardComposerChange]
   );
 
+  const commitElementMediaPatch = useCallback(
+    (elId: CardComposerElementId, mediaPatch: Partial<CardComposerMediaStyle>) => {
+      onCardComposerChange(
+        patchComposerElementMedia(config.cardComposer, activeCard, elId, mediaPatch)
+      );
+    },
+    [activeCard, config.cardComposer, onCardComposerChange]
+  );
+
+  const handleResetElement = useCallback(
+    (elId: CardComposerElementId) => {
+      onCardComposerChange(resetComposerElement(config.cardComposer, activeCard, elId));
+    },
+    [activeCard, config.cardComposer, onCardComposerChange]
+  );
+
   const handleResetCard = useCallback(() => {
-    if (!config.cardComposer?.[activeCard]) return;
-    const next = { ...config.cardComposer };
-    delete next[activeCard];
-    onCardComposerChange(pruneComposerConfig(next));
+    onCardComposerChange(resetComposerCard(config.cardComposer, activeCard));
   }, [activeCard, config.cardComposer, onCardComposerChange]);
 
   const handleCopyFromCard = useCallback(
     (sourceKind: PreviewMessageKind) => {
-      const sourceCfg = config.cardComposer?.[sourceKind];
-      if (!sourceCfg) {
-        handleResetCard();
-      } else {
-        onCardComposerChange(
-          pruneComposerConfig({
-            ...(config.cardComposer ?? {}),
-            [activeCard]: structuredClone(sourceCfg),
-          })
-        );
-      }
+      onCardComposerChange(copyComposerCard(config.cardComposer, activeCard, sourceKind));
       setCopyMenuOpen(false);
     },
-    [activeCard, config.cardComposer, handleResetCard, onCardComposerChange]
+    [activeCard, config.cardComposer, onCardComposerChange]
   );
 
   const handleApplyToAllTextRoles = useCallback(() => {
-    const currentCfg = config.cardComposer?.[activeCard];
-    const next: CardComposerConfig = { ...(config.cardComposer ?? {}) };
-    for (const kind of TEXT_KINDS) {
-      if (currentCfg) {
-        next[kind] = structuredClone(currentCfg);
-      } else {
-        delete next[kind];
-      }
-    }
-    onCardComposerChange(pruneComposerConfig(next));
+    onCardComposerChange(applyComposerCardToAllTextRoles(config.cardComposer, activeCard));
     setCopyMenuOpen(false);
   }, [activeCard, config.cardComposer, onCardComposerChange]);
 
   const handleApplyLayoutOnlyToAllTextRoles = useCallback(() => {
-    const currentCfg = config.cardComposer?.[activeCard];
-    if (!currentCfg) {
-      setCopyMenuOpen(false);
-      return;
-    }
-    const next: CardComposerConfig = { ...(config.cardComposer ?? {}) };
-    for (const kind of TEXT_KINDS) {
-      if (kind === activeCard) continue;
-      next[kind] = mergeCardLayoutOnly(kind, currentCfg, config.cardComposer?.[kind]);
-    }
-    onCardComposerChange(pruneComposerConfig(next));
+    onCardComposerChange(applyComposerLayoutOnlyToAllTextRoles(config.cardComposer, activeCard));
     setCopyMenuOpen(false);
   }, [activeCard, config.cardComposer, onCardComposerChange]);
 
@@ -289,53 +214,12 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
       edge: 'before' | 'after' = 'before'
     ) => {
       if (sourceId === targetId) return;
-      const ordered = [...cardMeta.elements].sort((a, b) => {
-        const za = activeCardCfg?.elements?.[a.id]?.zIndex ?? 0;
-        const zb = activeCardCfg?.elements?.[b.id]?.zIndex ?? 0;
-        return zb - za;
-      });
-      const fromIdx = ordered.findIndex((e) => e.id === sourceId);
-      if (fromIdx < 0) return;
-
-      const reordered = [...ordered];
-      const [moved] = reordered.splice(fromIdx, 1);
-      const targetIdxAfterRemove = reordered.findIndex((e) => e.id === targetId);
-      if (targetIdxAfterRemove < 0) return;
-      const insertAt = edge === 'after' ? targetIdxAfterRemove + 1 : targetIdxAfterRemove;
-      reordered.splice(insertAt, 0, moved);
-
-      const currentCard = config.cardComposer?.[activeCard];
-      const nextElements: Partial<Record<CardComposerElementId, CardComposerElementConfig>> = {
-        ...(currentCard?.elements ?? {}),
-      };
-      const total = reordered.length;
-      reordered.forEach((meta, idx) => {
-        const newZ = total - idx;
-        const base = nextElements[meta.id] ?? getElementConfig(meta.id);
-        nextElements[meta.id] = { ...base, zIndex: newZ };
-      });
-
       onCardComposerChange(
-        pruneComposerConfig({
-          ...(config.cardComposer ?? {}),
-          [activeCard]: {
-            ...(currentCard ?? { elements: {} }),
-            allowOverflow: currentCard?.allowOverflow ?? false,
-            elements: nextElements,
-          },
-        })
+        reorderComposerLayers(config.cardComposer, activeCard, sourceId, targetId, edge)
       );
       onSelectEl(sourceId);
     },
-    [
-      activeCard,
-      activeCardCfg?.elements,
-      cardMeta.elements,
-      config.cardComposer,
-      getElementConfig,
-      onCardComposerChange,
-      onSelectEl,
-    ]
+    [activeCard, config.cardComposer, onCardComposerChange, onSelectEl]
   );
 
   const selectedCfg = selectedEl ? getElementConfig(selectedEl) : null;

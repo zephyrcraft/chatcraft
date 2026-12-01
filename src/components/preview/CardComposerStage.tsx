@@ -3,8 +3,16 @@ import { EyeOff, RotateCcw, RotateCw } from 'lucide-react';
 import {
   CARD_COMPOSER_CARD_MAP,
   computeAutoAnchor,
-  createDefaultElementConfig,
 } from '../../engine/css/cardComposer';
+import {
+  patchComposerElement,
+  resolveElementConfig,
+} from '../../engine/composer/composerModel';
+import {
+  computeAnchoredDragSnap,
+  computeFlowDragSnap,
+  type SnapGuide,
+} from '../../engine/composer/composerSnap';
 import { generateYouTubeChatCss } from '../../engine/cssGenerator';
 import { useI18n } from '../../i18n/I18nContext';
 import type { TranslationKey } from '../../i18n/translations';
@@ -17,9 +25,9 @@ import type {
   PreviewMessageKind,
 } from '../../types/theme';
 import { buildMessageNode } from './PreviewFrame';
+import { syncPreviewIframeCss } from './previewIframeEngine';
 import { ComposerStageControls } from './composer/ComposerStageControls';
 import {
-  ALLOWED_FONT_IMPORT_RE,
   COMPOSER_IFRAME_SRCDOC,
   SNAP_THRESHOLD,
   buildSampleMessageForCard,
@@ -35,11 +43,6 @@ interface MeasuredRect {
   top: number;
   width: number;
   height: number;
-}
-
-interface SnapGuide {
-  axis: 'x' | 'y';
-  pos: number;
 }
 
 interface CardComposerStageProps {
@@ -208,41 +211,18 @@ export const CardComposerStage: React.FC<CardComposerStageProps> = ({
     setElRects(nextRects);
   }, [cardMeta]);
 
-  // Sync generated CSS into the composer iframe
+  // Sync generated CSS into the composer iframe via shared sanitized Preview Iframe seam
   useEffect(() => {
     const doc = iframeRef.current?.contentDocument;
     if (!doc) return;
-    const importLines: string[] = [];
-    const ruleLines: string[] = [];
-    for (const line of liveCss.split('\n')) {
-      const trimmed = line.trim();
-      if (/^@import\b/i.test(trimmed)) {
-        if (ALLOWED_FONT_IMPORT_RE.test(trimmed)) {
-          importLines.push(trimmed);
-        }
-      } else {
-        ruleLines.push(line);
-      }
-    }
-    const fontEl = doc.getElementById('chatcraft-font-imports');
-    const nextImports = importLines.join('\n');
-    if (fontEl && fontEl.textContent !== nextImports) {
-      fontEl.textContent = nextImports;
-    }
-    const overrideEl = doc.getElementById('chatcraft-composer-override');
-    if (overrideEl) {
-      overrideEl.textContent = buildStageOverrideCss(
-        stageWidth,
-        stageHeight,
-        maxCardWidth,
-        maxCardHeight,
-        activeCardCfg?.cardWidth
-      );
-    }
-    const styleEl = doc.getElementById('chatcraft-generated-css');
-    if (styleEl) {
-      styleEl.textContent = ruleLines.join('\n');
-    }
+    const overrideCss = buildStageOverrideCss(
+      stageWidth,
+      stageHeight,
+      maxCardWidth,
+      maxCardHeight,
+      activeCardCfg?.cardWidth
+    );
+    syncPreviewIframeCss(doc, liveCss, overrideCss);
     const raf = window.requestAnimationFrame(measureDom);
     return () => window.cancelAnimationFrame(raf);
   }, [liveCss, iframeLoaded, measureDom, stageWidth, stageHeight, maxCardWidth, maxCardHeight, activeCardCfg?.cardWidth]);
@@ -260,18 +240,12 @@ export const CardComposerStage: React.FC<CardComposerStageProps> = ({
   }, [sampleMessage, iframeLoaded, measureDom]);
 
   const getElementConfig = useCallback(
-    (elId: CardComposerElementId): CardComposerElementConfig => {
-      const existing = activeCardCfg?.elements?.[elId];
-      if (existing) return existing;
-      const meta = cardMeta.elements.find((e) => e.id === elId);
-      const base = createDefaultElementConfig(meta?.defaultMode ?? 'anchored');
-      if (base.mode === 'anchored' && cardRect && elRects[elId]) {
-        const auto = computeAutoAnchor(elRects[elId]!, cardRect);
-        return { ...base, ...auto };
-      }
-      return base;
-    },
-    [activeCardCfg, cardMeta.elements, cardRect, elRects]
+    (elId: CardComposerElementId): CardComposerElementConfig =>
+      resolveElementConfig(effectiveComposer, activeCard, elId, {
+        cardRect,
+        elRect: elRects[elId],
+      }),
+    [activeCard, cardRect, effectiveComposer, elRects]
   );
 
   const buildUpdatedComposer = useCallback(
@@ -279,29 +253,12 @@ export const CardComposerStage: React.FC<CardComposerStageProps> = ({
       base: CardComposerConfig | undefined,
       elId: CardComposerElementId,
       patch: Partial<CardComposerElementConfig>
-    ): CardComposerConfig | undefined => {
-      const currentCard = base?.[activeCard];
-      const existing = currentCard?.elements?.[elId];
-      const meta = cardMeta.elements.find((e) => e.id === elId);
-      const fallback = existing ?? getElementConfig(elId);
-      const merged: CardComposerElementConfig = {
-        ...fallback,
-        ...patch,
-        mode: patch.mode ?? fallback.mode ?? meta?.defaultMode ?? 'anchored',
-      };
-      return pruneComposerConfig({
-        ...(base ?? {}),
-        [activeCard]: {
-          ...(currentCard ?? { elements: {} }),
-          allowOverflow: currentCard?.allowOverflow ?? false,
-          elements: {
-            ...(currentCard?.elements ?? {}),
-            [elId]: merged,
-          },
-        },
-      });
-    },
-    [activeCard, cardMeta.elements, getElementConfig]
+    ): CardComposerConfig | undefined =>
+      patchComposerElement(base, activeCard, elId, patch, {
+        cardRect,
+        elRect: elRects[elId],
+      }),
+    [activeCard, cardRect, elRects]
   );
 
   const commitElementPatch = useCallback(
@@ -439,96 +396,20 @@ export const CardComposerStage: React.FC<CardComposerStageProps> = ({
             y: clamp(Math.round(startCfg.y + dy), -400, 400),
           });
         } else if (startCfg.mode === 'anchored' && startElRect && currentCardRect) {
-          let nextLeft = startElRect.left + dx;
-          let nextTop = startElRect.top + dy;
-          const guides: SnapGuide[] = [];
-
-          if (!ev.altKey) {
-            const snapDist = SNAP_THRESHOLD + 1;
-            const w = startElRect.width;
-            const h = startElRect.height;
-            const cardLeft = currentCardRect.left;
-            const cardRight = currentCardRect.left + currentCardRect.width;
-            const cardCenterX = currentCardRect.left + currentCardRect.width / 2;
-            const cardTop = currentCardRect.top;
-            const cardBottom = currentCardRect.top + currentCardRect.height;
-            const cardCenterY = currentCardRect.top + currentCardRect.height / 2;
-
-            // Collect all X snap candidates (card edges/center + sibling edges/center + magnetic edge-to-edge)
-            const xCandidates: Array<{ targetLeft: number; guidePos: number }> = [
-              { targetLeft: cardLeft, guidePos: cardLeft },
-              { targetLeft: cardCenterX - w / 2, guidePos: cardCenterX },
-              { targetLeft: cardRight - w, guidePos: cardRight },
-            ];
-            const yCandidates: Array<{ targetTop: number; guidePos: number }> = [
-              { targetTop: cardTop, guidePos: cardTop },
-              { targetTop: cardCenterY - h / 2, guidePos: cardCenterY },
-              { targetTop: cardBottom - h, guidePos: cardBottom },
-            ];
-
-            for (const [otherId, otherRect] of Object.entries(elRects) as Array<
-              [CardComposerElementId, MeasuredRect]
-            >) {
-              if (otherId === elId || !otherRect) continue;
-              const oLeft = otherRect.left;
-              const oRight = otherRect.left + otherRect.width;
-              const oCenterX = otherRect.left + otherRect.width / 2;
-              const oTop = otherRect.top;
-              const oBottom = otherRect.top + otherRect.height;
-              const oCenterY = otherRect.top + otherRect.height / 2;
-
-              // Horizontal sticky targets between components
-              xCandidates.push(
-                { targetLeft: oLeft, guidePos: oLeft }, // left-to-left
-                { targetLeft: oRight - w, guidePos: oRight }, // right-to-right
-                { targetLeft: oCenterX - w / 2, guidePos: oCenterX }, // center-to-center
-                { targetLeft: oRight, guidePos: oRight }, // magnetic dock: my left -> sibling right
-                { targetLeft: oLeft - w, guidePos: oLeft } // magnetic dock: my right -> sibling left
-              );
-
-              // Vertical sticky targets between components
-              yCandidates.push(
-                { targetTop: oTop, guidePos: oTop }, // top-to-top
-                { targetTop: oBottom - h, guidePos: oBottom }, // bottom-to-bottom
-                { targetTop: oCenterY - h / 2, guidePos: oCenterY }, // center-to-center
-                { targetTop: oBottom, guidePos: oBottom }, // magnetic dock: my top -> sibling bottom
-                { targetTop: oTop - h, guidePos: oTop } // magnetic dock: my bottom -> sibling top
-              );
-            }
-
-            let bestXDist = snapDist + 1;
-            let bestX: { targetLeft: number; guidePos: number } | null = null;
-            for (const cand of xCandidates) {
-              const dist = Math.abs(nextLeft - cand.targetLeft);
-              if (dist <= snapDist && dist < bestXDist) {
-                bestXDist = dist;
-                bestX = cand;
-              }
-            }
-            if (bestX) {
-              nextLeft = bestX.targetLeft;
-              guides.push({ axis: 'x', pos: bestX.guidePos });
-            }
-
-            let bestYDist = snapDist + 1;
-            let bestY: { targetTop: number; guidePos: number } | null = null;
-            for (const cand of yCandidates) {
-              const dist = Math.abs(nextTop - cand.targetTop);
-              if (dist <= snapDist && dist < bestYDist) {
-                bestYDist = dist;
-                bestY = cand;
-              }
-            }
-            if (bestY) {
-              nextTop = bestY.targetTop;
-              guides.push({ axis: 'y', pos: bestY.guidePos });
-            }
-          }
-
-          setSnapGuides(guides);
+          const snapped = computeAnchoredDragSnap({
+            elId,
+            startElRect,
+            cardRect: currentCardRect,
+            elRects,
+            dx,
+            dy,
+            snapEnabled: !ev.altKey,
+            snapThreshold: SNAP_THRESHOLD,
+          });
+          setSnapGuides(snapped.guides);
           // Keep anchored meta elements inside the visible stage bounds so they never vanish off-screen
-          const safeLeft = clamp(nextLeft, 8, Math.max(8, stageWidth - startElRect.width - 8));
-          const safeTop = clamp(nextTop, 8, Math.max(8, stageHeight - startElRect.height - 8));
+          const safeLeft = clamp(snapped.left, 8, Math.max(8, stageWidth - startElRect.width - 8));
+          const safeTop = clamp(snapped.top, 8, Math.max(8, stageHeight - startElRect.height - 8));
           const auto = computeAutoAnchor(
             { left: safeLeft, top: safeTop, width: startElRect.width, height: startElRect.height },
             currentCardRect
@@ -548,90 +429,26 @@ export const CardComposerStage: React.FC<CardComposerStageProps> = ({
               ? -Math.round(headerHeight ?? 0)
               : 0;
           const maxFlowY = Math.max(240, maxCardHeight - 24);
-          let nextX = clamp(Math.round(startCfg.x + dx), 0, maxFlowX);
-          let nextY = clamp(Math.round(startCfg.y + dy), minFlowY, maxFlowY);
-          const guides: SnapGuide[] = [];
-
-          if (!ev.altKey && startElRect && currentCardRect) {
-            const snapDist = SNAP_THRESHOLD + 1;
-            const curLeft = startElRect.left + (nextX - startCfg.x);
-            const curTop = startElRect.top + (nextY - startCfg.y);
-            const w = startElRect.width;
-            const h = startElRect.height;
-
-            const xCands: Array<{ targetLeft: number; guidePos: number }> = [
-              { targetLeft: currentCardRect.left, guidePos: currentCardRect.left },
-              {
-                targetLeft: currentCardRect.left + currentCardRect.width / 2 - w / 2,
-                guidePos: currentCardRect.left + currentCardRect.width / 2,
-              },
-              {
-                targetLeft: currentCardRect.left + currentCardRect.width - w,
-                guidePos: currentCardRect.left + currentCardRect.width,
-              },
-            ];
-            const yCands: Array<{ targetTop: number; guidePos: number }> = [
-              { targetTop: currentCardRect.top, guidePos: currentCardRect.top },
-              {
-                targetTop: currentCardRect.top + currentCardRect.height / 2 - h / 2,
-                guidePos: currentCardRect.top + currentCardRect.height / 2,
-              },
-              {
-                targetTop: currentCardRect.top + currentCardRect.height - h,
-                guidePos: currentCardRect.top + currentCardRect.height,
-              },
-            ];
-
-            for (const [otherId, otherRect] of Object.entries(elRects) as Array<
-              [CardComposerElementId, MeasuredRect]
-            >) {
-              if (otherId === elId || !otherRect) continue;
-              xCands.push(
-                { targetLeft: otherRect.left, guidePos: otherRect.left },
-                { targetLeft: otherRect.left + otherRect.width, guidePos: otherRect.left + otherRect.width },
-                { targetLeft: otherRect.left + otherRect.width - w, guidePos: otherRect.left + otherRect.width }
-              );
-              yCands.push(
-                { targetTop: otherRect.top, guidePos: otherRect.top },
-                { targetTop: otherRect.top + otherRect.height, guidePos: otherRect.top + otherRect.height },
-                { targetTop: otherRect.top + otherRect.height - h, guidePos: otherRect.top + otherRect.height }
-              );
-            }
-
-            let bestXDist = snapDist + 1;
-            let bestX: { targetLeft: number; guidePos: number } | null = null;
-            for (const c of xCands) {
-              const dist = Math.abs(curLeft - c.targetLeft);
-              if (dist <= snapDist && dist < bestXDist) {
-                bestXDist = dist;
-                bestX = c;
-              }
-            }
-            if (bestX) {
-              nextX = clamp(Math.round(startCfg.x + (bestX.targetLeft - startElRect.left)), 0, maxFlowX);
-              guides.push({ axis: 'x', pos: bestX.guidePos });
-            }
-
-            let bestYDist = snapDist + 1;
-            let bestY: { targetTop: number; guidePos: number } | null = null;
-            for (const c of yCands) {
-              const dist = Math.abs(curTop - c.targetTop);
-              if (dist <= snapDist && dist < bestYDist) {
-                bestYDist = dist;
-                bestY = c;
-              }
-            }
-            if (bestY) {
-              nextY = clamp(Math.round(startCfg.y + (bestY.targetTop - startElRect.top)), minFlowY, maxFlowY);
-              guides.push({ axis: 'y', pos: bestY.guidePos });
-            }
-          }
-
-          setSnapGuides(guides);
+          const snapped = computeFlowDragSnap({
+            elId,
+            startX: startCfg.x,
+            startY: startCfg.y,
+            startElRect,
+            cardRect: currentCardRect,
+            elRects,
+            dx,
+            dy,
+            maxFlowX,
+            minFlowY,
+            maxFlowY,
+            snapEnabled: !ev.altKey,
+            snapThreshold: SNAP_THRESHOLD,
+          });
+          setSnapGuides(snapped.guides);
           latestComposer = buildUpdatedComposer(config.cardComposer, elId, {
             mode: 'flow',
-            x: nextX,
-            y: nextY,
+            x: snapped.x,
+            y: snapped.y,
           });
         }
       } else if (gesture === 'rotate' && iframeBox) {
@@ -727,21 +544,21 @@ export const CardComposerStage: React.FC<CardComposerStageProps> = ({
     >
       {/* Compact Top Bar: Active Card Badge + Sample Stress Switcher */}
       <div
-        className="flex items-center justify-between gap-2 border-b p-3 shrink-0"
+        className="no-scrollbar flex flex-nowrap items-center justify-between gap-2 overflow-x-auto border-b p-3 shrink-0"
         style={{
           backgroundColor: 'var(--color-card)',
           borderColor: 'var(--color-border)',
         }}
       >
-        <div className="inline-flex items-center gap-2 min-w-0">
+        <div className="inline-flex items-center gap-2 shrink-0">
           <span
-            className="font-mono-code text-[10px] font-semibold uppercase tracking-wider"
+            className="font-mono-code hidden 2xl:inline text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap"
             style={{ color: 'var(--color-muted-foreground)' }}
           >
             {t('tab.component')}
           </span>
           <span
-            className="inline-flex h-6 items-center border px-2 text-[10px] font-semibold truncate"
+            className="inline-flex h-6 shrink-0 items-center border px-2 text-[10px] font-semibold whitespace-nowrap"
             style={{
               backgroundColor: 'var(--color-secondary-subtle)',
               borderColor: 'var(--color-secondary)',
@@ -767,7 +584,7 @@ export const CardComposerStage: React.FC<CardComposerStageProps> = ({
                   })
                 );
               }}
-              className="inline-flex h-6 items-center gap-1 border px-2 text-[10px] font-medium transition-colors hover:bg-white/[0.08]"
+              className="inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap border px-2 text-[10px] font-medium transition-colors hover:bg-white/[0.08]"
               style={{
                 backgroundColor: 'var(--color-background)',
                 borderColor: 'var(--color-border)',

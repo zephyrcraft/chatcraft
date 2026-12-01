@@ -128,10 +128,14 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
       highBlur: maxBlur >= 12,
     };
   }, [displayCss]);
-  const highlightedCode = useMemo(
-    () => (collapsed ? null : displayCss.split('\n').map((line, i) => renderHighlightedLine(line, i))),
-    [collapsed, displayCss]
-  );
+  const highlightedCode = useMemo(() => {
+    if (collapsed) return null;
+    // Above 280 lines, avoid mounting thousands of syntax <span> nodes so panel expansion stays instant
+    if (lineCount > 280) {
+      return abbreviateDataUriForDisplay(displayCss);
+    }
+    return displayCss.split('\n').map((line, i) => renderHighlightedLine(line, i));
+  }, [collapsed, displayCss, lineCount]);
 
   const handleDownload = () => {
     downloadBlob(outputCss, 'chatcraft-obs.css', 'text/css;charset=utf-8');
@@ -368,7 +372,11 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
             data-testid="css-output-code"
             data-pet-ledge="css-code"
             className="font-mono-code m-0 flex-1 max-h-80 xl:max-h-none overflow-auto p-3 text-[11px] leading-relaxed"
-            style={{ backgroundColor: 'var(--color-code-bg)' }}
+            style={{
+              backgroundColor: 'var(--color-code-bg)',
+              color: 'var(--color-foreground)',
+              contain: 'content',
+            }}
           >
             <code>{highlightedCode}</code>
           </pre>

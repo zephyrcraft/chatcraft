@@ -12,7 +12,8 @@ import type {
   CardComposerShadowPreset,
   PreviewMessageKind,
 } from '../../../types/theme';
-import { CompactNumberCell, InspectorAccordion, resolveBoxCorners } from './composerPrimitives';
+import { resolveCornerRadii } from '../../../engine/css/layoutAndTypography';
+import { CompactNumberCell, InspectorAccordion } from './composerPrimitives';
 import { StudioColorPicker } from '../../controls/StudioColorPicker';
 
 export interface ElementSurfaceSectionProps {
@@ -42,7 +43,7 @@ export const ElementSurfaceSection: React.FC<ElementSurfaceSectionProps> = ({
   const openSections = { surface: open };
   const toggleSection = (_?: string) => onToggle();
               const boxCfg = selectedCfg.box ?? createDefaultElementBoxStyle();
-              const resolvedCorners = resolveBoxCorners(boxCfg);
+              const resolvedCorners = resolveCornerRadii(boxCfg);
               const activeCornerStyle = boxCfg.borderRadiusStyle ?? 'uniform';
               return (
                 <InspectorAccordion
@@ -389,7 +390,7 @@ export const ElementSurfaceSection: React.FC<ElementSurfaceSectionProps> = ({
                                         borderRadius: nextRadius,
                                         borderRadiusStyle: cornerVal,
                                         ...(cornerVal === 'custom'
-                                          ? { borderRadiusCorners: resolveBoxCorners(nextBase) }
+                                          ? { borderRadiusCorners: resolveCornerRadii(nextBase) }
                                           : {}),
                                       });
                                     }}

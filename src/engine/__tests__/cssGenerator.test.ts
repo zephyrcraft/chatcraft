@@ -838,12 +838,12 @@ describe('cssGenerator', () => {
 
     expect(css).toContain('opacity: 0.85 !important;');
     expect(css).toContain('linear-gradient(90deg, rgba(254, 240, 138, 1), rgba(252, 165, 165, 1)) !important;');
-    expect(css).toContain('box-shadow: 3px 3px 0px #0F1115 !important;');
+    expect(css).toContain('box-shadow: 4px 4px 0 #0F1115 !important;');
     expect(css).toContain('backdrop-filter: blur(6px) !important;');
     expect(css).toContain('content: "★" !important;');
     expect(css).toContain('content: "✦" !important;');
     expect(css).toContain('text-align: center !important;');
-    expect(css).toContain('box-shadow: 0 0 10px rgba(94, 234, 212, 0.85), 0 0 22px rgba(94, 234, 212, 0.45) !important;');
+    expect(css).toContain('box-shadow: 0 0 12px rgba(94, 234, 212, 0.55), inset 0 0 8px rgba(94, 234, 212, 0.2) !important;');
     expect(css).toContain('border-radius: 14px 14px 14px 2px !important;');
   });
 
@@ -1004,7 +1004,7 @@ describe('cssGenerator', () => {
     // Text Gradient + Text FX + Element Typography
     expect(css).toContain('linear-gradient(90deg, #FEF08A, #5EEAD4) !important;');
     expect(css).toContain('background-clip: text !important;');
-    expect(css).toContain('text-shadow: -2px -2px 0 #000000');
+    expect(css).toContain('text-shadow: 2px 0 0 #000000, 1.85px 0.77px 0 #000000');
     expect(css).toContain('0 0 8px #5EEAD4');
     expect(css).toContain('font-size: 16px !important;');
     expect(css).toContain('font-weight: 800 !important;');

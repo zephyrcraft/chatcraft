@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/I18nContext';
 import type { PreviewMessage } from '../../types/theme';
+import { syncPreviewIframeCss } from './previewIframeEngine';
 
 interface PreviewFrameProps {
   css: string;
@@ -527,9 +528,6 @@ export function buildMessageNode(doc: Document, msg: PreviewMessage): HTMLElemen
   return el;
 }
 
-const ALLOWED_PREVIEW_IMPORT_RE =
-  /^@import\s+url\(\s*['"]?https:\/\/fonts\.googleapis\.com\/[^)'"]+['"]?\s*\)\s*;?$/i;
-
 export const PreviewFrame: React.FC<PreviewFrameProps> = React.memo(({
   css,
   messages,
@@ -547,29 +545,7 @@ export const PreviewFrame: React.FC<PreviewFrameProps> = React.memo(({
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    const doc = iframeRef.current?.contentDocument;
-    if (!doc) return;
-    const importLines: string[] = [];
-    const ruleLines: string[] = [];
-    for (const line of css.split('\n')) {
-      const trimmed = line.trim();
-      if (/^@import\b/i.test(trimmed)) {
-        if (ALLOWED_PREVIEW_IMPORT_RE.test(trimmed)) {
-          importLines.push(trimmed);
-        }
-      } else {
-        ruleLines.push(line);
-      }
-    }
-    const nextImports = importLines.join('\n');
-    const fontStyleEl = doc.getElementById('chatcraft-font-imports');
-    if (fontStyleEl && fontStyleEl.textContent !== nextImports) {
-      fontStyleEl.textContent = nextImports;
-    }
-    const styleEl = doc.getElementById('chatcraft-generated-css');
-    if (styleEl) {
-      styleEl.textContent = ruleLines.join('\n');
-    }
+    syncPreviewIframeCss(iframeRef.current?.contentDocument, css);
   }, [css, loaded]);
 
   useEffect(() => {

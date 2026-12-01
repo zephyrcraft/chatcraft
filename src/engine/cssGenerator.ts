@@ -11,6 +11,7 @@ import {
   avatarBorderRadius,
   buildBorderRadiusCss,
   buildBoxShadow,
+  buildSurfacePatternLayers,
   buildTextOutlineShadow,
   buildTextShadow,
   getInlineSeparatorChar,
@@ -216,30 +217,9 @@ yt-live-chat-author-chip #chat-badges:empty {
     ? `linear-gradient(${layout.gradientAngle ?? 135}deg, ${containerBg}, ${hexToRgba(layout.gradientColor2 ?? '#132A27', layout.containerBgOpacity)})`
     : null;
 
-  const surfaceBgImages: string[] = [];
-  const surfaceBgSizes: string[] = [];
-  if (!hasImageFill && layout.surfacePattern && layout.surfacePattern !== 'none') {
-    if (layout.surfacePattern === 'dots') {
-      surfaceBgImages.push('radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px)');
-      surfaceBgSizes.push('8px 8px');
-    } else if (layout.surfacePattern === 'grid') {
-      surfaceBgImages.push(
-        'linear-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px)',
-        'linear-gradient(90deg, rgba(255, 255, 255, 0.12) 1px, transparent 1px)'
-      );
-      surfaceBgSizes.push('10px 10px', '10px 10px');
-    } else if (layout.surfacePattern === 'stripes') {
-      surfaceBgImages.push(
-        'repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.12) 0px, rgba(255, 255, 255, 0.12) 4px, transparent 4px, transparent 8px)'
-      );
-      surfaceBgSizes.push('auto');
-    } else if (layout.surfacePattern === 'scanline') {
-      surfaceBgImages.push(
-        'repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0px, rgba(0, 0, 0, 0.22) 1px, transparent 1px, transparent 3px)'
-      );
-      surfaceBgSizes.push('auto');
-    }
-  }
+  const { images: surfaceBgImages, sizes: surfaceBgSizes } = !hasImageFill
+    ? buildSurfacePatternLayers(layout.surfacePattern)
+    : { images: [], sizes: [] };
   if (!hasImageFill && containerGradient) {
     surfaceBgImages.push(containerGradient);
     surfaceBgSizes.push('100% 100%');
@@ -415,18 +395,18 @@ yt-live-chat-author-chip #chat-badges:empty {
       const svgMap: Record<string, { svg: string; pos: string; size: string }> = {
         sparkles: {
           svg: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='${encColor}'><path d='M12 1l2.4 7.2L22 10.6l-7.6 2.4L12 20.2l-2.4-7.2L2 10.6l7.6-2.4z'/></svg>`,
-          pos: 'top: 4px !important;\n  right: 5px !important;',
+          pos: 'bottom: 4px !important;\n  right: 6px !important;',
           size: 'width: 14px !important;\n  height: 14px !important;',
         },
         'pixel-heart': {
           svg: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='${encColor}'><path d='M3 2h3v2h4V2h3v2h2v4h-2v2h-2v2H9v2H7v-2H5v-2H3V8H1V4h2z'/></svg>`,
-          pos: 'top: 4px !important;\n  right: 6px !important;',
+          pos: 'bottom: 4px !important;\n  right: 6px !important;',
           size: 'width: 13px !important;\n  height: 13px !important;',
         },
         crown: {
           svg: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18' fill='${encColor}'><path d='M2 16L0 4l7 5 5-8 5 8 7-5-2 12H2z'/></svg>`,
-          pos: 'top: 3px !important;\n  right: 6px !important;',
-          size: 'width: 16px !important;\n  height: 12px !important;',
+          pos: 'top: 2px !important;\n  left: 5px !important;',
+          size: 'width: 15px !important;\n  height: 11px !important;',
         },
       };
       const chosen = svgMap[layout.cardOrnament ?? 'sparkles'];
@@ -439,7 +419,7 @@ yt-live-chat-author-chip #chat-badges:empty {
   background: url("data:image/svg+xml,${chosen.svg}") center / contain no-repeat !important;
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45)) !important;
   pointer-events: none !important;
-  z-index: 6 !important;
+  z-index: 1 !important;
 }`);
       }
     }

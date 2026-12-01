@@ -1,3 +1,61 @@
+import type {
+  Alignment,
+  AnimatedBorder,
+  AnimationEasing,
+  AvatarShape,
+  CardComposerAnchorX,
+  CardComposerAnchorY,
+  CardComposerAttachAlign,
+  CardComposerAttachSide,
+  CardComposerBorderStyle,
+  CardComposerCornerStyle,
+  CardComposerMediaShape,
+  CardComposerMode,
+  CardComposerMotionPreset,
+  CardComposerPatternPreset,
+  CardComposerShadowPreset,
+  CardComposerTextAlign,
+  CardImageMode,
+  CardOrnament,
+  ChatDirection,
+  EmoteAnimation,
+  EntranceStyle,
+  ExitStyle,
+  FontSource,
+  InlineSeparator,
+  MessageLayout,
+  TextTransform,
+} from './themeSchema';
+
+export type {
+  Alignment,
+  AnimatedBorder,
+  AnimationEasing,
+  AvatarShape,
+  CardComposerAnchorX,
+  CardComposerAnchorY,
+  CardComposerAttachAlign,
+  CardComposerAttachSide,
+  CardComposerBorderStyle,
+  CardComposerCornerStyle,
+  CardComposerMediaShape,
+  CardComposerMode,
+  CardComposerMotionPreset,
+  CardComposerPatternPreset,
+  CardComposerShadowPreset,
+  CardComposerTextAlign,
+  CardImageMode,
+  CardOrnament,
+  ChatDirection,
+  EmoteAnimation,
+  EntranceStyle,
+  ExitStyle,
+  FontSource,
+  InlineSeparator,
+  MessageLayout,
+  TextTransform,
+};
+
 export type Locale = 'en' | 'id';
 export type EditorTheme = 'dark' | 'light';
 export type PreviewBackdrop = 'checkerboard' | 'gameplay-dark' | 'custom' | 'image';
@@ -66,10 +124,10 @@ export interface SpecialEventConfig {
 }
 
 export interface ChatLayoutConfig {
-  alignment: 'left' | 'right';
-  messageLayout: 'inline' | 'stacked' | 'horizontal';
-  chatDirection?: 'bottom-up' | 'top-down';
-  inlineSeparator?: 'none' | 'colon' | 'dash' | 'arrow' | 'dot';
+  alignment: Alignment;
+  messageLayout: MessageLayout;
+  chatDirection?: ChatDirection;
+  inlineSeparator?: InlineSeparator;
   messageGap: number;
   paddingX: number;
   paddingY: number;
@@ -84,26 +142,26 @@ export interface ChatLayoutConfig {
   paletteCycleColors?: string[];
   surfacePattern?: CardComposerPatternPreset;
   cardImageEnabled?: boolean;
-  cardImageMode?: 'fill' | 'frame';
+  cardImageMode?: CardImageMode;
   cardImageUrl?: string;
   cardImageSlice?: number;
   cardImageBorderWidth?: number;
   backdropBlur: number;
   borderWidth: number;
   borderColor: string;
-  borderStyle: 'solid' | 'dashed' | 'dotted';
+  borderStyle: CardComposerBorderStyle;
   accentBorderLeftWidth: number;
   accentBorderLeftColor: string;
   accentBorderRightWidth?: number;
   accentBorderRightColor?: string;
   borderRadius: number;
-  borderRadiusStyle?: 'square' | 'uniform' | 'bubble-bl' | 'bubble-br' | 'bubble-tl' | 'diagonal' | 'custom';
+  borderRadiusStyle?: CardComposerCornerStyle;
   borderRadiusCorners?: { tl: number; tr: number; br: number; bl: number };
-  shadowPreset: 'none' | 'soft' | 'hard' | 'neon';
+  shadowPreset: CardComposerShadowPreset;
   shadowColor: string;
-  cardOrnament?: 'none' | 'sparkles' | 'hud-brackets' | 'washi-tape' | 'pixel-heart' | 'crown';
+  cardOrnament?: CardOrnament;
   cardOrnamentColor?: string;
-  animatedBorder?: 'none' | 'rainbow' | 'neon-pulse' | 'gold-shimmer';
+  animatedBorder?: AnimatedBorder;
   animatedBorderColor?: string;
   holoSweep?: boolean;
   edgeFadeEnabled?: boolean;
@@ -116,10 +174,10 @@ export interface ChatLayoutConfig {
 }
 
 export interface ChatTypographyConfig {
-  fontSource: 'google' | 'custom';
+  fontSource: FontSource;
   fontFamily: string;
   useSeparateAuthorFont?: boolean;
-  authorFontSource?: 'google' | 'custom';
+  authorFontSource?: FontSource;
   authorFontFamily?: string;
   authorSize: number;
   authorWeight: number;
@@ -132,7 +190,7 @@ export interface ChatTypographyConfig {
   textGradientEnabled?: boolean;
   textGradientColor2?: string;
   textGradientAngle?: number;
-  authorTransform?: 'none' | 'uppercase' | 'lowercase' | 'capitalize';
+  authorTransform?: TextTransform;
   authorItalic?: boolean;
   messageItalic?: boolean;
   letterSpacing?: number;
@@ -147,14 +205,14 @@ export interface ChatTypographyConfig {
 export interface ChatAvatarAndMetaConfig {
   showAvatar: boolean;
   avatarSize: number;
-  avatarShape: 'circle' | 'rounded' | 'square';
+  avatarShape: AvatarShape;
   avatarBorderWidth: number;
   avatarBorderColor: string;
   showBadges: boolean;
   badgeSize: number;
   badgeGap?: number;
   badgeGlow?: boolean;
-  emoteAnimation?: 'none' | 'pop' | 'wiggle' | 'float';
+  emoteAnimation?: EmoteAnimation;
   showTimestamp: boolean;
   timestampColor: string;
   timestampSize: number;
@@ -175,43 +233,14 @@ export interface ChatEventsConfig {
 }
 
 export interface ChatAnimationConfig {
-  entrance:
-    | 'none'
-    | 'fade'
-    | 'slide-up'
-    | 'slide-down'
-    | 'slide-left'
-    | 'slide-right'
-    | 'pop'
-    | 'zoom-in'
-    | 'zoom-out'
-    | 'blur-in'
-    | 'flip-x'
-    | 'wipe-right';
+  entrance: EntranceStyle;
   durationMs: number;
-  easing?: 'auto' | 'smooth' | 'snappy' | 'bouncy' | 'linear';
+  easing?: AnimationEasing;
   autoHideEnabled: boolean;
-  exitStyle?:
-    | 'none'
-    | 'fade'
-    | 'slide-up'
-    | 'slide-down'
-    | 'slide-left'
-    | 'slide-right'
-    | 'pop'
-    | 'zoom-in'
-    | 'zoom-out'
-    | 'blur-out'
-    | 'flip-x'
-    | 'wipe-left';
+  exitStyle?: ExitStyle;
   autoHideDelaySec: number;
   autoHideFadeMs: number;
 }
-
-export type CardComposerAnchorX = 'left' | 'center' | 'right';
-export type CardComposerAnchorY = 'top' | 'bottom';
-export type CardComposerAttachSide = 'right' | 'left' | 'top' | 'bottom';
-export type CardComposerAttachAlign = 'start' | 'center' | 'end';
 
 export type CardComposerElementId =
   | 'avatar'
@@ -224,21 +253,6 @@ export type CardComposerElementId =
   | 'subtext'
   | 'giftText'
   | 'giftIcon';
-
-export type CardComposerShadowPreset = 'none' | 'hard' | 'soft' | 'neon';
-export type CardComposerCornerStyle =
-  | 'square'
-  | 'uniform'
-  | 'bubble-bl'
-  | 'bubble-br'
-  | 'bubble-tl'
-  | 'diagonal'
-  | 'custom';
-export type CardComposerBorderStyle = 'solid' | 'dashed' | 'dotted';
-export type CardComposerTextAlign = 'left' | 'center' | 'right';
-export type CardComposerMotionPreset = 'none' | 'float' | 'pulse' | 'wiggle' | 'glow' | 'shimmer';
-export type CardComposerPatternPreset = 'none' | 'dots' | 'grid' | 'stripes' | 'scanline';
-export type CardComposerMediaShape = 'auto' | 'circle' | 'rounded' | 'square' | 'hex';
 
 export interface CardComposerMediaStyle {
   shape?: CardComposerMediaShape;
@@ -274,7 +288,7 @@ export interface CardComposerElementBoxStyle {
 }
 
 export interface CardComposerElementConfig {
-  mode: 'anchored' | 'flow';
+  mode: CardComposerMode;
   anchorX: CardComposerAnchorX;
   anchorY: CardComposerAnchorY;
   /** Optional sibling element ID to dynamically attach to via CSS Anchor Positioning (undefined = Card) */

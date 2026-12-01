@@ -1,103 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import type {
-  CardComposerConfig,
-  CardComposerElementBoxStyle,
-  CardComposerElementId,
-  ChatThemeConfig,
-  PreviewMessageKind,
-} from '../../../types/theme';
+import { clampComposerNumber as clamp } from '../../../engine/composer/composerModel';
 
-export const TEXT_KINDS: PreviewMessageKind[] = ['regular', 'member', 'moderator', 'owner'];
-
-export function clamp(v: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, v));
-}
-
-export function isCardHiddenByConfig(kind: PreviewMessageKind, config: ChatThemeConfig): boolean {
-  if (kind === 'superchat') return !config.events.superChat.show;
-  if (kind === 'supersticker') return !config.events.superSticker.show;
-  if (kind === 'membership') return !config.events.membership.show;
-  if (kind === 'gift') return !config.events.gift.show;
-  return false;
-}
-
-export function isElementHiddenByConfig(
-  kind: PreviewMessageKind,
-  elId: CardComposerElementId,
-  config: ChatThemeConfig
-): boolean {
-  if (elId === 'timestamp') return !config.avatarAndMeta.showTimestamp;
-  if (elId === 'avatar') {
-    if (!config.avatarAndMeta.showAvatar) return true;
-    if (kind === 'regular' || kind === 'member' || kind === 'moderator' || kind === 'owner') {
-      return Boolean(config.roles[kind].hideAvatar);
-    }
-    return false;
-  }
-  if (elId === 'badges') {
-    if (!config.avatarAndMeta.showBadges) return true;
-    if (kind === 'member' || kind === 'moderator' || kind === 'owner') {
-      return Boolean(config.roles[kind].hideBadges);
-    }
-    return false;
-  }
-  return false;
-}
-
-export function resolveBoxCorners(box: CardComposerElementBoxStyle): {
-  tl: number;
-  tr: number;
-  br: number;
-  bl: number;
-} {
-  if (box.borderRadiusStyle === 'custom' && box.borderRadiusCorners) {
-    return box.borderRadiusCorners;
-  }
-  const r = box.borderRadius;
-  const sharp = r > 0 ? 2 : 0;
-  switch (box.borderRadiusStyle) {
-    case 'square':
-      return { tl: 0, tr: 0, br: 0, bl: 0 };
-    case 'bubble-bl':
-      return { tl: r, tr: r, br: r, bl: sharp };
-    case 'bubble-br':
-      return { tl: r, tr: r, br: sharp, bl: r };
-    case 'bubble-tl':
-      return { tl: sharp, tr: r, br: r, bl: r };
-    case 'diagonal':
-      return { tl: r, tr: sharp, br: r, bl: sharp };
-    default:
-      return { tl: r, tr: r, br: r, bl: r };
-  }
-}
-
-export function pruneComposerConfig(next: CardComposerConfig): CardComposerConfig | undefined {
-  const cleaned: CardComposerConfig = {};
-  let hasAny = false;
-  for (const [kindKey, cardCfg] of Object.entries(next) as Array<
-    [PreviewMessageKind, CardComposerConfig[PreviewMessageKind]]
-  >) {
-    if (!cardCfg) continue;
-    const entries = Object.entries(cardCfg.elements ?? {}).filter(([, v]) => Boolean(v));
-    if (
-      entries.length > 0 ||
-      cardCfg.cardWidth !== undefined ||
-      cardCfg.cardMinHeight !== undefined ||
-      cardCfg.headerMinHeight !== undefined
-    ) {
-      cleaned[kindKey] = {
-        ...(cardCfg.cardWidth !== undefined ? { cardWidth: cardCfg.cardWidth } : {}),
-        ...(cardCfg.cardMinHeight !== undefined ? { cardMinHeight: cardCfg.cardMinHeight } : {}),
-        ...(cardCfg.headerMinHeight !== undefined ? { headerMinHeight: cardCfg.headerMinHeight } : {}),
-        ...(cardCfg.allowOverflow !== undefined ? { allowOverflow: cardCfg.allowOverflow } : {}),
-        elements: Object.fromEntries(entries),
-      };
-      hasAny = true;
-    }
-  }
-  return hasAny ? cleaned : undefined;
-}
+export { clamp };
+export {
+  TEXT_CARD_KINDS as TEXT_KINDS,
+  isCardHiddenByConfig,
+  isElementHiddenByConfig,
+  pruneComposerConfig,
+} from '../../../engine/composer/composerModel';
 
 export interface CompactNumberCellProps {
   label: string;

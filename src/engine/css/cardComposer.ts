@@ -16,7 +16,15 @@ import type {
   RoleStyleConfig,
   SpecialEventConfig,
 } from '../../types/theme';
-import { hexToRgba, sanitizeFontFamily } from './layoutAndTypography';
+import { THEME_BOUNDS } from '../../types/themeSchema';
+import {
+  buildBorderRadiusCss,
+  buildBoxShadow,
+  buildSurfacePatternLayers,
+  buildTextOutlineShadow,
+  hexToRgba,
+  sanitizeFontFamily,
+} from './layoutAndTypography';
 
 export interface CardComposerElementMeta {
   id: CardComposerElementId;
@@ -646,21 +654,16 @@ function buildElementDeclarations(
     decls.push('color: transparent !important;');
   }
 
-  // Text FX: Outline + Glow
+  // Text FX: Outline + Glow (shared smooth multi-ring primitive)
   const textShadows: string[] = [];
   if (el.textOutlineWidth && el.textOutlineWidth > 0) {
-    const w = formatNumber(Math.min(4, el.textOutlineWidth));
-    const oc = sanitizeCssColor(el.textOutlineColor, '#000000');
-    textShadows.push(
-      `-${w}px -${w}px 0 ${oc}`,
-      `${w}px -${w}px 0 ${oc}`,
-      `-${w}px ${w}px 0 ${oc}`,
-      `${w}px ${w}px 0 ${oc}`,
-      `0 -${w}px 0 ${oc}`,
-      `0 ${w}px 0 ${oc}`,
-      `-${w}px 0 0 ${oc}`,
-      `${w}px 0 0 ${oc}`
+    const outline = buildTextOutlineShadow(
+      Math.min(THEME_BOUNDS.elementTextOutlineWidth.max, el.textOutlineWidth),
+      el.textOutlineColor ?? '#000000'
     );
+    if (outline !== 'none') {
+      textShadows.push(outline);
+    }
   }
   if (el.textGlowEnabled) {
     const gc = sanitizeCssColor(el.textGlowColor, '#5EEAD4');
@@ -723,30 +726,7 @@ function buildElementDeclarations(
     const bgRgba = hexToRgba(safeBg1, safeOpacity);
     decls.push(`background-color: ${bgRgba} !important;`);
 
-    const bgImages: string[] = [];
-    const bgSizes: string[] = [];
-    if (el.box.pattern && el.box.pattern !== 'none') {
-      if (el.box.pattern === 'dots') {
-        bgImages.push('radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px)');
-        bgSizes.push('8px 8px');
-      } else if (el.box.pattern === 'grid') {
-        bgImages.push(
-          'linear-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px)',
-          'linear-gradient(90deg, rgba(255, 255, 255, 0.12) 1px, transparent 1px)'
-        );
-        bgSizes.push('10px 10px', '10px 10px');
-      } else if (el.box.pattern === 'stripes') {
-        bgImages.push(
-          'repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.12) 0px, rgba(255, 255, 255, 0.12) 4px, transparent 4px, transparent 8px)'
-        );
-        bgSizes.push('auto');
-      } else if (el.box.pattern === 'scanline') {
-        bgImages.push(
-          'repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0px, rgba(0, 0, 0, 0.22) 1px, transparent 1px, transparent 3px)'
-        );
-        bgSizes.push('auto');
-      }
-    }
+    const { images: bgImages, sizes: bgSizes } = buildSurfacePatternLayers(el.box.pattern);
     if (el.box.useGradient) {
       const safeBg2 = sanitizeCssColor(el.box.gradientColor2, '#5EEAD4');
       const angle = Math.round(Math.max(0, Math.min(360, el.box.gradientAngle ?? 135)));
@@ -790,41 +770,15 @@ function buildElementDeclarations(
         )} !important;`
       );
     }
-    const r = formatNumber(el.box.borderRadius);
-    const sharp = el.box.borderRadius > 0 ? '2' : '0';
-    const cornerStyle = el.box.borderRadiusStyle ?? 'uniform';
-    if (cornerStyle === 'square') {
-      decls.push('border-radius: 0px !important;');
-    } else if (cornerStyle === 'custom' && el.box.borderRadiusCorners) {
-      const c = el.box.borderRadiusCorners;
-      decls.push(
-        `border-radius: ${formatNumber(c.tl)}px ${formatNumber(c.tr)}px ${formatNumber(c.br)}px ${formatNumber(c.bl)}px !important;`
-      );
-    } else if (cornerStyle === 'bubble-bl') {
-      decls.push(`border-radius: ${r}px ${r}px ${r}px ${sharp}px !important;`);
-    } else if (cornerStyle === 'bubble-br') {
-      decls.push(`border-radius: ${r}px ${r}px ${sharp}px ${r}px !important;`);
-    } else if (cornerStyle === 'bubble-tl') {
-      decls.push(`border-radius: ${sharp}px ${r}px ${r}px ${r}px !important;`);
-    } else if (cornerStyle === 'diagonal') {
-      decls.push(`border-radius: ${r}px ${sharp}px ${r}px ${sharp}px !important;`);
-    } else {
-      decls.push(`border-radius: ${r}px !important;`);
-    }
+    decls.push(`border-radius: ${buildBorderRadiusCss(el.box)} !important;`);
     if (el.box.shadowPreset && el.box.shadowPreset !== 'none') {
-      const shColor = sanitizeCssColor(el.box.shadowColor, '#000000');
-      if (el.box.shadowPreset === 'hard') {
-        decls.push(`box-shadow: 3px 3px 0px ${shColor} !important;`);
-      } else if (el.box.shadowPreset === 'soft') {
-        decls.push(`box-shadow: 0 6px 18px ${hexToRgba(shColor, 42)} !important;`);
-      } else if (el.box.shadowPreset === 'neon') {
-        decls.push(
-          `box-shadow: 0 0 10px ${hexToRgba(shColor, 85)}, 0 0 22px ${hexToRgba(shColor, 45)} !important;`
-        );
+      const boxShadow = buildBoxShadow(el.box.shadowPreset, el.box.shadowColor ?? '#000000');
+      if (boxShadow !== 'none') {
+        decls.push(`box-shadow: ${boxShadow} !important;`);
       }
     }
     if (el.box.backdropBlur && el.box.backdropBlur > 0) {
-      const blurPx = formatNumber(Math.min(24, el.box.backdropBlur));
+      const blurPx = formatNumber(Math.min(THEME_BOUNDS.backdropBlur.max, el.box.backdropBlur));
       decls.push(`backdrop-filter: blur(${blurPx}px) !important;`);
       decls.push(`-webkit-backdrop-filter: blur(${blurPx}px) !important;`);
     }

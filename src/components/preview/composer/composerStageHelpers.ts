@@ -1,17 +1,13 @@
-import type {
-  CardComposerConfig,
-  ChatThemeConfig,
-  PreviewMessage,
-  PreviewMessageKind,
-} from '../../../types/theme';
+import type { PreviewMessage, PreviewMessageKind } from '../../../types/theme';
+import { clampComposerNumber as clamp } from '../../../engine/composer/composerModel';
 import { BASE_IFRAME_CSS } from '../PreviewFrame';
+
+export { clamp };
+export { isCardHiddenByConfig, pruneComposerConfig } from '../../../engine/composer/composerModel';
 
 export type SampleMode = 'short' | 'long' | 'emoji';
 
 export const SNAP_THRESHOLD = 6;
-
-export const ALLOWED_FONT_IMPORT_RE =
-  /^@import\s+url\(\s*['"]?https:\/\/fonts\.googleapis\.com\/[^)'"]+['"]?\s*\)\s*;?$/i;
 
 export function buildStageOverrideCss(
   stageWidth: number,
@@ -230,48 +226,4 @@ export function buildSampleMessageForCard(
   }
 }
 
-export function isCardHiddenByConfig(kind: PreviewMessageKind, cfg: ChatThemeConfig): boolean {
-  switch (kind) {
-    case 'superchat':
-      return !cfg.events.superChat.show;
-    case 'supersticker':
-      return !cfg.events.superSticker.show;
-    case 'membership':
-      return !cfg.events.membership.show;
-    case 'gift':
-      return !cfg.events.gift.show;
-    default:
-      return false;
-  }
-}
 
-export function clamp(n: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, n));
-}
-
-export function pruneComposerConfig(next: CardComposerConfig): CardComposerConfig | undefined {
-  const cleaned: CardComposerConfig = {};
-  let hasAny = false;
-  for (const [kindKey, cardCfg] of Object.entries(next) as Array<
-    [PreviewMessageKind, CardComposerConfig[PreviewMessageKind]]
-  >) {
-    if (!cardCfg) continue;
-    const entries = Object.entries(cardCfg.elements ?? {}).filter(([, v]) => Boolean(v));
-    if (
-      entries.length > 0 ||
-      cardCfg.cardWidth !== undefined ||
-      cardCfg.cardMinHeight !== undefined ||
-      cardCfg.headerMinHeight !== undefined
-    ) {
-      cleaned[kindKey] = {
-        ...(cardCfg.cardWidth !== undefined ? { cardWidth: cardCfg.cardWidth } : {}),
-        ...(cardCfg.cardMinHeight !== undefined ? { cardMinHeight: cardCfg.cardMinHeight } : {}),
-        ...(cardCfg.headerMinHeight !== undefined ? { headerMinHeight: cardCfg.headerMinHeight } : {}),
-        ...(cardCfg.allowOverflow !== undefined ? { allowOverflow: cardCfg.allowOverflow } : {}),
-        elements: Object.fromEntries(entries),
-      };
-      hasAny = true;
-    }
-  }
-  return hasAny ? cleaned : undefined;
-}

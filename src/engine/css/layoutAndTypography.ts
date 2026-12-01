@@ -1,5 +1,46 @@
 import { sanitizeCssColor } from '../../lib/colorValidation';
-import type { ChatThemeConfig } from '../../types/theme';
+import type {
+  CardComposerCornerStyle,
+  CardComposerPatternPreset,
+  ChatThemeConfig,
+} from '../../types/theme';
+
+export interface CornerSurfaceLike {
+  borderRadius: number;
+  borderRadiusStyle?: CardComposerCornerStyle;
+  borderRadiusCorners?: { tl: number; tr: number; br: number; bl: number };
+}
+
+export function buildSurfacePatternLayers(
+  pattern?: CardComposerPatternPreset
+): { images: string[]; sizes: string[] } {
+  const images: string[] = [];
+  const sizes: string[] = [];
+  if (!pattern || pattern === 'none') {
+    return { images, sizes };
+  }
+  if (pattern === 'dots') {
+    images.push('radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px)');
+    sizes.push('8px 8px');
+  } else if (pattern === 'grid') {
+    images.push(
+      'linear-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px)',
+      'linear-gradient(90deg, rgba(255, 255, 255, 0.12) 1px, transparent 1px)'
+    );
+    sizes.push('10px 10px', '10px 10px');
+  } else if (pattern === 'stripes') {
+    images.push(
+      'repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.12) 0px, rgba(255, 255, 255, 0.12) 4px, transparent 4px, transparent 8px)'
+    );
+    sizes.push('auto');
+  } else if (pattern === 'scanline') {
+    images.push(
+      'repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0px, rgba(0, 0, 0, 0.22) 1px, transparent 1px, transparent 3px)'
+    );
+    sizes.push('auto');
+  }
+  return { images, sizes };
+}
 
 export function hexToRgba(hex: string, opacity: number): string {
   const clamped = Math.max(0, Math.min(100, Number.isFinite(opacity) ? opacity : 100));
@@ -123,15 +164,15 @@ export function avatarBorderRadius(
   }
 }
 
-export function resolveCornerRadii(layout: ChatThemeConfig['layout']): {
+export function resolveCornerRadii(surface: CornerSurfaceLike): {
   tl: number;
   tr: number;
   br: number;
   bl: number;
 } {
-  const r = Math.max(0, layout.borderRadius);
+  const r = Math.max(0, surface.borderRadius);
   const tail = Math.min(2, r);
-  switch (layout.borderRadiusStyle ?? 'uniform') {
+  switch (surface.borderRadiusStyle ?? 'uniform') {
     case 'square':
       return { tl: 0, tr: 0, br: 0, bl: 0 };
     case 'bubble-bl':
@@ -143,7 +184,7 @@ export function resolveCornerRadii(layout: ChatThemeConfig['layout']): {
     case 'diagonal':
       return { tl: r, tr: tail, br: r, bl: tail };
     case 'custom': {
-      const c = layout.borderRadiusCorners;
+      const c = surface.borderRadiusCorners;
       const clampCorner = (v: unknown) =>
         typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(64, v)) : r;
       return {
@@ -159,15 +200,15 @@ export function resolveCornerRadii(layout: ChatThemeConfig['layout']): {
   }
 }
 
-export function buildBorderRadiusCss(layout: ChatThemeConfig['layout']): string {
-  const style = layout.borderRadiusStyle ?? 'uniform';
+export function buildBorderRadiusCss(surface: CornerSurfaceLike): string {
+  const style = surface.borderRadiusStyle ?? 'uniform';
   if (style === 'square') {
     return '0px';
   }
   if (style === 'uniform') {
-    return `${layout.borderRadius}px`;
+    return `${surface.borderRadius}px`;
   }
-  const { tl, tr, br, bl } = resolveCornerRadii(layout);
+  const { tl, tr, br, bl } = resolveCornerRadii(surface);
   if (tl === tr && tr === br && br === bl) {
     return `${tl}px`;
   }

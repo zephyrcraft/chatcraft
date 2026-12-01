@@ -5,6 +5,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { extractPaletteFromImage, type ExtractedPalette } from '../lib/paletteExtractor';
 import { loadFavoritePresets, toggleFavoritePreset } from '../lib/storage';
+import { useOptionalThemeWorkspace } from '../workspace/ThemeWorkspaceContext';
 import type { ChatThemeConfig, SavedPreset } from '../types/theme';
 import { BuiltInPresetsTab } from './presets/BuiltInPresetsTab';
 import { SavedPresetsTab } from './presets/SavedPresetsTab';
@@ -51,9 +52,13 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
   focusSaveSignal = 0,
 }) => {
   const { t } = useI18n();
+  const workspace = useOptionalThemeWorkspace();
   const [presetName, setPresetName] = useState('');
   const [subTab, setSubTab] = useState<'builtIn' | 'saved'>('builtIn');
-  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => loadFavoritePresets());
+  const [localFavoriteIds, setLocalFavoriteIds] = useState<string[]>(() =>
+    workspace ? [] : loadFavoritePresets()
+  );
+  const favoriteIds = workspace ? workspace.state.favoriteIds : localFavoriteIds;
   const saveInputRef = useRef<HTMLInputElement | null>(null);
   const autoThemeInputRef = useRef<HTMLInputElement | null>(null);
   const lastFocusSaveSignalRef = useRef(focusSaveSignal);
@@ -128,7 +133,11 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
   }, [focusSaveSignal]);
 
   const handleToggleFavorite = (presetId: string) => {
-    setFavoriteIds(toggleFavoritePreset(presetId));
+    if (workspace) {
+      workspace.store.toggleFavorite(presetId);
+    } else {
+      setLocalFavoriteIds(toggleFavoritePreset(presetId));
+    }
   };
 
   const handleSave = (e: React.FormEvent) => {

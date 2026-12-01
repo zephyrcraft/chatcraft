@@ -464,7 +464,7 @@ describe('urlCodec and storage', () => {
     expect(msgEl?.prefix).toBe('[hello');
     expect(msgEl?.suffix).toBe('ok');
     expect(msgEl?.box?.gradientAngle).toBe(360);
-    expect(msgEl?.box?.backdropBlur).toBe(24);
+    expect(msgEl?.box?.backdropBlur).toBe(32);
     expect(msgEl?.box?.shadowPreset).toBe('hard');
     expect(msgEl?.box?.borderRadiusStyle).toBe('diagonal');
   });
