@@ -258,39 +258,41 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
 
       {subTab === 'builtIn' && (
         <div key="builtIn" className="flex flex-col gap-2 animate-panel-in">
-          <div className="flex h-6 items-center justify-between gap-2">
-            <h3
-              className="shrink-0 whitespace-nowrap text-xs font-semibold tracking-tight"
-              style={{ color: 'var(--color-foreground)' }}
-            >
-              {t('presets.builtInTitle')}
-            </h3>
-            <div className="inline-flex items-center gap-1.5 min-w-0">
-              {activeBuiltIn && (
-                <span
-                  className="text-[11px] font-semibold truncate"
-                  style={{ color: activeBuiltIn.previewColors.accent }}
-                >
-                  {t(activeBuiltIn.nameKey as TranslationKey)}
-                </span>
-              )}
-              {!activePresetId && importedJsonName && (
-                <span
-                  title={`${t('presets.importedFrom')}: ${importedJsonName}`}
-                  className="max-w-[160px] truncate px-1.5 py-0.5 font-mono-code text-[10px] font-semibold"
-                  style={{
-                    backgroundColor: 'var(--color-accent-subtle)',
-                    color: 'var(--color-accent)',
-                  }}
-                >
-                  {t('presets.imported')}: {importedJsonName}
-                </span>
-              )}
+          <div className="flex flex-col gap-1">
+            <div className="flex h-6 items-center justify-between gap-2">
+              <h3
+                className="shrink-0 whitespace-nowrap text-xs font-semibold tracking-tight"
+                style={{ color: 'var(--color-foreground)' }}
+              >
+                {t('presets.builtInTitle')}
+              </h3>
+              <div className="inline-flex items-center gap-1.5 min-w-0">
+                {activeBuiltIn && (
+                  <span
+                    className="text-[11px] font-semibold truncate"
+                    style={{ color: activeBuiltIn.previewColors.accent }}
+                  >
+                    {t(activeBuiltIn.nameKey as TranslationKey)}
+                  </span>
+                )}
+                {!activePresetId && importedJsonName && (
+                  <span
+                    title={`${t('presets.importedFrom')}: ${importedJsonName}`}
+                    className="max-w-[160px] truncate px-1.5 py-0.5 font-mono-code text-[10px] font-semibold"
+                    style={{
+                      backgroundColor: 'var(--color-accent-subtle)',
+                      color: 'var(--color-accent)',
+                    }}
+                  >
+                    {t('presets.imported')}: {importedJsonName}
+                  </span>
+                )}
+              </div>
             </div>
+            <p className="text-[11px]" style={{ color: 'var(--color-muted-foreground)' }}>
+              {t('presets.builtInHint')}
+            </p>
           </div>
-          <p className="text-[11px]" style={{ color: 'var(--color-muted-foreground)' }}>
-            {t('presets.builtInHint')}
-          </p>
 
           <div className="flex items-center gap-2">
             <button
