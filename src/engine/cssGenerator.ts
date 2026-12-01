@@ -23,6 +23,10 @@ import {
   buildRoleCss,
   buildSpecialEventCss,
 } from './css/rolesAndEvents';
+import {
+  buildCardComposerCss,
+  collectComposerFontFamilies,
+} from './css/cardComposer';
 
 export {
   buildBorderRadiusCss,
@@ -51,15 +55,24 @@ export function generateYouTubeChatCss(config: ChatThemeConfig): string {
     ].join('\n'),
   ];
 
+  const importedFonts = new Set<string>();
   if (typography.fontSource === 'google') {
+    importedFonts.add(safeFont.toLowerCase());
     parts.push(`@import url('${buildGoogleFontImportUrl(safeFont)}');`);
   }
   if (
     useSeparateAuthorFont &&
     (typography.authorFontSource ?? 'google') === 'google' &&
-    safeAuthorFont.toLowerCase() !== safeFont.toLowerCase()
+    !importedFonts.has(safeAuthorFont.toLowerCase())
   ) {
+    importedFonts.add(safeAuthorFont.toLowerCase());
     parts.push(`@import url('${buildGoogleFontImportUrl(safeAuthorFont)}');`);
+  }
+  for (const elFont of collectComposerFontFamilies(config.cardComposer)) {
+    if (!importedFonts.has(elFont.toLowerCase())) {
+      importedFonts.add(elFont.toLowerCase());
+      parts.push(`@import url('${buildGoogleFontImportUrl(elFont)}');`);
+    }
   }
 
   const hideSelectors: string[] = [];
@@ -67,18 +80,36 @@ export function generateYouTubeChatCss(config: ChatThemeConfig): string {
     hideSelectors.push('yt-live-chat-header-renderer');
   }
   if (layout.hideInput) {
-    hideSelectors.push('#input-panel', 'yt-live-chat-message-input-renderer');
+    hideSelectors.push(
+      '#input-panel',
+      '#panel-pages',
+      'yt-live-chat-message-input-renderer',
+      'yt-live-chat-message-renderer'
+    );
   }
   if (layout.hideTicker) {
     hideSelectors.push('yt-live-chat-ticker-renderer');
   }
+  if (layout.hideHeader || layout.hideTicker) {
+    hideSelectors.push('yt-live-chat-renderer #separator');
+  }
   if (layout.hidePinned) {
-    hideSelectors.push('#pinned-message', 'yt-live-chat-banner-manager', 'yt-live-chat-banner-renderer');
+    hideSelectors.push(
+      '#pinned-message',
+      'yt-live-chat-banner-manager',
+      'yt-live-chat-banner-renderer',
+      'yt-live-chat-docked-message',
+      '#docked-messages'
+    );
   }
   if (layout.hideSystemMessages !== false) {
     hideSelectors.push(
       'yt-live-chat-viewer-engagement-message-renderer',
-      'yt-live-chat-mode-change-message-renderer'
+      'yt-live-chat-mode-change-message-renderer',
+      'ytls-widget-overlay-manager',
+      'yt-live-chat-toast-renderer',
+      '#inline-toast-container',
+      '#overlay-toast-container'
     );
   }
 
@@ -184,6 +215,35 @@ yt-live-chat-author-chip #chat-badges:empty {
   const containerGradient = layout.useGradientBg
     ? `linear-gradient(${layout.gradientAngle ?? 135}deg, ${containerBg}, ${hexToRgba(layout.gradientColor2 ?? '#132A27', layout.containerBgOpacity)})`
     : null;
+
+  const surfaceBgImages: string[] = [];
+  const surfaceBgSizes: string[] = [];
+  if (!hasImageFill && layout.surfacePattern && layout.surfacePattern !== 'none') {
+    if (layout.surfacePattern === 'dots') {
+      surfaceBgImages.push('radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px)');
+      surfaceBgSizes.push('8px 8px');
+    } else if (layout.surfacePattern === 'grid') {
+      surfaceBgImages.push(
+        'linear-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px)',
+        'linear-gradient(90deg, rgba(255, 255, 255, 0.12) 1px, transparent 1px)'
+      );
+      surfaceBgSizes.push('10px 10px', '10px 10px');
+    } else if (layout.surfacePattern === 'stripes') {
+      surfaceBgImages.push(
+        'repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.12) 0px, rgba(255, 255, 255, 0.12) 4px, transparent 4px, transparent 8px)'
+      );
+      surfaceBgSizes.push('auto');
+    } else if (layout.surfacePattern === 'scanline') {
+      surfaceBgImages.push(
+        'repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0px, rgba(0, 0, 0, 0.22) 1px, transparent 1px, transparent 3px)'
+      );
+      surfaceBgSizes.push('auto');
+    }
+  }
+  if (!hasImageFill && containerGradient) {
+    surfaceBgImages.push(containerGradient);
+    surfaceBgSizes.push('100% 100%');
+  }
   const borderRule =
     layout.borderWidth > 0
       ? `${layout.borderWidth}px ${layout.borderStyle} ${sanitizeCssColor(layout.borderColor, '#27272A')}`
@@ -206,8 +266,13 @@ yt-live-chat-author-chip #chat-badges:empty {
           `  background-position: center !important;`,
           `  background-repeat: no-repeat !important;`,
         ]
-      : containerGradient
-        ? [`  background-image: ${containerGradient} !important;`]
+      : surfaceBgImages.length > 0
+        ? [
+            `  background-image: ${surfaceBgImages.join(', ')} !important;`,
+            ...(surfaceBgSizes.some((s) => s !== 'auto' && s !== '100% 100%')
+              ? [`  background-size: ${surfaceBgSizes.join(', ')} !important;`]
+              : []),
+          ]
         : []),
     ...(hasImageFrame
       ? [
@@ -322,8 +387,12 @@ yt-live-chat-text-message-renderer #message {
   display: ${!isHorizontal && (layout.maxMessageLines ?? 0) > 0 ? '-webkit-box' : layout.messageLayout === 'stacked' ? 'block' : 'inline'} !important;
   ${!isHorizontal && (layout.maxMessageLines ?? 0) > 0 ? `-webkit-line-clamp: ${layout.maxMessageLines} !important;\n  -webkit-box-orient: vertical !important;\n  overflow: hidden !important;\n  ` : ''}font-size: ${typography.messageSize}px !important;
   font-weight: ${typography.messageWeight} !important;
-  ${typography.messageItalic ? 'font-style: italic !important;\n  ' : ''}${letterSpacingVal !== 0 ? `letter-spacing: ${letterSpacingVal}px !important;\n  ` : ''}line-height: ${typography.lineHeight} !important;
-  color: ${sanitizeCssColor(typography.messageColor, '#F4F4F5')} !important;
+  ${typography.messageItalic ? 'font-style: italic !important;\n  ' : ''}${typography.textAlign && typography.textAlign !== 'left' ? `text-align: ${typography.textAlign} !important;\n  ` : ''}${letterSpacingVal !== 0 ? `letter-spacing: ${letterSpacingVal}px !important;\n  ` : ''}line-height: ${typography.lineHeight} !important;
+  ${
+    typography.textGradientEnabled
+      ? `background-image: linear-gradient(${Math.round(Math.max(0, Math.min(360, typography.textGradientAngle ?? 90)))}deg, ${sanitizeCssColor(typography.messageColor, '#F4F4F5')}, ${sanitizeCssColor(typography.textGradientColor2, '#5EEAD4')}) !important;\n  -webkit-background-clip: text !important;\n  background-clip: text !important;\n  -webkit-text-fill-color: transparent !important;\n  color: transparent !important;`
+      : `color: ${sanitizeCssColor(typography.messageColor, '#F4F4F5')} !important;`
+  }
   text-shadow: ${messageTextShadow} !important;
   word-break: break-word !important;
   margin: 0 !important;
@@ -367,22 +436,31 @@ yt-live-chat-text-message-renderer #author-photo img {
   }
 
   if (!avatarAndMeta.showBadges) {
-    avatarLines.push(`yt-live-chat-author-chip #chat-badges {\n  display: none !important;\n}`);
+    avatarLines.push(`yt-live-chat-author-chip #chat-badges,
+yt-live-chat-author-chip #prepend-chat-badges,
+yt-live-chat-text-message-renderer #before-content-buttons {
+  display: none !important;
+}`);
   } else {
-    avatarLines.push(`yt-live-chat-author-chip #chat-badges {
+    avatarLines.push(`yt-live-chat-author-chip #chat-badges,
+yt-live-chat-author-chip #prepend-chat-badges {
   display: inline-flex !important;
   align-items: center !important;
   gap: 4px !important;
   margin: 0 !important;
 }
 
-yt-live-chat-author-chip #chat-badges yt-live-chat-author-badge-renderer {
+yt-live-chat-author-chip #chat-badges yt-live-chat-author-badge-renderer,
+yt-live-chat-author-chip #prepend-chat-badges yt-live-chat-author-badge-renderer {
   margin: 0 !important;
 }
 
 yt-live-chat-author-chip #chat-badges yt-live-chat-author-badge-renderer,
 yt-live-chat-author-chip #chat-badges img,
-yt-live-chat-author-chip #chat-badges svg {
+yt-live-chat-author-chip #chat-badges svg,
+yt-live-chat-author-chip #prepend-chat-badges yt-live-chat-author-badge-renderer,
+yt-live-chat-author-chip #prepend-chat-badges img,
+yt-live-chat-author-chip #prepend-chat-badges svg {
   width: ${avatarAndMeta.badgeSize}px !important;
   height: ${avatarAndMeta.badgeSize}px !important;
 }`);
@@ -543,6 +621,32 @@ yt-live-chat-paid-sticker-renderer #sticker img {
   }
   if (keyframeBlocks.length > 0) {
     parts.push(keyframeBlocks.join('\n\n'));
+  }
+
+  const composerCss = buildCardComposerCss(config.cardComposer);
+  if (composerCss) {
+    parts.push(composerCss);
+  }
+
+  if (layout.paletteCycleEnabled && Array.isArray(layout.paletteCycleColors) && layout.paletteCycleColors.length >= 2) {
+    const cycleColors = layout.paletteCycleColors
+      .slice(0, 6)
+      .map((c) => sanitizeCssColor(c, '#1B1726'));
+    const count = cycleColors.length;
+    const composerUsesMsgBox = Boolean(config.cardComposer?.regular?.elements?.message?.box?.enabled);
+    const effectiveOpacity = composerUsesMsgBox
+      ? (config.cardComposer?.regular?.elements?.message?.box?.bgOpacity ?? 92)
+      : layout.containerBgOpacity > 0
+        ? layout.containerBgOpacity
+        : 92;
+    const cycleRules = cycleColors.map((hex, idx) => {
+      const bg = hexToRgba(hex, effectiveOpacity);
+      const selector = composerUsesMsgBox
+        ? `yt-live-chat-item-list-renderer #items > yt-live-chat-text-message-renderer:nth-child(${count}n+${idx + 1}) #message`
+        : `yt-live-chat-item-list-renderer #items > yt-live-chat-text-message-renderer:nth-child(${count}n+${idx + 1})`;
+      return `${selector} {\n  background-color: ${bg} !important;\n}`;
+    });
+    parts.push(`/* Palette Row Cycling */\n${cycleRules.join('\n')}`);
   }
 
   const trimmedCustom = customCss.trim();

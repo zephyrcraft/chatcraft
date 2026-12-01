@@ -1,10 +1,21 @@
 import { DEFAULT_THEME_CONFIG } from '../data/presets';
+import { CARD_COMPOSER_CARDS } from '../engine/css/cardComposer';
 import { sanitizeCssColor as sanitizeColor, sanitizeOptionalCssColor as sanitizeOptionalColor } from './colorValidation';
 import { sanitizeCssImageUrl } from './imageCodec';
-import type { ChatThemeConfig, RoleStyleConfig, SavedPreset, SpecialEventConfig } from '../types/theme';
+import type {
+  CardComposerCardConfig,
+  CardComposerConfig,
+  CardComposerElementConfig,
+  CardComposerElementId,
+  ChatThemeConfig,
+  RoleStyleConfig,
+  SavedPreset,
+  SpecialEventConfig,
+} from '../types/theme';
 
 const ACTIVE_CONFIG_KEY = 'chatcraft_active_config_v3';
 const SAVED_PRESETS_KEY = 'chatcraft_saved_presets';
+const BUILT_IN_OVERRIDES_KEY = 'chatcraft_builtin_preset_overrides_v1';
 export const TOUR_COMPLETED_KEY = 'chatcraft_tour_completed_v1';
 const MAX_JSON_IMPORT_CHARS = 2 * 1024 * 1024; // 2 MB cap for JSON imports
 const MAX_CUSTOM_CSS_CHARS = 50_000; // 50 KB cap for custom CSS
@@ -16,7 +27,7 @@ const CHAT_DIRECTIONS = ['bottom-up', 'top-down'] as const;
 const INLINE_SEPARATORS = ['none', 'colon', 'dash', 'arrow', 'dot'] as const;
 const CARD_IMAGE_MODES = ['fill', 'frame'] as const;
 const BORDER_STYLES = ['solid', 'dashed', 'dotted'] as const;
-const BORDER_RADIUS_STYLES = ['uniform', 'bubble-bl', 'bubble-br', 'bubble-tl', 'diagonal', 'custom'] as const;
+const BORDER_RADIUS_STYLES = ['square', 'uniform', 'bubble-bl', 'bubble-br', 'bubble-tl', 'diagonal', 'custom'] as const;
 const SHADOW_PRESETS = ['none', 'soft', 'hard', 'neon'] as const;
 const FONT_SOURCES = ['google', 'custom'] as const;
 const AUTHOR_TRANSFORMS = ['none', 'uppercase', 'lowercase', 'capitalize'] as const;
@@ -142,6 +153,270 @@ function mergeEvent(base: SpecialEventConfig, incoming: unknown): SpecialEventCo
   };
 }
 
+const COMPOSER_MODES = ['anchored', 'flow'] as const;
+const COMPOSER_ANCHOR_X = ['left', 'center', 'right'] as const;
+const COMPOSER_ANCHOR_Y = ['top', 'bottom'] as const;
+const COMPOSER_TEXT_ALIGNS = ['left', 'center', 'right'] as const;
+const COMPOSER_SHADOW_PRESETS = ['none', 'hard', 'soft', 'neon'] as const;
+const COMPOSER_CORNER_STYLES = ['square', 'uniform', 'bubble-bl', 'bubble-br', 'bubble-tl', 'diagonal', 'custom'] as const;
+const COMPOSER_BORDER_STYLES = ['solid', 'dashed', 'dotted'] as const;
+const COMPOSER_MOTIONS = ['none', 'float', 'pulse', 'wiggle', 'glow', 'shimmer'] as const;
+const COMPOSER_PATTERNS = ['none', 'dots', 'grid', 'stripes', 'scanline'] as const;
+const COMPOSER_MEDIA_SHAPES = ['auto', 'circle', 'rounded', 'square', 'hex'] as const;
+
+function sanitizeComposerAffix(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const cleaned = value.replace(/["'\\\r\n]/g, '').slice(0, 6);
+  return cleaned.length > 0 ? cleaned : undefined;
+}
+
+function sanitizeCardComposer(incoming: unknown): CardComposerConfig | undefined {
+  if (!isRecord(incoming)) return undefined;
+  const result: CardComposerConfig = {};
+  let hasAny = false;
+
+  for (const cardMeta of CARD_COMPOSER_CARDS) {
+    const rawCard = incoming[cardMeta.kind];
+    if (!isRecord(rawCard)) continue;
+    const rawElements = isRecord(rawCard.elements) ? rawCard.elements : {};
+
+    const cleanElements: Partial<Record<CardComposerElementId, CardComposerElementConfig>> = {};
+    let hasElements = false;
+
+    for (const elMeta of cardMeta.elements) {
+      const rawEl = rawElements[elMeta.id];
+      if (!isRecord(rawEl)) continue;
+
+      const sanitizedMode = sanitizeEnum(rawEl.mode, COMPOSER_MODES, elMeta.defaultMode);
+      const isTwoSectionEvent = cardMeta.kind === 'superchat' || cardMeta.kind === 'membership';
+      const minX = sanitizedMode === 'flow' ? 0 : -400;
+      const maxX = sanitizedMode === 'flow' ? 600 : 400;
+      const minY = sanitizedMode === 'flow' ? (isTwoSectionEvent ? -400 : 0) : -400;
+      const maxY = sanitizedMode === 'flow' ? 1080 : 400;
+
+      const cleanEl: CardComposerElementConfig = {
+        mode: sanitizedMode,
+        anchorX: sanitizeEnum(rawEl.anchorX, COMPOSER_ANCHOR_X, 'left'),
+        anchorY: sanitizeEnum(rawEl.anchorY, COMPOSER_ANCHOR_Y, 'top'),
+        x: Math.round(clampNumber(rawEl.x, minX, maxX, 0)),
+        y: Math.round(clampNumber(rawEl.y, minY, maxY, 0)),
+        rotate: Math.round(clampNumber(rawEl.rotate, -180, 180, 0)),
+        scale: Math.round(clampNumber(rawEl.scale, 0.25, 3, 1) * 100) / 100,
+        skewX: Math.round(clampNumber(rawEl.skewX, -45, 45, 0)),
+        skewY: Math.round(clampNumber(rawEl.skewY, -45, 45, 0)),
+        zIndex: Math.round(clampNumber(rawEl.zIndex, -10, 50, 0)),
+      };
+
+      if (rawEl.opacity !== undefined) {
+        const clampedOpacity = Math.round(clampNumber(rawEl.opacity, 0, 100, 100));
+        if (clampedOpacity < 100) {
+          cleanEl.opacity = clampedOpacity;
+        }
+      }
+
+      if (rawEl.motion !== undefined) {
+        const sanitizedMotion = sanitizeEnum(rawEl.motion, COMPOSER_MOTIONS, 'none');
+        if (sanitizedMotion !== 'none') {
+          cleanEl.motion = sanitizedMotion;
+        }
+      }
+
+      if (typeof rawEl.entranceDelayMs === 'number' && Number.isFinite(rawEl.entranceDelayMs) && rawEl.entranceDelayMs > 0) {
+        cleanEl.entranceDelayMs = Math.round(clampNumber(rawEl.entranceDelayMs, 0, 400, 0));
+      }
+
+      if (elMeta.supportsTextBox) {
+        if (rawEl.textAlign !== undefined) {
+          cleanEl.textAlign = sanitizeEnum(rawEl.textAlign, COMPOSER_TEXT_ALIGNS, 'left');
+        }
+        const textColor = sanitizeOptionalColor(rawEl.textColor, undefined);
+        if (textColor !== undefined) {
+          cleanEl.textColor = textColor;
+        }
+        if (rawEl.textGradient === true) {
+          cleanEl.textGradient = true;
+          cleanEl.textGradientColor2 = sanitizeColor(rawEl.textGradientColor2, '#5EEAD4');
+          cleanEl.textGradientAngle = Math.round(clampNumber(rawEl.textGradientAngle, 0, 360, 90));
+        }
+        if (typeof rawEl.textOutlineWidth === 'number' && Number.isFinite(rawEl.textOutlineWidth) && rawEl.textOutlineWidth > 0) {
+          cleanEl.textOutlineWidth = Math.round(clampNumber(rawEl.textOutlineWidth, 0, 4, 0));
+          cleanEl.textOutlineColor = sanitizeColor(rawEl.textOutlineColor, '#000000');
+        }
+        if (rawEl.textGlowEnabled === true) {
+          cleanEl.textGlowEnabled = true;
+          cleanEl.textGlowColor = sanitizeColor(rawEl.textGlowColor, '#5EEAD4');
+        }
+        if (typeof rawEl.fontFamily === 'string' && rawEl.fontFamily.trim()) {
+          const cleanFont = sanitizeFontName(rawEl.fontFamily, '');
+          if (cleanFont) {
+            cleanEl.fontFamily = cleanFont;
+          }
+        }
+        if (typeof rawEl.fontSize === 'number' && Number.isFinite(rawEl.fontSize) && rawEl.fontSize > 0) {
+          cleanEl.fontSize = Math.round(clampNumber(rawEl.fontSize, 10, 42, 14));
+        }
+        if (typeof rawEl.fontWeight === 'number' && Number.isFinite(rawEl.fontWeight) && rawEl.fontWeight > 0) {
+          cleanEl.fontWeight = Math.round(clampNumber(rawEl.fontWeight, 400, 900, 600));
+        }
+        if (typeof rawEl.lineHeight === 'number' && Number.isFinite(rawEl.lineHeight) && rawEl.lineHeight > 0) {
+          cleanEl.lineHeight = Math.round(clampNumber(rawEl.lineHeight, 1, 2.2, 1.4) * 100) / 100;
+        }
+        if (typeof rawEl.letterSpacing === 'number' && Number.isFinite(rawEl.letterSpacing) && rawEl.letterSpacing !== 0) {
+          cleanEl.letterSpacing = Math.round(clampNumber(rawEl.letterSpacing, -2, 8, 0) * 10) / 10;
+        }
+        if (rawEl.textTransform !== undefined) {
+          const tt = sanitizeEnum(rawEl.textTransform, AUTHOR_TRANSFORMS, 'none');
+          if (tt !== 'none') {
+            cleanEl.textTransform = tt;
+          }
+        }
+        if (rawEl.italic === true) {
+          cleanEl.italic = true;
+        }
+        if (rawEl.uppercase === true) {
+          cleanEl.uppercase = true;
+        }
+        const prefix = sanitizeComposerAffix(rawEl.prefix);
+        if (prefix !== undefined) {
+          cleanEl.prefix = prefix;
+        }
+        const suffix = sanitizeComposerAffix(rawEl.suffix);
+        if (suffix !== undefined) {
+          cleanEl.suffix = suffix;
+        }
+        if (isRecord(rawEl.box)) {
+          const rawCorners = isRecord(rawEl.box.borderRadiusCorners)
+            ? rawEl.box.borderRadiusCorners
+            : null;
+          cleanEl.box = {
+            enabled: sanitizeBool(rawEl.box.enabled, false),
+            bgColor: sanitizeColor(rawEl.box.bgColor, '#1E2128'),
+            bgOpacity: Math.round(clampNumber(rawEl.box.bgOpacity, 0, 100, 95)),
+            ...(rawEl.box.useGradient !== undefined
+              ? { useGradient: sanitizeBool(rawEl.box.useGradient, false) }
+              : {}),
+            ...(rawEl.box.gradientColor2 !== undefined
+              ? { gradientColor2: sanitizeColor(rawEl.box.gradientColor2, '#5EEAD4') }
+              : {}),
+            ...(rawEl.box.gradientAngle !== undefined
+              ? { gradientAngle: Math.round(clampNumber(rawEl.box.gradientAngle, 0, 360, 135)) }
+              : {}),
+            ...(rawEl.box.pattern !== undefined
+              ? { pattern: sanitizeEnum(rawEl.box.pattern, COMPOSER_PATTERNS, 'none') }
+              : {}),
+            paddingX: Math.round(clampNumber(rawEl.box.paddingX, 0, 48, 10)),
+            paddingY: Math.round(clampNumber(rawEl.box.paddingY, 0, 48, 4)),
+            borderWidth: Math.round(clampNumber(rawEl.box.borderWidth, 0, 8, 1)),
+            ...(rawEl.box.borderStyle !== undefined
+              ? { borderStyle: sanitizeEnum(rawEl.box.borderStyle, COMPOSER_BORDER_STYLES, 'solid') }
+              : {}),
+            borderColor: sanitizeColor(rawEl.box.borderColor, '#EAE7DF'),
+            ...(typeof rawEl.box.accentLeftWidth === 'number' && rawEl.box.accentLeftWidth > 0
+              ? {
+                  accentLeftWidth: Math.round(clampNumber(rawEl.box.accentLeftWidth, 0, 12, 0)),
+                  accentLeftColor: sanitizeColor(rawEl.box.accentLeftColor, '#5EEAD4'),
+                }
+              : {}),
+            ...(typeof rawEl.box.accentRightWidth === 'number' && rawEl.box.accentRightWidth > 0
+              ? {
+                  accentRightWidth: Math.round(clampNumber(rawEl.box.accentRightWidth, 0, 12, 0)),
+                  accentRightColor: sanitizeColor(rawEl.box.accentRightColor, '#5EEAD4'),
+                }
+              : {}),
+            borderRadius: Math.round(clampNumber(rawEl.box.borderRadius, 0, 32, 0)),
+            ...(rawEl.box.borderRadiusStyle !== undefined
+              ? {
+                  borderRadiusStyle: sanitizeEnum(
+                    rawEl.box.borderRadiusStyle,
+                    COMPOSER_CORNER_STYLES,
+                    'uniform'
+                  ),
+                }
+              : {}),
+            ...(rawCorners
+              ? {
+                  borderRadiusCorners: {
+                    tl: Math.round(clampNumber(rawCorners.tl, 0, 32, 0)),
+                    tr: Math.round(clampNumber(rawCorners.tr, 0, 32, 0)),
+                    br: Math.round(clampNumber(rawCorners.br, 0, 32, 0)),
+                    bl: Math.round(clampNumber(rawCorners.bl, 0, 32, 0)),
+                  },
+                }
+              : {}),
+            ...(rawEl.box.shadowPreset !== undefined
+              ? { shadowPreset: sanitizeEnum(rawEl.box.shadowPreset, COMPOSER_SHADOW_PRESETS, 'none') }
+              : {}),
+            ...(rawEl.box.shadowColor !== undefined
+              ? { shadowColor: sanitizeColor(rawEl.box.shadowColor, '#000000') }
+              : {}),
+            ...(rawEl.box.backdropBlur !== undefined
+              ? { backdropBlur: Math.round(clampNumber(rawEl.box.backdropBlur, 0, 24, 0)) }
+              : {}),
+          };
+        }
+      } else if (isRecord(rawEl.media)) {
+        const shape = sanitizeEnum(rawEl.media.shape, COMPOSER_MEDIA_SHAPES, 'auto');
+        const ringWidth = Math.round(clampNumber(rawEl.media.ringWidth, 0, 6, 0));
+        const glowEnabled = sanitizeBool(rawEl.media.glowEnabled, false);
+        if (shape !== 'auto' || ringWidth > 0 || glowEnabled) {
+          cleanEl.media = {
+            ...(shape !== 'auto' ? { shape } : {}),
+            ...(ringWidth > 0
+              ? {
+                  ringWidth,
+                  ringColor: sanitizeColor(rawEl.media.ringColor, '#5EEAD4'),
+                }
+              : {}),
+            ...(glowEnabled
+              ? {
+                  glowEnabled: true,
+                  glowColor: sanitizeColor(rawEl.media.glowColor, '#5EEAD4'),
+                }
+              : {}),
+          };
+        }
+      }
+
+      cleanElements[elMeta.id] = cleanEl;
+      hasElements = true;
+    }
+
+    const cardWidth =
+      typeof rawCard.cardWidth === 'number' && Number.isFinite(rawCard.cardWidth)
+        ? Math.round(clampNumber(rawCard.cardWidth, 160, 1920, 360))
+        : undefined;
+    const cardMinHeight =
+      typeof rawCard.cardMinHeight === 'number' && Number.isFinite(rawCard.cardMinHeight)
+        ? Math.round(clampNumber(rawCard.cardMinHeight, 32, 1080, 64))
+        : undefined;
+    const headerMinHeight =
+      typeof rawCard.headerMinHeight === 'number' && Number.isFinite(rawCard.headerMinHeight)
+        ? Math.round(clampNumber(rawCard.headerMinHeight, 24, 400, 48))
+        : undefined;
+
+    if (
+      hasElements ||
+      cardWidth !== undefined ||
+      cardMinHeight !== undefined ||
+      headerMinHeight !== undefined
+    ) {
+      const cardConfig: CardComposerCardConfig = {
+        elements: cleanElements,
+      };
+      if (cardWidth !== undefined) cardConfig.cardWidth = cardWidth;
+      if (cardMinHeight !== undefined) cardConfig.cardMinHeight = cardMinHeight;
+      if (headerMinHeight !== undefined) cardConfig.headerMinHeight = headerMinHeight;
+      if (rawCard.allowOverflow !== undefined) {
+        cardConfig.allowOverflow = sanitizeBool(rawCard.allowOverflow, false);
+      }
+      result[cardMeta.kind] = cardConfig;
+      hasAny = true;
+    }
+  }
+
+  return hasAny ? result : undefined;
+}
+
 export function isLikelyConfigObject(value: unknown): value is Record<string, unknown> {
   if (!isRecord(value)) return false;
   return (
@@ -211,6 +486,24 @@ export function mergeWithDefaults(partial: unknown): ChatThemeConfig {
     useGradientBg: sanitizeBool(layoutIn.useGradientBg, base.layout.useGradientBg ?? false),
     gradientColor2: sanitizeColor(layoutIn.gradientColor2, base.layout.gradientColor2 ?? '#132A27'),
     gradientAngle: clampNumber(layoutIn.gradientAngle, 0, 360, base.layout.gradientAngle ?? 135),
+    ...(layoutIn.paletteCycleEnabled !== undefined
+      ? { paletteCycleEnabled: sanitizeBool(layoutIn.paletteCycleEnabled, false) }
+      : {}),
+    ...(Array.isArray(layoutIn.paletteCycleColors)
+      ? {
+          paletteCycleColors: layoutIn.paletteCycleColors
+            .slice(0, 6)
+            .map((c, idx) =>
+              sanitizeColor(
+                c,
+                ['#1B1726', '#132022', '#141B2D', '#231624', '#1E293B', '#271E16'][idx] ?? '#1B1726'
+              )
+            ),
+        }
+      : {}),
+    ...(layoutIn.surfacePattern !== undefined
+      ? { surfacePattern: sanitizeEnum(layoutIn.surfacePattern, COMPOSER_PATTERNS, 'none') }
+      : {}),
     cardImageEnabled: rawCardImageEnabled && Boolean(safeCardImageUrl),
     cardImageMode: sanitizeEnum(layoutIn.cardImageMode, CARD_IMAGE_MODES, base.layout.cardImageMode ?? 'fill'),
     cardImageUrl: safeCardImageUrl,
@@ -275,6 +568,16 @@ export function mergeWithDefaults(partial: unknown): ChatThemeConfig {
     emoteSize: clampNumber(typoIn.emoteSize, 12, 64, base.typography.emoteSize ?? 20),
     lineHeight: clampNumber(typoIn.lineHeight, 1, 3, base.typography.lineHeight),
     messageColor: sanitizeColor(typoIn.messageColor, base.typography.messageColor),
+    ...(typoIn.textAlign !== undefined
+      ? { textAlign: sanitizeEnum(typoIn.textAlign, COMPOSER_TEXT_ALIGNS, 'left') }
+      : {}),
+    ...(typoIn.textGradientEnabled !== undefined
+      ? {
+          textGradientEnabled: sanitizeBool(typoIn.textGradientEnabled, false),
+          textGradientColor2: sanitizeColor(typoIn.textGradientColor2, '#5EEAD4'),
+          textGradientAngle: Math.round(clampNumber(typoIn.textGradientAngle, 0, 360, 90)),
+        }
+      : {}),
     authorTransform: sanitizeEnum(
       typoIn.authorTransform,
       AUTHOR_TRANSFORMS,
@@ -319,6 +622,8 @@ export function mergeWithDefaults(partial: unknown): ChatThemeConfig {
       ? partial.customCss.slice(0, MAX_CUSTOM_CSS_CHARS)
       : base.customCss;
 
+  const cardComposer = sanitizeCardComposer(partial.cardComposer);
+
   return {
     version: 1,
     layout,
@@ -337,6 +642,7 @@ export function mergeWithDefaults(partial: unknown): ChatThemeConfig {
       gift: mergeEvent(base.events.gift, eventsIn.gift),
     },
     animation,
+    ...(cardComposer ? { cardComposer } : {}),
     customCss,
   };
 }
@@ -375,6 +681,7 @@ export function loadSavedPresets(): SavedPreset[] {
         id: item.id as string,
         name: item.name as string,
         updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt : new Date().toISOString(),
+        ...(item.source === 'imported' ? { source: 'imported' as const } : {}),
         config: mergeWithDefaults(item.config),
       }));
   } catch {
@@ -431,7 +738,8 @@ export function exportAllPresetsToJson(presets: SavedPreset[]): string {
 }
 
 export function importAllPresetsFromJson(
-  raw: string
+  raw: string,
+  fallbackName?: string
 ): { ok: true; presets: SavedPreset[]; importedCount: number } | { ok: false; error: string } {
   if (raw.length > MAX_JSON_IMPORT_CHARS) {
     return { ok: false, error: 'Backup file exceeds maximum allowed size.' };
@@ -443,25 +751,48 @@ export function importAllPresetsFromJson(
       : isRecord(parsed) && Array.isArray(parsed.presets)
         ? parsed.presets
         : null;
-    if (!list) {
+
+    let incoming: SavedPreset[] = [];
+
+    if (list) {
+      incoming = list
+        .filter(
+          (item): item is Record<string, unknown> =>
+            isRecord(item) && typeof item.name === 'string' && isLikelyConfigObject(item.config)
+        )
+        .slice(0, MAX_IMPORTED_PRESETS)
+        .map((item) => ({
+          id:
+            typeof item.id === 'string' && item.id.trim()
+              ? item.id.slice(0, 80)
+              : `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          name: (item.name as string).trim().slice(0, 80) || 'Imported Preset',
+          updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt.slice(0, 40) : new Date().toISOString(),
+          source: 'imported' as const,
+          config: mergeWithDefaults(item.config),
+        }));
+    } else if (isRecord(parsed)) {
+      const candidate = isRecord(parsed.config) ? parsed.config : parsed;
+      if (isLikelyConfigObject(candidate)) {
+        const rawName =
+          typeof parsed.name === 'string' && parsed.name.trim()
+            ? parsed.name.trim()
+            : fallbackName?.trim() || 'Imported Preset';
+        incoming = [
+          {
+            id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            name: rawName.slice(0, 80),
+            updatedAt: new Date().toISOString(),
+            source: 'imported' as const,
+            config: mergeWithDefaults(candidate),
+          },
+        ];
+      } else {
+        return { ok: false, error: 'Backup file does not contain valid preset or theme data.' };
+      }
+    } else {
       return { ok: false, error: 'Backup file does not contain a presets array.' };
     }
-
-    const incoming: SavedPreset[] = list
-      .filter(
-        (item): item is Record<string, unknown> =>
-          isRecord(item) && typeof item.name === 'string' && isLikelyConfigObject(item.config)
-      )
-      .slice(0, MAX_IMPORTED_PRESETS)
-      .map((item) => ({
-        id:
-          typeof item.id === 'string' && item.id.trim()
-            ? item.id.slice(0, 80)
-            : `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        name: (item.name as string).trim().slice(0, 80) || 'Imported Preset',
-        updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt.slice(0, 40) : new Date().toISOString(),
-        config: mergeWithDefaults(item.config),
-      }));
 
     if (incoming.length === 0) {
       return { ok: false, error: 'No valid presets found in backup file.' };
@@ -547,4 +878,122 @@ export function resetTourCompleted(): void {
   } catch {
     // Ignore storage quota errors
   }
+}
+
+export function updateSavedPreset(id: string, config: ChatThemeConfig): SavedPreset[] {
+  const existing = loadSavedPresets();
+  const next = existing.map((item) =>
+    item.id === id ? { ...item, updatedAt: new Date().toISOString(), config: mergeWithDefaults(config) } : item
+  );
+  try {
+    localStorage.setItem(SAVED_PRESETS_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors
+  }
+  return next;
+}
+
+export function renameSavedPreset(id: string, newName: string): SavedPreset[] {
+  const trimmed = newName.trim().slice(0, 80);
+  const existing = loadSavedPresets();
+  if (!trimmed) return existing;
+  const next = existing.map((item) =>
+    item.id === id ? { ...item, name: trimmed, updatedAt: new Date().toISOString() } : item
+  );
+  try {
+    localStorage.setItem(SAVED_PRESETS_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors
+  }
+  return next;
+}
+
+export function loadBuiltInOverrides(): Record<string, ChatThemeConfig> {
+  try {
+    const raw = localStorage.getItem(BUILT_IN_OVERRIDES_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) return {};
+    const result: Record<string, ChatThemeConfig> = {};
+    for (const [id, cfg] of Object.entries(parsed)) {
+      if (id === 'youtube-default') continue;
+      if (isLikelyConfigObject(cfg)) {
+        result[id] = mergeWithDefaults(cfg);
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+export function saveBuiltInOverride(
+  presetId: string,
+  config: ChatThemeConfig
+): Record<string, ChatThemeConfig> {
+  const existing = loadBuiltInOverrides();
+  if (presetId === 'youtube-default') return existing;
+  const next: Record<string, ChatThemeConfig> = {
+    ...existing,
+    [presetId]: mergeWithDefaults(config),
+  };
+  try {
+    localStorage.setItem(BUILT_IN_OVERRIDES_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors
+  }
+  return next;
+}
+
+export function restoreBuiltInOverride(presetId: string): Record<string, ChatThemeConfig> {
+  const existing = loadBuiltInOverrides();
+  if (!(presetId in existing)) return existing;
+  const next = { ...existing };
+  delete next[presetId];
+  try {
+    if (Object.keys(next).length === 0) {
+      localStorage.removeItem(BUILT_IN_OVERRIDES_KEY);
+    } else {
+      localStorage.setItem(BUILT_IN_OVERRIDES_KEY, JSON.stringify(next));
+    }
+  } catch {
+    // Ignore storage quota errors
+  }
+  return next;
+}
+
+export function restoreAllBuiltInOverrides(): Record<string, ChatThemeConfig> {
+  try {
+    localStorage.removeItem(BUILT_IN_OVERRIDES_KEY);
+  } catch {
+    // Ignore storage quota errors
+  }
+  return {};
+}
+
+const FAVORITE_PRESETS_KEY = 'chatcraft-favorite-presets-v1';
+
+export function loadFavoritePresets(): string[] {
+  try {
+    const raw = localStorage.getItem(FAVORITE_PRESETS_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((id): id is string => typeof id === 'string' && id.trim().length > 0);
+  } catch {
+    return [];
+  }
+}
+
+export function toggleFavoritePreset(presetId: string): string[] {
+  const existing = loadFavoritePresets();
+  const next = existing.includes(presetId)
+    ? existing.filter((id) => id !== presetId)
+    : [...existing, presetId];
+  try {
+    localStorage.setItem(FAVORITE_PRESETS_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors
+  }
+  return next;
 }

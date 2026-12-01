@@ -95,8 +95,19 @@ export function buildRoleCss(
   if (role.hideBadges) {
     const badgeSel =
       cardSelector === 'yt-live-chat-text-message-renderer'
-        ? 'yt-live-chat-text-message-renderer:not([author-type]) yt-live-chat-author-chip #chat-badges,\nyt-live-chat-text-message-renderer[author-type=""] yt-live-chat-author-chip #chat-badges'
-        : `${cardSelector} yt-live-chat-author-chip #chat-badges`;
+        ? [
+            'yt-live-chat-text-message-renderer:not([author-type]) yt-live-chat-author-chip #chat-badges',
+            'yt-live-chat-text-message-renderer[author-type=""] yt-live-chat-author-chip #chat-badges',
+            'yt-live-chat-text-message-renderer:not([author-type]) yt-live-chat-author-chip #prepend-chat-badges',
+            'yt-live-chat-text-message-renderer[author-type=""] yt-live-chat-author-chip #prepend-chat-badges',
+            'yt-live-chat-text-message-renderer:not([author-type]) #before-content-buttons',
+            'yt-live-chat-text-message-renderer[author-type=""] #before-content-buttons',
+          ].join(',\n')
+        : [
+            `${cardSelector} yt-live-chat-author-chip #chat-badges`,
+            `${cardSelector} yt-live-chat-author-chip #prepend-chat-badges`,
+            `${cardSelector} #before-content-buttons`,
+          ].join(',\n');
     lines.push(`${badgeSel} {`);
     lines.push(`  display: none !important;`);
     lines.push(`}`);

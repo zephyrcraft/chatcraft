@@ -60,14 +60,23 @@ const BRIGHT_SCREEN_RGB: RgbTuple = [255, 255, 255];
  * using WCAG 2.1 contrast ratio with alpha compositing and text-outline protection.
  */
 export function evaluateBrightReadability(config: ChatThemeConfig): ReadabilityResult {
-  const threshold =
-    config.typography.messageSize >= 18 && config.typography.messageWeight >= 700 ? 3.0 : 4.5;
+  const msgEl = config.cardComposer?.regular?.elements.message;
+  const effectiveSize = msgEl?.fontSize ?? config.typography.messageSize;
+  const effectiveWeight = msgEl?.fontWeight ?? config.typography.messageWeight;
+  const threshold = effectiveSize >= 18 && effectiveWeight >= 700 ? 3.0 : 4.5;
 
   const cardRgb = parseHexRgb(config.layout.containerBgColor) ?? [15, 15, 15];
-  const msgRgb = parseHexRgb(config.typography.messageColor) ?? [255, 255, 255];
-  const alpha = (config.layout.containerBgOpacity ?? 0) / 100;
+  const msgRgb =
+    parseHexRgb(msgEl?.textColor ?? config.typography.messageColor) ?? [255, 255, 255];
+  const cardAlpha = (config.layout.containerBgOpacity ?? 0) / 100;
 
-  const effectiveBg = alphaBlend(cardRgb, BRIGHT_SCREEN_RGB, alpha);
+  let effectiveBg = alphaBlend(cardRgb, BRIGHT_SCREEN_RGB, cardAlpha);
+  if (msgEl?.box?.enabled) {
+    const boxRgb = parseHexRgb(msgEl.box.bgColor) ?? [15, 15, 15];
+    const boxAlpha = (msgEl.box.bgOpacity ?? 100) / 100;
+    effectiveBg = alphaBlend(boxRgb, effectiveBg, boxAlpha);
+  }
+
   const directRatio = contrastRatio(msgRgb, effectiveBg);
 
   if (directRatio >= threshold) {
@@ -80,8 +89,10 @@ export function evaluateBrightReadability(config: ChatThemeConfig): ReadabilityR
   }
 
   // If a text outline/stroke is enabled, check whether it separates text from the bright scene
-  if (config.typography.textOutlineWidth >= 1) {
-    const outlineRgb = parseHexRgb(config.typography.textOutlineColor) ?? [0, 0, 0];
+  const outlineWidth = msgEl?.textOutlineWidth ?? config.typography.textOutlineWidth;
+  if (outlineWidth >= 1) {
+    const outlineRgb =
+      parseHexRgb(msgEl?.textOutlineColor ?? config.typography.textOutlineColor) ?? [0, 0, 0];
     const textVsOutline = contrastRatio(msgRgb, outlineRgb);
     const outlineVsBg = contrastRatio(outlineRgb, effectiveBg);
     if (textVsOutline >= 3.0 && outlineVsBg >= 3.0) {

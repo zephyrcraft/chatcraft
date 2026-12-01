@@ -132,6 +132,8 @@ export function resolveCornerRadii(layout: ChatThemeConfig['layout']): {
   const r = Math.max(0, layout.borderRadius);
   const tail = Math.min(2, r);
   switch (layout.borderRadiusStyle ?? 'uniform') {
+    case 'square':
+      return { tl: 0, tr: 0, br: 0, bl: 0 };
     case 'bubble-bl':
       return { tl: r, tr: r, br: r, bl: tail };
     case 'bubble-br':
@@ -159,6 +161,9 @@ export function resolveCornerRadii(layout: ChatThemeConfig['layout']): {
 
 export function buildBorderRadiusCss(layout: ChatThemeConfig['layout']): string {
   const style = layout.borderRadiusStyle ?? 'uniform';
+  if (style === 'square') {
+    return '0px';
+  }
   if (style === 'uniform') {
     return `${layout.borderRadius}px`;
   }
