@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import type { PreviewBackdrop, ViewportSize } from '../../types/theme';
+import { StudioColorPicker } from '../controls/StudioColorPicker';
 import type { SceneMode } from './useSceneLayout';
 
 export type StreamMode = 'off' | '1x' | '2x' | 'raid';
@@ -89,6 +90,9 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
   useEffect(() => {
     if (!openMenu) return;
     const onPointerDown = (e: MouseEvent) => {
+      if ((e.target as HTMLElement | null)?.closest?.('[data-color-picker-popover="true"]')) {
+        return;
+      }
       if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
         setOpenMenu(null);
       }
@@ -387,13 +391,10 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
               <span className="text-[11px]" style={{ color: 'var(--color-muted-foreground)' }}>
                 {t('preview.bgCustom')}
               </span>
-              <input
-                type="color"
-                aria-label={t('preview.backdrop')}
+              <StudioColorPicker
+                ariaLabel={t('preview.backdrop')}
                 value={customBackdropColor}
-                onChange={(e) => onCustomBackdropColorChange(e.target.value)}
-                className="h-8 w-8 border p-0.5 bg-transparent transition-colors hover:border-white/30"
-                style={{ borderColor: 'var(--color-border)' }}
+                onChange={onCustomBackdropColorChange}
               />
             </div>
           )}
@@ -462,10 +463,9 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
           <div className="flex flex-col gap-1">
             {(
               [
-                ['half-height', t('preview.viewportHalfHeight'), 420, 540],
-                ['full-height', t('preview.viewportFullHeight'), 420, 1080],
-                ['horizontal-half', t('preview.viewportHorizontalHalf'), 960, 120],
-                ['horizontal-full', t('preview.viewportHorizontalFull'), 1920, 120],
+                ['standard', t('preview.viewportStandard'), 400, 600],
+                ['compact', t('preview.viewportCompact'), 340, 420],
+                ['chatting', t('preview.viewportChatting'), 450, 760],
                 ['custom', t('preview.customSize'), viewport.width, viewport.height],
               ] as Array<[ViewportSize['preset'], string, number, number]>
             ).map(([presetId, label, w, h]) => {

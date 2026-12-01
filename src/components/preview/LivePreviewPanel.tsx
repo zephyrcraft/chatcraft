@@ -20,6 +20,8 @@ import { exportIframePreviewToPng } from '../../lib/exportPreviewPng';
 import type { ReadabilityResult } from '../../lib/contrast';
 import { useI18n } from '../../i18n/I18nContext';
 import type {
+  CardComposerConfig,
+  CardComposerElementId,
   ChatThemeConfig,
   PreviewBackdrop,
   PreviewMessage,
@@ -31,12 +33,20 @@ import { PreviewMessageBar } from './PreviewMessageBar';
 import { PreviewToolbar, type StreamMode } from './PreviewToolbar';
 import { useSceneLayout } from './useSceneLayout';
 
+const CardComposerStage = React.lazy(() =>
+  import('./CardComposerStage').then((m) => ({ default: m.CardComposerStage }))
+);
+
 export type PreviewCommandType =
   | 'test-message'
   | 'test-exit'
   | 'toggle-stream'
   | 'toggle-raid'
-  | 'test-all-tiers';
+  | 'test-all-tiers'
+  | 'toggle-flash'
+  | 'cycle-scene'
+  | 'export-png'
+  | 'clear-messages';
 
 export interface PreviewCommand {
   type: PreviewCommandType;
@@ -45,6 +55,12 @@ export interface PreviewCommand {
 
 interface LivePreviewPanelProps {
   css: string;
+  config?: ChatThemeConfig;
+  splitComposer?: boolean;
+  composerActiveCard?: PreviewMessageKind;
+  composerSelectedEl?: CardComposerElementId | null;
+  onComposerSelectEl?: (el: CardComposerElementId | null) => void;
+  onCardComposerChange?: (next: CardComposerConfig | undefined) => void;
   messageLayout?: ChatThemeConfig['layout']['messageLayout'];
   chatDirection?: ChatThemeConfig['layout']['chatDirection'];
   previewCommand?: PreviewCommand | null;
@@ -79,6 +95,12 @@ const STREAM_SEQUENCE: PreviewMessageKind[] = [
 
 export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
   css,
+  config,
+  splitComposer = false,
+  composerActiveCard = 'regular',
+  composerSelectedEl = null,
+  onComposerSelectEl,
+  onCardComposerChange,
   messageLayout = 'stacked',
   chatDirection = 'bottom-up',
   previewCommand = null,
@@ -88,6 +110,9 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
   onExportPng,
 }) => {
   const { locale, t } = useI18n();
+  const [splitRatio, setSplitRatio] = useState(50);
+  const [isResizingSplit, setIsResizingSplit] = useState(false);
+  const splitContainerRef = useRef<HTMLDivElement | null>(null);
   const [messages, setMessages] = useState<PreviewMessage[]>(() => [...SAMPLE_MESSAGES]);
   const localizedMessages = useMemo(
     () => messages.map((msg) => localizePreviewMessage(msg, locale)),
@@ -130,13 +155,24 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
 
   const handleSendCustomMessage = (
     role: 'regular' | 'member' | 'moderator' | 'owner',
-    text: string
+    text: string,
+    author?: string
   ) => {
     const base = createSampleMessage(role);
+    const customName = author?.trim();
+    const initials = customName
+      ? customName
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((w) => w[0]?.toUpperCase() ?? '')
+          .join('') || base.avatarInitials
+      : base.avatarInitials;
     setMessages((prev) => [
       ...prev.slice(-49),
       {
         ...base,
+        ...(customName ? { authorName: customName, avatarInitials: initials } : {}),
         message: text,
         messageByLocale: undefined,
       },
@@ -178,7 +214,23 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
       case 'test-all-tiers':
         setMessages((prev) => [...prev.slice(-44), ...createAllSuperChatTiers()]);
         return;
+      case 'toggle-flash':
+        setFlashCheck((v) => !v);
+        return;
+      case 'cycle-scene': {
+        const order: Array<'off' | '16x9' | '9x16'> = ['off', '16x9', '9x16'];
+        const nextIdx = (order.indexOf(layout.sceneMode) + 1) % order.length;
+        layout.selectSceneMode(order[nextIdx]);
+        return;
+      }
+      case 'export-png':
+        void handleExportPng();
+        return;
+      case 'clear-messages':
+        setMessages([]);
+        return;
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewCommand, exitDurationMs]);
 
   useEffect(() => {
@@ -250,14 +302,104 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
         onExportPng={() => void handleExportPng()}
       />
 
-      {/* Main Canvas Stage */}
+      <div
+        ref={splitContainerRef}
+        className="flex flex-1 min-h-0 flex-col xl:flex-row overflow-hidden"
+        style={{ '--split-ratio': `${splitRatio}%` } as React.CSSProperties}
+      >
+        {splitComposer && config && onCardComposerChange && (
+          <>
+            <div
+              className={`flex flex-1 xl:flex-none xl:w-[var(--split-ratio)] xl:min-w-[280px] min-h-[340px] xl:min-h-0 flex-col border-b xl:border-b-0 overflow-hidden ${
+                isResizingSplit ? 'select-none' : ''
+              }`}
+              style={{ borderColor: 'var(--color-border)' }}
+            >
+              <React.Suspense
+                fallback={
+                  <div
+                    className="flex h-full items-center justify-center font-mono-code text-[11px] font-medium tracking-tight animate-pulse"
+                    style={{ color: 'var(--color-muted-foreground)' }}
+                  >
+                    {t('loading.composer')}
+                  </div>
+                }
+              >
+                <CardComposerStage
+                  config={config}
+                  activeCard={composerActiveCard}
+                  selectedEl={composerSelectedEl}
+                  onSelectEl={onComposerSelectEl}
+                  viewportWidth={layout.viewport.width}
+                  viewportHeight={layout.viewport.height}
+                  backdrop={backdrop}
+                  flashCheck={flashCheck}
+                  customBackdropColor={customBackdropColor}
+                  backdropImageUrl={backdropImageUrl}
+                  onCardComposerChange={onCardComposerChange}
+                />
+              </React.Suspense>
+            </div>
+
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize component and preview panels"
+              aria-valuenow={Math.round(splitRatio)}
+              aria-valuemin={30}
+              aria-valuemax={70}
+              title="Drag to resize · Double-click to reset"
+              onDoubleClick={() => setSplitRatio(50)}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                setIsResizingSplit(true);
+                e.currentTarget.setPointerCapture(e.pointerId);
+              }}
+              onPointerMove={(e) => {
+                if (!isResizingSplit || !splitContainerRef.current) return;
+                const rect = splitContainerRef.current.getBoundingClientRect();
+                if (rect.width <= 0) return;
+                const minPct = Math.max(30, (280 / rect.width) * 100);
+                const maxPct = Math.min(70, 100 - (280 / rect.width) * 100);
+                const rawPct = ((e.clientX - rect.left) / rect.width) * 100;
+                setSplitRatio(Math.max(minPct, Math.min(maxPct, rawPct)));
+              }}
+              onPointerUp={(e) => {
+                setIsResizingSplit(false);
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                  e.currentTarget.releasePointerCapture(e.pointerId);
+                }
+              }}
+              onPointerCancel={() => setIsResizingSplit(false)}
+              className="group relative hidden xl:flex w-1.5 shrink-0 cursor-col-resize items-center justify-center border-x transition-colors"
+              style={{
+                backgroundColor: isResizingSplit ? 'var(--color-accent-subtle)' : 'var(--color-background)',
+                borderColor: isResizingSplit ? 'var(--color-accent)' : 'var(--color-border)',
+              }}
+            >
+              <span
+                className="h-8 w-0.5 transition-colors group-hover:bg-[var(--color-accent)]"
+                style={{
+                  backgroundColor: isResizingSplit ? 'var(--color-accent)' : 'var(--color-border)',
+                }}
+              />
+            </div>
+          </>
+        )}
+
+        <div
+          className={`flex flex-1 min-w-0 xl:min-w-[280px] min-h-0 flex-col overflow-hidden ${
+            isResizingSplit ? 'pointer-events-none select-none' : ''
+          }`}
+        >
+          {/* Main Canvas Stage */}
       <div
         ref={layout.stageRef}
         onPointerDown={layout.handleStagePointerDown}
         onPointerMove={layout.handleStagePointerMove}
         onPointerUp={layout.handleStagePointerUp}
         onPointerCancel={layout.handleStagePointerUp}
-        className={`relative flex-1 flex items-center justify-center p-3 overflow-hidden transition-colors duration-200 ${flashCheck ? '' : stageClass} ${
+        className={`@container relative flex-1 flex items-center justify-center p-3 overflow-hidden transition-colors duration-200 ${flashCheck ? '' : stageClass} ${
           layout.isFullscreen ? 'fixed inset-0 z-50 h-screen w-screen' : 'min-h-[460px] lg:min-h-0'
         } ${layout.panMode ? 'cursor-grab active:cursor-grabbing' : ''}`}
         style={
@@ -281,7 +423,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
         {readability && !readability.readable && (
           <div
             role="status"
-            className="pointer-events-none absolute top-2.5 left-1/2 z-20 -translate-x-1/2 inline-flex max-w-[92%] items-center gap-1.5 border px-2.5 py-1 text-[11px] font-medium shadow-md"
+            className="pointer-events-none absolute top-3 left-1/2 z-20 -translate-x-1/2 inline-flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 border px-2.5 py-1 text-[11px] font-medium shadow-md"
             style={{
               backgroundColor: 'rgba(17, 19, 22, 0.92)',
               borderColor: '#F59E0B',
@@ -299,7 +441,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
         {flashCheck && readability?.readable && (
           <div
             role="status"
-            className="pointer-events-none absolute top-2.5 left-1/2 z-20 -translate-x-1/2 inline-flex items-center gap-1.5 border px-2.5 py-1 text-[11px] font-semibold shadow-md"
+            className="pointer-events-none absolute top-3 left-1/2 z-20 -translate-x-1/2 inline-flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 border px-2.5 py-1 text-[11px] font-semibold shadow-md"
             style={{
               backgroundColor: 'rgba(17, 19, 22, 0.92)',
               borderColor: 'var(--color-success)',
@@ -522,33 +664,33 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
           </div>
         )}
 
-        {/* Bottom-Left OBS Pill Badge */}
-        <span
-          data-pet-ledge="obs-badge"
-          data-pet-bowl="true"
-          className="font-mono-code pointer-events-none absolute bottom-3 left-3 z-10 inline-flex h-11 items-center gap-2 border px-2.5 sm:px-3 text-[11px] font-semibold shadow-lg backdrop-blur-md whitespace-nowrap"
-          style={{
-            backgroundColor: 'color-mix(in srgb, var(--color-card) 90%, transparent)',
-            borderColor: 'var(--color-border)',
-            color: 'var(--color-foreground)',
-          }}
-        >
-          <span className="hidden xl:inline">OBS Browser Source · </span>
-          {layout.viewport.width} × {layout.viewport.height} px
-        </span>
+        {/* Bottom HUD Bar: OBS Badge + Canvas Navigation Controls (container-aware, never overlaps) */}
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex flex-wrap items-end justify-between gap-2">
+          <span
+            data-pet-ledge="obs-badge"
+            data-pet-bowl="true"
+            className="font-mono-code pointer-events-none inline-flex h-11 shrink-0 items-center gap-2 border px-2.5 @[480px]:px-3 text-[11px] font-semibold shadow-lg backdrop-blur-md whitespace-nowrap"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--color-card) 90%, transparent)',
+              borderColor: 'var(--color-border)',
+              color: 'var(--color-foreground)',
+            }}
+          >
+            <span className="hidden @[480px]:inline">OBS Browser Source · </span>
+            {layout.viewport.width} × {layout.viewport.height} px
+          </span>
 
-        {/* Bottom-Right Canvas Navigation Controls */}
-        <div
-          data-canvas-controls="true"
-          data-pet-ledge="canvas-nav"
-          aria-label="Canvas Navigation Controls"
-          onPointerDown={(e) => e.stopPropagation()}
-          className="absolute bottom-3 right-3 z-10 inline-flex h-11 items-center gap-1 border p-1 shadow-lg backdrop-blur-md"
-          style={{
-            backgroundColor: 'color-mix(in srgb, var(--color-card) 90%, transparent)',
-            borderColor: 'var(--color-border)',
-          }}
-        >
+          <div
+            data-canvas-controls="true"
+            data-pet-ledge="canvas-nav"
+            aria-label="Canvas Navigation Controls"
+            onPointerDown={(e) => e.stopPropagation()}
+            className="pointer-events-auto ml-auto inline-flex h-11 shrink-0 items-center gap-1 border p-1 shadow-lg backdrop-blur-md"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--color-card) 90%, transparent)',
+              borderColor: 'var(--color-border)',
+            }}
+          >
           <button
             type="button"
             aria-label={t('preview.panMode')}
@@ -625,6 +767,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
             )}
           </button>
+          </div>
         </div>
       </div>
 
@@ -636,6 +779,8 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
         onSendCustomMessage={handleSendCustomMessage}
         onClearMessages={() => setMessages([])}
       />
+        </div>
+      </div>
     </section>
   );
 };

@@ -17,7 +17,11 @@ const TRIGGER_DOT_COLORS: Record<PreviewMessageKind, string> = {
 export interface PreviewMessageBarProps {
   onAppendMessage: (kind: PreviewMessageKind) => void;
   onStressTest: () => void;
-  onSendCustomMessage: (role: 'regular' | 'member' | 'moderator' | 'owner', text: string) => void;
+  onSendCustomMessage: (
+    role: 'regular' | 'member' | 'moderator' | 'owner',
+    text: string,
+    author?: string
+  ) => void;
   onClearMessages: () => void;
 }
 
@@ -31,6 +35,7 @@ export const PreviewMessageBar: React.FC<PreviewMessageBarProps> = ({
   const [customComposerOpen, setCustomComposerOpen] = useState(false);
   const [customMsgRole, setCustomMsgRole] = useState<'regular' | 'member' | 'moderator' | 'owner'>('regular');
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const [customMsgAuthor, setCustomMsgAuthor] = useState('');
   const [customMsgText, setCustomMsgText] = useState('');
   const roleMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -64,7 +69,7 @@ export const PreviewMessageBar: React.FC<PreviewMessageBarProps> = ({
     e.preventDefault();
     const text = customMsgText.trim();
     if (!text) return;
-    onSendCustomMessage(customMsgRole, text);
+    onSendCustomMessage(customMsgRole, text, customMsgAuthor.trim() || undefined);
     setCustomMsgText('');
   };
 
@@ -154,6 +159,19 @@ export const PreviewMessageBar: React.FC<PreviewMessageBarProps> = ({
               </div>
             )}
           </div>
+          <input
+            type="text"
+            value={customMsgAuthor}
+            onChange={(e) => setCustomMsgAuthor(e.target.value)}
+            placeholder={t('preview.customMsgAuthorPlaceholder')}
+            aria-label={t('preview.customMsgAuthorPlaceholder')}
+            className="h-8 w-28 sm:w-32 shrink-0 border px-2 text-xs"
+            style={{
+              backgroundColor: 'var(--color-input-bg)',
+              borderColor: 'var(--color-border)',
+              color: 'var(--color-foreground)',
+            }}
+          />
           <input
             type="text"
             value={customMsgText}
@@ -248,22 +266,22 @@ export const PreviewMessageBar: React.FC<PreviewMessageBarProps> = ({
           onClick={() => setCustomComposerOpen((v) => !v)}
           aria-pressed={customComposerOpen}
           title={t('preview.customMsgPlaceholder')}
-          className={`shrink-0 inline-flex h-8 items-center gap-1.5 border px-2.5 text-[11px] font-medium transition-colors duration-150 ${
+          className={`shrink-0 inline-flex h-8 items-center gap-1.5 whitespace-nowrap border px-2.5 text-[11px] font-medium transition-colors duration-150 ${
             customComposerOpen
               ? 'border-[var(--color-secondary)] bg-[var(--color-secondary-subtle)] text-[var(--color-secondary)] font-semibold'
               : 'border-[var(--color-border)] bg-[var(--color-muted)] text-[var(--color-foreground)] hover:bg-white/[0.08] hover:border-white/25'
           }`}
         >
-          <MessageSquarePlus className="h-3 w-3" aria-hidden="true" />
+          <MessageSquarePlus className="h-3 w-3 shrink-0" aria-hidden="true" />
           {t('preview.customMsgToggle')}
         </button>
 
         <button
           type="button"
           onClick={onClearMessages}
-          className="shrink-0 inline-flex h-8 items-center gap-1 px-2 text-[11px] font-medium text-[var(--color-muted-foreground)] transition-colors duration-150 hover:bg-red-500/12 hover:text-[var(--color-destructive)]"
+          className="shrink-0 inline-flex h-8 items-center gap-1 whitespace-nowrap px-2 text-[11px] font-medium text-[var(--color-muted-foreground)] transition-colors duration-150 hover:bg-red-500/12 hover:text-[var(--color-destructive)]"
         >
-          <Trash2 className="h-3 w-3" aria-hidden="true" />
+          <Trash2 className="h-3 w-3 shrink-0" aria-hidden="true" />
           {t('preview.clear')}
         </button>
       </div>

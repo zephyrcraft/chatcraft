@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { ChatThemeConfig, ViewportSize } from '../../types/theme';
 
+export const VERTICAL_SAFE_ZONE_TOP = 160;
+export const VERTICAL_SAFE_ZONE_BOTTOM = 300;
+const VERTICAL_SAFE_BOTTOM_Y = 1920 - VERTICAL_SAFE_ZONE_BOTTOM;
+
 export type SceneMode = 'off' | '16x9' | '9x16';
 
 export interface UseSceneLayoutOptions {
@@ -14,8 +18,8 @@ export function useSceneLayout({
 }: UseSceneLayoutOptions) {
   const [viewport, setViewport] = useState<ViewportSize>(() =>
     messageLayout === 'horizontal'
-      ? { width: 960, height: 120, preset: 'horizontal-half' }
-      : { width: 420, height: 540, preset: 'half-height' }
+      ? { width: 960, height: 120, preset: 'custom' }
+      : { width: 400, height: 600, preset: 'standard' }
   );
   const prevLayoutRef = useRef<ChatThemeConfig['layout']['messageLayout']>(messageLayout);
 
@@ -26,14 +30,14 @@ export function useSceneLayout({
 
     if (messageLayout === 'horizontal') {
       setViewport((cur) =>
-        cur.preset === 'half-height' || cur.preset === 'full-height'
-          ? { width: 960, height: 120, preset: 'horizontal-half' }
+        cur.preset === 'standard' || cur.preset === 'compact' || cur.preset === 'chatting'
+          ? { width: 960, height: 120, preset: 'custom' }
           : cur
       );
     } else if (prev === 'horizontal') {
       setViewport((cur) =>
-        cur.preset === 'horizontal-half' || cur.preset === 'horizontal-full'
-          ? { width: 420, height: 540, preset: 'half-height' }
+        cur.preset === 'custom' && cur.width === 960 && cur.height === 120
+          ? { width: 400, height: 600, preset: 'standard' }
           : cur
       );
     }
@@ -114,8 +118,8 @@ export function useSceneLayout({
   const selectSceneMode = (mode: SceneMode) => {
     setSceneMode(mode);
     if (mode === '9x16') {
-      setChatPos({ x: 48, y: 1020 });
-      setWebcamPos({ x: 640, y: 200 });
+      setChatPos({ x: 48, y: Math.max(VERTICAL_SAFE_ZONE_TOP, VERTICAL_SAFE_BOTTOM_Y - viewport.height) });
+      setWebcamPos({ x: 640, y: VERTICAL_SAFE_ZONE_TOP });
     }
   };
 
@@ -183,10 +187,12 @@ export function useSceneLayout({
       let guideY: number | null = null;
 
       if (!e.altKey) {
-        const wx = Math.min(webcamPos.x, Math.max(0, 1920 - r.originW));
-        const wy = Math.min(webcamPos.y, Math.max(0, 1080 - r.originH));
-        const cx = Math.min(chatPos.x, Math.max(0, 1920 - viewport.width));
-        const cy = Math.min(chatPos.y, Math.max(0, 1080 - viewport.height));
+        const canvasW = sceneMode === '9x16' ? 1080 : 1920;
+        const canvasH = sceneMode === '9x16' ? 1920 : 1080;
+        const wx = Math.min(webcamPos.x, Math.max(0, canvasW - r.originW));
+        const wy = Math.min(webcamPos.y, Math.max(0, canvasH - r.originH));
+        const cx = Math.min(chatPos.x, Math.max(0, canvasW - viewport.width));
+        const cy = Math.min(chatPos.y, Math.max(0, canvasH - viewport.height));
         const cw = viewport.width;
         const ch = viewport.height;
 
@@ -210,11 +216,15 @@ export function useSceneLayout({
         addWidthCandidate(cw, wx + cw);
         addWidthCandidate(cx - wx, cx);
         addWidthCandidate(cx + cw - wx, cx + cw);
-        addWidthCandidate(1920 - wx, 1920);
+        addWidthCandidate(canvasW - wx, canvasW);
         addHeightCandidate(ch, wy + ch);
         addHeightCandidate(cy - wy, cy);
         addHeightCandidate(cy + ch - wy, cy + ch);
-        addHeightCandidate(1080 - wy, 1080);
+        addHeightCandidate(canvasH - wy, canvasH);
+        if (sceneMode === '9x16') {
+          addHeightCandidate(VERTICAL_SAFE_ZONE_TOP - wy, VERTICAL_SAFE_ZONE_TOP);
+          addHeightCandidate(VERTICAL_SAFE_BOTTOM_Y - wy, VERTICAL_SAFE_BOTTOM_Y);
+        }
 
         if (candidates.length > 0) {
           candidates.sort((a, b) => a.dist - b.dist);
@@ -279,6 +289,12 @@ export function useSceneLayout({
             { h: wy - cy, guide: wy },
             { h: wy + wh - cy, guide: wy + wh },
             { h: canvasH - cy, guide: canvasH },
+            ...(sceneMode === '9x16'
+              ? [
+                  { h: VERTICAL_SAFE_ZONE_TOP - cy, guide: VERTICAL_SAFE_ZONE_TOP },
+                  { h: VERTICAL_SAFE_BOTTOM_Y - cy, guide: VERTICAL_SAFE_BOTTOM_Y },
+                ]
+              : []),
           ];
           let bestHDist = SNAP + 1;
           for (const c of hCandidates) {
@@ -412,6 +428,14 @@ export function useSceneLayout({
         { pos: oy + oh - h, guide: oy + oh },
         { pos: 0, guide: 0 },
         { pos: maxH, guide: sceneCanvasH },
+        ...(isVerticalScene
+          ? [
+              { pos: VERTICAL_SAFE_ZONE_TOP, guide: VERTICAL_SAFE_ZONE_TOP },
+              { pos: VERTICAL_SAFE_ZONE_TOP - h, guide: VERTICAL_SAFE_ZONE_TOP },
+              { pos: VERTICAL_SAFE_BOTTOM_Y - h, guide: VERTICAL_SAFE_BOTTOM_Y },
+              { pos: VERTICAL_SAFE_BOTTOM_Y, guide: VERTICAL_SAFE_BOTTOM_Y },
+            ]
+          : []),
       ];
       let bestYDist = SNAP + 1;
       for (const c of yCandidates) {

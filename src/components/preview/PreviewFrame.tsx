@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useI18n } from '../../i18n/I18nContext';
 import type { PreviewMessage } from '../../types/theme';
 
 interface PreviewFrameProps {
@@ -14,7 +15,7 @@ interface PreviewFrameProps {
   disablePointerEvents?: boolean;
 }
 
-const BASE_IFRAME_CSS = `
+export const BASE_IFRAME_CSS = `
   * { box-sizing: border-box; }
   html, body {
     margin: 0;
@@ -300,7 +301,7 @@ function createAvatarImg(doc: Document, color: string, initials: string): HTMLIm
   return img;
 }
 
-function buildMessageNode(doc: Document, msg: PreviewMessage): HTMLElement {
+export function buildMessageNode(doc: Document, msg: PreviewMessage): HTMLElement {
   if (msg.kind === 'superchat') {
     const el = doc.createElement('yt-live-chat-paid-message-renderer');
     el.dataset.msgId = msg.id;
@@ -459,7 +460,10 @@ function buildMessageNode(doc: Document, msg: PreviewMessage): HTMLElement {
     const content = doc.createElement('div');
     content.id = 'content';
     content.style.backgroundColor = msg.bodyBg ?? '#16A34A';
-    content.textContent = msg.message;
+    const bodyMsg = doc.createElement('div');
+    bodyMsg.id = 'message';
+    bodyMsg.textContent = msg.message;
+    content.appendChild(bodyMsg);
 
     card.appendChild(header);
     card.appendChild(content);
@@ -533,6 +537,7 @@ export const PreviewFrame: React.FC<PreviewFrameProps> = React.memo(({
   isDragging = false,
   disablePointerEvents = false,
 }) => {
+  const { t } = useI18n();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [loaded, setLoaded] = useState(false);
 
@@ -613,10 +618,10 @@ export const PreviewFrame: React.FC<PreviewFrameProps> = React.memo(({
         {!loaded && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 flex items-center justify-center text-[11px] font-mono-code"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono-code text-[11px] font-medium tracking-tight animate-pulse"
             style={{ color: 'var(--color-muted-foreground)' }}
           >
-            Loading preview...
+            {t('loading.preview')}
           </div>
         )}
         <iframe
