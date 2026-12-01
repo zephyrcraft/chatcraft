@@ -27,6 +27,7 @@ Thumbs.db
 
 # Internal Docs, Design Notes & AI Agent Tooling
 docs/
+GLOSSARY.md
 design-system/
 .agents/
 skills-lock.json

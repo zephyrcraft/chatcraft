@@ -493,7 +493,7 @@ const en = {
     'Pick any of the 8 chat cards, drag layers to reorder them, then fine-tune position, rotation, typography, box surface, and motion right here.',
   'tour.step2Title': 'Live Preview & OBS Canvas',
   'tour.step2Body':
-    'Swap the background or drop in a screenshot of your game, match your OBS size, test a busy raid, or save a PNG.',
+    'Swap the background or drop in a screenshot of your game, compare side-by-side with YouTube Default, match your OBS size, test a busy raid, or save a PNG.',
   'tour.step3Title': 'Message Simulator',
   'tour.step3Body':
     'Send sample messages from any role, try Super Chats, run a Stress Test, or type your own message to see how it looks live.',

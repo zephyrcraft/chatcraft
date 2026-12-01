@@ -2,6 +2,21 @@
   "name": "chatcraft",
   "private": true,
   "version": "1.0.0",
+  "description": "Browser-based CSS studio for styling YouTube Live Chat overlays in OBS Studio.",
+  "license": "MIT",
+  "homepage": "https://trychatcraft.vercel.app/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zephyrcraft/chatcraft.git"
+  },
+  "keywords": [
+    "youtube",
+    "live-chat",
+    "obs",
+    "css-generator",
+    "overlay",
+    "streaming"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite",

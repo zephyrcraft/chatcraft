@@ -493,7 +493,7 @@ export const idTranslations: Record<TranslationKey, string> = {
     'Pilih salah satu dari 8 jenis kartu chat, geser urutan layer, lalu atur posisi, rotasi, tipografi, tampilan kotak, hingga animasi langsung dari panel ini.',
   'tour.step2Title': 'Live Preview & Ukuran OBS',
   'tour.step2Body':
-    'Ganti latar atau pasang screenshot game kamu, samakan ukuran dengan OBS, coba mode rame (Raid), atau simpan jadi PNG.',
+    'Ganti latar atau pasang screenshot game kamu, bandingkan berdampingan dengan YouTube Default, samakan ukuran dengan OBS, coba mode rame (Raid), atau simpan jadi PNG.',
   'tour.step3Title': 'Simulasi Pesan',
   'tour.step3Body':
     'Kirim contoh pesan dari tiap peran, tes Super Chat, Uji Ekstrem, atau ketik pesan sendiri buat lihat hasilnya langsung.',

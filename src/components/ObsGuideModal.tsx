@@ -72,12 +72,11 @@ export const ObsGuideModal: React.FC<ObsGuideModalProps> = ({
             type="button"
             onClick={handleCopyTemplate}
             aria-label={t('guide.copyUrlTemplate')}
-            className="inline-flex items-center h-8 gap-2 border-l px-3 text-[11px] font-semibold transition-colors shrink-0 hover:bg-white/[0.08]"
-            style={{
-              borderColor: 'var(--color-border)',
-              backgroundColor: copiedUrl ? 'var(--color-accent)' : 'var(--color-muted)',
-              color: copiedUrl ? 'var(--color-on-accent)' : 'var(--color-foreground)',
-            }}
+            className={`inline-flex items-center h-8 gap-2 border-l border-[var(--color-border)] px-3 text-xs font-semibold transition-colors duration-150 shrink-0 ${
+              copiedUrl
+                ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)]'
+                : 'bg-[var(--color-muted)] text-[var(--color-foreground)] hover:bg-white/[0.09]'
+            }`}
           >
             {copiedUrl ? (
               <>
