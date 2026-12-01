@@ -7,7 +7,7 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Cookie, Eye, EyeOff, Footprints, Moon, Pause, Sun } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   PET_BED_HEIGHT,
@@ -25,6 +25,36 @@ import {
   type PetSnackKind,
 } from './onyxFennecSprites';
 import { loadPetState, savePetState, type PetMode } from './petStorage';
+import { PetContextMenu } from './PetContextMenu';
+import {
+  AUTO_BUBBLE_COOLDOWN_MS,
+  CURIOUS_HOVER_DELAY_MS,
+  EDGE_PADDING,
+  FALL_GRAVITY,
+  FAST_CURSOR_COOLDOWN_MS,
+  INACTIVITY_EAT_MS,
+  INACTIVITY_SLEEP_MS,
+  JUMP_MAX_MS,
+  JUMP_MIN_MS,
+  MAX_THROW_SPEED,
+  QUIPS,
+  WALL_PADDING,
+  YAWN_DURATION_MS,
+  clamp,
+  findSupportingLedge,
+  getFloorY,
+  getFoodBowlSpot,
+  getInitialCoords,
+  getPetBedSpot,
+  getVisibleLedges,
+  isCuriousTarget,
+  pickClearSpotOnLedge,
+  type ClimbState,
+  type DescentState,
+  type DroppedSnack,
+  type JumpArc,
+  type PetLedge,
+} from './petPhysics';
 
 export type StudioPetEventType =
   | 'copy-success'
@@ -48,232 +78,6 @@ interface StudioPetOverlayProps {
   onHiddenChange?: (hidden: boolean) => void;
 }
 
-interface PetLedge {
-  id: string;
-  left: number;
-  right: number;
-  y: number;
-}
-
-interface JumpArc {
-  startX: number;
-  startY: number;
-  endX: number;
-  endY: number;
-  ctrlY: number;
-  startAt: number;
-  durationMs: number;
-  targetLedgeId: string;
-}
-
-interface ClimbState {
-  side: 'left' | 'right';
-  targetY: number;
-  phase: 'to-wall' | 'climbing' | 'peeking';
-  peekUntil: number;
-}
-
-interface DescentState {
-  kind: 'walk-off' | 'climb-down';
-  side: 'left' | 'right';
-  edgeX: number;
-  targetY: number;
-  phase: 'to-edge' | 'climbing-down';
-}
-
-interface DroppedSnack {
-  kind: PetSnackKind;
-  x: number;
-  y: number;
-  vy: number;
-  groundY: number;
-  landed: boolean;
-  userTriggered: boolean;
-}
-
-const INACTIVITY_EAT_MS = 30_000;
-const INACTIVITY_SLEEP_MS = 45_000;
-const YAWN_DURATION_MS = 1_600;
-const AUTO_BUBBLE_COOLDOWN_MS = 20_000;
-const FAST_CURSOR_COOLDOWN_MS = 12_000;
-const CURIOUS_HOVER_DELAY_MS = 1_800;
-const FLOOR_MARGIN = 6;
-const EDGE_PADDING = 52;
-const WALL_PADDING = 30;
-const FALL_GRAVITY = 1000;
-const JUMP_MIN_MS = 800;
-const JUMP_MAX_MS = 1000;
-const MAX_THROW_SPEED = 900;
-
-const QUIPS = {
-  id: {
-    pet: ['Yip! ~', 'Halo, aku Onyx!', 'Selamat datang di rumahku!', 'Kuping radar aktif!', 'Jangan lupa minum~'],
-    copySuccess: ['CSS siap ke OBS!', 'Gas live!', 'Mantap bos!'],
-    copyError: ['Eh gagal copy!', 'Coba lagi ya!'],
-    presetChange: ['Gaya baru nih!', 'Ooh keren!'],
-    reset: ['Mulai ulang!', 'Fresh lagi~'],
-    surprised: ['Whoa!', 'Kaget!'],
-    eat: ['Nyam! Enak!', 'Kriuk! Makasih~', 'Minta lagi dong!'],
-    dizzy: ['Aduh pusing...', 'Bintang-bintang~', 'Ughh...'],
-  },
-  en: {
-    pet: ['Yip! ~', "Hi, I'm Onyx!", 'Welcome to my studio!', 'Radar ears on!', 'Stay hydrated~'],
-    copySuccess: ['OBS ready!', 'Go live!', 'Nice style!'],
-    copyError: ['Copy failed!', 'Oops, try again!'],
-    presetChange: ['Fresh look!', 'Ooh nice preset!'],
-    reset: ['Fresh start!', 'Back to default~'],
-    surprised: ['Whoa!', 'Startled!'],
-    eat: ['Nom nom!', 'Crunchy! Thanks~', 'Yummy!'],
-    dizzy: ['So dizzy...', 'Seeing stars~', 'Oof...'],
-  },
-} as const;
-
-function clamp(val: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, val));
-}
-
-function getFloorY(): number {
-  return Math.max(PET_CANVAS_HEIGHT, window.innerHeight - FLOOR_MARGIN);
-}
-
-function getPetBedSpot(): { x: number; y: number } | null {
-  const el = document.querySelector<HTMLElement>('[data-pet-bed="true"]');
-  if (!el) return null;
-  const rect = el.getBoundingClientRect();
-  if (rect.width < 64 || rect.height < 20) return null;
-  const y = Math.round(rect.top);
-  if (y < PET_CANVAS_HEIGHT - 12 || y > window.innerHeight) return null;
-  return {
-    x: Math.round(rect.left + rect.width / 2),
-    y,
-  };
-}
-
-function getFoodBowlSpot(): { x: number; y: number } | null {
-  const el = document.querySelector<HTMLElement>('[data-pet-bowl="true"]');
-  if (!el) return null;
-  const rect = el.getBoundingClientRect();
-  if (rect.width < 90 || rect.height < 20) return null;
-  const y = Math.round(rect.top);
-  if (y < PET_CANVAS_HEIGHT - 12 || y > window.innerHeight) return null;
-  return {
-    x: Math.round(rect.left + rect.width / 2),
-    y,
-  };
-}
-
-function getVisibleLedges(): PetLedge[] {
-  const vw = window.innerWidth;
-  const floorY = getFloorY();
-  const ledges: PetLedge[] = [
-    {
-      id: 'floor',
-      left: EDGE_PADDING,
-      right: Math.max(EDGE_PADDING, vw - EDGE_PADDING),
-      y: floorY,
-    },
-  ];
-
-  const nodes = document.querySelectorAll<HTMLElement>('[data-pet-ledge]');
-  nodes.forEach((el, idx) => {
-    const rect = el.getBoundingClientRect();
-    // Allow 1px thin horizontal dividers (e.g. sidebar-divider) as well as cards/panels
-    if (rect.width < 60 || rect.height < 1) return;
-    const y = Math.round(rect.top);
-    // Keep headroom so the Fennec's tall ears stay inside the viewport
-    if (y < PET_CANVAS_HEIGHT - 10 || y > floorY - 12) return;
-
-    // If inside a scrollable tabpanel (e.g. PresetGallery), ensure top edge is visible
-    const scrollPanel = el.closest<HTMLElement>('[role="tabpanel"]');
-    if (scrollPanel) {
-      const panelRect = scrollPanel.getBoundingClientRect();
-      if (y < panelRect.top + 8 || y > panelRect.bottom - 4) return;
-    }
-
-    const inset = Math.min(20, Math.round(rect.width * 0.16));
-    const left = clamp(Math.round(rect.left) + inset, WALL_PADDING, Math.max(WALL_PADDING, vw - WALL_PADDING));
-    const right = clamp(Math.round(rect.right) - inset, WALL_PADDING, Math.max(WALL_PADDING, vw - WALL_PADDING));
-    if (right - left < 24) return;
-    ledges.push({
-      id: `${el.dataset.petLedge || 'ledge'}-${idx}`,
-      left,
-      right,
-      y,
-    });
-  });
-
-  return ledges;
-}
-
-function findSupportingLedge(x: number, y: number, ledges: PetLedge[]): PetLedge | null {
-  for (const ledge of ledges) {
-    if (Math.abs(ledge.y - y) <= 12 && x >= ledge.left - 18 && x <= ledge.right + 18) {
-      return ledge;
-    }
-  }
-  return null;
-}
-
-const INTERACTIVE_CONTROL_SELECTOR =
-  'button, a, input, select, textarea, [role="button"], [role="tab"]';
-
-function isSpotOverInteractiveControl(x: number, y: number): boolean {
-  if (typeof document === 'undefined' || typeof document.elementsFromPoint !== 'function') {
-    return false;
-  }
-  const sampleY = clamp(
-    Math.round(y - PET_CANVAS_HEIGHT * 0.45),
-    0,
-    Math.max(0, window.innerHeight - 1)
-  );
-  for (const dx of [0, -18, 18]) {
-    const sampleX = clamp(Math.round(x + dx), 0, Math.max(0, window.innerWidth - 1));
-    const stack = document.elementsFromPoint(sampleX, sampleY);
-    for (const el of stack) {
-      if (!(el instanceof HTMLElement)) continue;
-      if (el.closest('[data-testid^="studio-pet-"]')) continue;
-      if (el.closest(INTERACTIVE_CONTROL_SELECTOR)) return true;
-      break;
-    }
-  }
-  return false;
-}
-
-function pickClearSpotOnLedge(
-  ledge: PetLedge,
-  preferredX: number,
-  avoidButtons: boolean
-): number {
-  const clamped = clamp(preferredX, ledge.left, ledge.right);
-  if (!avoidButtons || !isSpotOverInteractiveControl(clamped, ledge.y)) {
-    return clamped;
-  }
-  const span = ledge.right - ledge.left;
-  if (span <= 24) return clamped;
-  for (let delta = 28; delta <= span; delta += 28) {
-    const leftCandidate = clamp(clamped - delta, ledge.left, ledge.right);
-    if (!isSpotOverInteractiveControl(leftCandidate, ledge.y)) return leftCandidate;
-    const rightCandidate = clamp(clamped + delta, ledge.left, ledge.right);
-    if (!isSpotOverInteractiveControl(rightCandidate, ledge.y)) return rightCandidate;
-  }
-  return clamped;
-}
-
-function getInitialCoords(storedX: number | null, storedY: number | null): { x: number; y: number } {
-  const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
-  const floorY = typeof window !== 'undefined' ? getFloorY() : 600;
-  const defaultX = clamp(vw - 140, EDGE_PADDING, Math.max(EDGE_PADDING, vw - EDGE_PADDING));
-  return {
-    x: storedX !== null ? clamp(storedX, EDGE_PADDING, Math.max(EDGE_PADDING, vw - EDGE_PADDING)) : defaultX,
-    y: storedY !== null ? clamp(storedY, PET_CANVAS_HEIGHT, floorY) : floorY,
-  };
-}
-
-function isCuriousTarget(el: EventTarget | null): HTMLElement | null {
-  if (!(el instanceof HTMLElement)) return null;
-  if (el.matches('input[type="range"]')) return el;
-  return el.closest<HTMLElement>('[data-pet-curious]');
-}
 
 export const StudioPetOverlay: React.FC<StudioPetOverlayProps> = ({
   suppressed = false,
@@ -1787,80 +1591,18 @@ export const StudioPetOverlay: React.FC<StudioPetOverlayProps> = ({
           </div>
 
           {/* Right-click Context Menu: pointer-events-auto */}
+          {/* Right-click Context Menu: pointer-events-auto */}
           {menuPos && (
-            <div
-              data-pet-menu
-              role="menu"
-              className="pointer-events-auto fixed w-44 border py-1 text-xs shadow-2xl"
-              style={{
-                left: `${menuPos.x}px`,
-                top: `${menuPos.y}px`,
-                backgroundColor: 'var(--color-card)',
-                borderColor: 'var(--color-border)',
-                color: 'var(--color-foreground)',
-              }}
-            >
-              <button
-                type="button"
-                role="menuitem"
-                onClick={handleFeedOnyx}
-                className="flex w-full items-center gap-2 p-2 text-left transition-colors hover:bg-white/10"
-              >
-                <Cookie className="h-3.5 w-3.5" style={{ color: 'var(--color-muted-foreground)' }} aria-hidden="true" />
-                <span>{labels.feed}</span>
-              </button>
-
-              <button
-                type="button"
-                role="menuitem"
-                onClick={toggleMode}
-                className="flex w-full items-center gap-2 p-2 text-left transition-colors hover:bg-white/[0.06]"
-              >
-                {mode === 'roam' ? (
-                  <>
-                    <Pause className="h-3.5 w-3.5" style={{ color: 'var(--color-muted-foreground)' }} aria-hidden="true" />
-                    <span>{labels.stay}</span>
-                  </>
-                ) : (
-                  <>
-                    <Footprints className="h-3.5 w-3.5" style={{ color: 'var(--color-muted-foreground)' }} aria-hidden="true" />
-                    <span>{labels.roam}</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                role="menuitem"
-                onClick={toggleSleep}
-                className="flex w-full items-center gap-2 p-2 text-left transition-colors hover:bg-white/[0.06]"
-              >
-                {isSleepingUi ? (
-                  <>
-                    <Sun className="h-3.5 w-3.5" style={{ color: 'var(--color-muted-foreground)' }} aria-hidden="true" />
-                    <span>{labels.wake}</span>
-                  </>
-                ) : (
-                  <>
-                    <Moon className="h-3.5 w-3.5" style={{ color: 'var(--color-muted-foreground)' }} aria-hidden="true" />
-                    <span>{labels.sleep}</span>
-                  </>
-                )}
-              </button>
-
-              <div className="my-1 h-px w-full" style={{ backgroundColor: 'var(--color-border)' }} />
-
-              <button
-                type="button"
-                role="menuitem"
-                onClick={handleHidePet}
-                className="flex w-full items-center gap-2 p-2 text-left transition-colors hover:bg-white/10"
-                style={{ color: 'var(--color-muted-foreground)' }}
-              >
-                <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{labels.hide}</span>
-              </button>
-            </div>
+            <PetContextMenu
+              menuPos={menuPos}
+              mode={mode}
+              isSleepingUi={isSleepingUi}
+              labels={labels}
+              onFeed={handleFeedOnyx}
+              onToggleMode={toggleMode}
+              onToggleSleep={toggleSleep}
+              onHide={handleHidePet}
+            />
           )}
         </>
       )}
