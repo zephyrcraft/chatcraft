@@ -5,7 +5,7 @@ import { I18nProvider } from '../../i18n/I18nContext';
 import { OnboardingTour } from '../OnboardingTour';
 
 describe('OnboardingTour', () => {
-  it('walks through welcome card and all 5 spotlight steps, supporting Back and Done', async () => {
+  it('walks through welcome card and all 6 spotlight steps, supporting Back and Done', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     const onBeforeStep = vi.fn();
@@ -24,12 +24,15 @@ describe('OnboardingTour', () => {
     expect(onBeforeStep).toHaveBeenCalledWith('control-panel');
 
     await user.click(screen.getByRole('button', { name: /Next|Lanjut/i }));
-    expect(dialog).toHaveAttribute('data-tour-step', 'preview-toolbar');
+    expect(dialog).toHaveAttribute('data-tour-step', 'component-composer');
 
     await user.click(screen.getByRole('button', { name: /Back|Kembali/i }));
     expect(dialog).toHaveAttribute('data-tour-step', 'control-panel');
 
     await user.click(screen.getByRole('button', { name: /Next|Lanjut/i }));
+    await user.click(screen.getByRole('button', { name: /Next|Lanjut/i }));
+    expect(dialog).toHaveAttribute('data-tour-step', 'preview-toolbar');
+
     await user.click(screen.getByRole('button', { name: /Next|Lanjut/i }));
     expect(dialog).toHaveAttribute('data-tour-step', 'preview-message-bar');
 
@@ -57,7 +60,7 @@ describe('OnboardingTour', () => {
     expect(dialog).toHaveAttribute('data-tour-step', 'control-panel');
 
     await user.keyboard('{ArrowRight}');
-    expect(dialog).toHaveAttribute('data-tour-step', 'preview-toolbar');
+    expect(dialog).toHaveAttribute('data-tour-step', 'component-composer');
 
     await user.keyboard('{ArrowLeft}');
     expect(dialog).toHaveAttribute('data-tour-step', 'control-panel');

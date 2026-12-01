@@ -23,9 +23,9 @@ describe('ControlPanel', () => {
       </I18nProvider>
     );
 
-    const broadcastBtn = screen.getByRole('button', { name: /Broadcast Slate/i });
-    await user.click(broadcastBtn);
-    expect(onSelectPreset).toHaveBeenCalledWith('esports-hud', expect.objectContaining({ version: 1 }));
+    const cozyBtn = screen.getByRole('button', { name: /Cozy Talk/i });
+    await user.click(cozyBtn);
+    expect(onSelectPreset).toHaveBeenCalledWith('cozy-talk', expect.objectContaining({ version: 1 }));
   });
 
   it('switches to Typography tab and updates customCss via Custom CSS tab', async () => {

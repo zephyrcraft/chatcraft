@@ -7,11 +7,17 @@ import {
   exportConfigToJson,
   importAllPresetsFromJson,
   loadActiveConfig,
+  loadBuiltInOverrides,
   loadSavedPresets,
   mergeWithDefaults,
   parseImportedJson,
+  renameSavedPreset,
+  restoreAllBuiltInOverrides,
+  restoreBuiltInOverride,
   saveActiveConfig,
+  saveBuiltInOverride,
   saveCustomPreset,
+  updateSavedPreset,
 } from '../storage';
 
 describe('urlCodec and storage', () => {
@@ -243,6 +249,283 @@ describe('urlCodec and storage', () => {
           expect(merged.animation[k as keyof typeof merged.animation]).toEqual(v);
         }
       }
+    }
+  });
+
+  it('persists, shares, and sanitizes cardComposer overrides across all 8 cards', () => {
+    const withComposer = {
+      ...DEFAULT_THEME_CONFIG,
+      cardComposer: {
+        regular: {
+          allowOverflow: true,
+          elements: {
+            author: {
+              mode: 'anchored' as const,
+              anchorX: 'center' as const,
+              anchorY: 'top' as const,
+              x: 12,
+              y: -8,
+              rotate: -10,
+              scale: 1.25,
+              skewX: -6,
+              skewY: 2,
+              zIndex: 5,
+            },
+          },
+        },
+        gift: {
+          allowOverflow: true,
+          elements: {
+            giftIcon: {
+              mode: 'anchored' as const,
+              anchorX: 'right' as const,
+              anchorY: 'bottom' as const,
+              x: -4,
+              y: -4,
+              rotate: 15,
+              scale: 1.5,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 3,
+            },
+          },
+        },
+      },
+    };
+
+    saveActiveConfig(withComposer);
+    const loaded = loadActiveConfig();
+    expect(loaded.cardComposer?.regular?.elements.author?.anchorX).toBe('center');
+    expect(loaded.cardComposer?.regular?.elements.author?.rotate).toBe(-10);
+    expect(loaded.cardComposer?.gift?.elements.giftIcon?.scale).toBe(1.5);
+
+    const decoded = decodeConfigFromHash(`#${encodeConfigToHash(withComposer)}`);
+    expect(decoded.ok).toBe(true);
+    if (decoded.ok) {
+      expect(decoded.config.cardComposer?.regular?.elements.author?.skewX).toBe(-6);
+      expect(decoded.config.cardComposer?.gift?.elements.giftIcon?.zIndex).toBe(3);
+    }
+
+    // Clamps out-of-range values and drops unknown card/element keys
+    const sanitized = mergeWithDefaults({
+      ...DEFAULT_THEME_CONFIG,
+      cardComposer: {
+        regular: {
+          elements: {
+            author: {
+              mode: 'anchored',
+              anchorX: 'invalid-anchor',
+              anchorY: 'top',
+              x: 9999,
+              y: -9999,
+              rotate: 999,
+              scale: 99,
+              skewX: -120,
+              skewY: 120,
+              zIndex: 500,
+            },
+            unknownElement: { x: 10 },
+          },
+        },
+        unknownCard: { elements: { author: { x: 5 } } },
+      },
+    });
+    const author = sanitized.cardComposer?.regular?.elements.author;
+    expect(author).toEqual({
+      mode: 'anchored',
+      anchorX: 'left',
+      anchorY: 'top',
+      x: 400,
+      y: -400,
+      rotate: 180,
+      scale: 3,
+      skewX: -45,
+      skewY: 45,
+      zIndex: 50,
+    });
+    expect(sanitized.cardComposer && 'unknownCard' in sanitized.cardComposer).toBe(false);
+
+    // Sanitizes per-element box & textColor on text elements and strips them from avatar
+    const boxSanitized = mergeWithDefaults({
+      ...DEFAULT_THEME_CONFIG,
+      cardComposer: {
+        regular: {
+          elements: {
+            author: {
+              mode: 'anchored',
+              anchorX: 'left',
+              anchorY: 'top',
+              x: 0,
+              y: 0,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 2,
+              textColor: '#111111',
+              box: {
+                enabled: true,
+                bgColor: '#FFF0A8',
+                bgOpacity: 250,
+                paddingX: 99,
+                paddingY: -5,
+                borderWidth: 20,
+                borderColor: '#000000',
+                borderRadius: 120,
+              },
+            },
+            avatar: {
+              mode: 'anchored',
+              anchorX: 'left',
+              anchorY: 'top',
+              x: 0,
+              y: 0,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 1,
+              textColor: '#FF0000',
+              box: {
+                enabled: true,
+                bgColor: '#000000',
+                bgOpacity: 100,
+                paddingX: 10,
+                paddingY: 10,
+                borderWidth: 2,
+                borderColor: '#FFFFFF',
+                borderRadius: 4,
+              },
+            },
+          },
+        },
+      },
+    });
+    expect(boxSanitized.cardComposer?.regular?.elements.author?.textColor).toBe('#111111');
+    expect(boxSanitized.cardComposer?.regular?.elements.author?.box).toEqual({
+      enabled: true,
+      bgColor: '#FFF0A8',
+      bgOpacity: 100,
+      paddingX: 48,
+      paddingY: 0,
+      borderWidth: 8,
+      borderColor: '#000000',
+      borderRadius: 32,
+    });
+    expect(boxSanitized.cardComposer?.regular?.elements.avatar?.textColor).toBeUndefined();
+    expect(boxSanitized.cardComposer?.regular?.elements.avatar?.box).toBeUndefined();
+
+    // Sanitizes opacity, textAlign, prefix/suffix, gradient, shadow, blur, and tail
+    const creativeSanitized = mergeWithDefaults({
+      ...DEFAULT_THEME_CONFIG,
+      cardComposer: {
+        regular: {
+          elements: {
+            message: {
+              mode: 'flow',
+              anchorX: 'left',
+              anchorY: 'top',
+              x: 0,
+              y: 10,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 2,
+              opacity: 75,
+              textAlign: 'center',
+              prefix: '["hello-world"]',
+              suffix: 'ok',
+              box: {
+                enabled: true,
+                bgColor: '#FFFBEB',
+                bgOpacity: 90,
+                useGradient: true,
+                gradientColor2: '#5EEAD4',
+                gradientAngle: 999,
+                paddingX: 12,
+                paddingY: 8,
+                borderWidth: 2,
+                borderColor: '#000000',
+                borderRadius: 12,
+                borderRadiusStyle: 'diagonal',
+                shadowPreset: 'hard',
+                shadowColor: '#000000',
+                backdropBlur: 99,
+              },
+            },
+          },
+        },
+      },
+    });
+    const msgEl = creativeSanitized.cardComposer?.regular?.elements.message;
+    expect(msgEl?.opacity).toBe(75);
+    expect(msgEl?.textAlign).toBe('center');
+    expect(msgEl?.prefix).toBe('[hello');
+    expect(msgEl?.suffix).toBe('ok');
+    expect(msgEl?.box?.gradientAngle).toBe(360);
+    expect(msgEl?.box?.backdropBlur).toBe(24);
+    expect(msgEl?.box?.shadowPreset).toBe('hard');
+    expect(msgEl?.box?.borderRadiusStyle).toBe('diagonal');
+  });
+
+  it('updates saved presets and manages local built-in preset overrides while protecting youtube-default', () => {
+    const savedList = saveCustomPreset('Late Night', DEFAULT_THEME_CONFIG);
+    const created = savedList[0];
+    const updatedConfig = {
+      ...DEFAULT_THEME_CONFIG,
+      layout: { ...DEFAULT_THEME_CONFIG.layout, borderRadiusStyle: 'square' as const, borderRadius: 0 },
+    };
+    const afterUpdate = updateSavedPreset(created.id, updatedConfig);
+    const found = afterUpdate.find((p) => p.id === created.id);
+    expect(found?.config.layout.borderRadiusStyle).toBe('square');
+
+    const afterRename = renameSavedPreset(created.id, 'Midnight Chill');
+    expect(afterRename.find((p) => p.id === created.id)?.name).toBe('Midnight Chill');
+
+    // Protect youtube-default from local override
+    const protectedOverrides = saveBuiltInOverride('youtube-default', updatedConfig);
+    expect(protectedOverrides['youtube-default']).toBeUndefined();
+
+    // Allow overriding cozy-talk locally, then restore
+    const withCozyOverride = saveBuiltInOverride('cozy-talk', updatedConfig);
+    expect(withCozyOverride['cozy-talk']?.layout.borderRadiusStyle).toBe('square');
+    expect(loadBuiltInOverrides()['cozy-talk']?.layout.borderRadiusStyle).toBe('square');
+
+    const afterSingleRestore = restoreBuiltInOverride('cozy-talk');
+    expect(afterSingleRestore['cozy-talk']).toBeUndefined();
+
+    saveBuiltInOverride('cozy-talk', updatedConfig);
+    const afterRestoreAll = restoreAllBuiltInOverrides();
+    expect(Object.keys(afterRestoreAll)).toHaveLength(0);
+    expect(Object.keys(loadBuiltInOverrides())).toHaveLength(0);
+
+    // Imported presets backup tags items with source: 'imported' and persists across reloads
+    const backupJson = exportAllPresetsToJson([
+      {
+        id: 'imported-1',
+        name: 'Shared Cozy',
+        updatedAt: new Date().toISOString(),
+        config: DEFAULT_THEME_CONFIG,
+      },
+    ]);
+    const importedResult = importAllPresetsFromJson(backupJson);
+    expect(importedResult.ok).toBe(true);
+    if (importedResult.ok) {
+      const importedItem = importedResult.presets.find((p) => p.name === 'Shared Cozy');
+      expect(importedItem?.source).toBe('imported');
+    }
+    const reloadedSaved = loadSavedPresets();
+    expect(reloadedSaved.find((p) => p.name === 'Shared Cozy')?.source).toBe('imported');
+
+    // Also supports importing a single exported theme JSON directly into Saved Presets
+    const singleJson = exportConfigToJson(DEFAULT_THEME_CONFIG, 'Solo Night Theme');
+    const singleImported = importAllPresetsFromJson(singleJson, 'fallback-file');
+    expect(singleImported.ok).toBe(true);
+    if (singleImported.ok) {
+      expect(singleImported.importedCount).toBe(1);
+      const solo = singleImported.presets.find((p) => p.name === 'Solo Night Theme');
+      expect(solo?.source).toBe('imported');
     }
   });
 });

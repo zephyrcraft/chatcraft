@@ -2,32 +2,29 @@ import { describe, expect, it } from 'vitest';
 import { BUILT_IN_PRESETS, DEFAULT_PRESET_ID, DEFAULT_THEME_CONFIG } from '../presets';
 import { buildGoogleFontImportUrl, GOOGLE_FONTS } from '../fonts';
 import { createSampleMessage } from '../sampleMessages';
+import { evaluateBrightReadability } from '../../lib/contrast';
 
 describe('presets and catalogs', () => {
-  it('provides exactly 16 built-in presets (12 standard + 4 vertical 9:16) with YouTube Default as #1', () => {
-    expect(BUILT_IN_PRESETS).toHaveLength(16);
+  it('provides 12 distinct built-in presets starting with YouTube Default and Cozy Talk', () => {
+    expect(BUILT_IN_PRESETS).toHaveLength(12);
     const ids = new Set(BUILT_IN_PRESETS.map((p) => p.id));
-    expect(ids.size).toBe(16);
+    expect(ids.size).toBe(12);
     expect([...ids]).toEqual([
       'youtube-default',
-      'retro-terminal',
-      'minimalist-accent',
-      'esports-hud',
-      'ticker-bar',
-      'glassmorphism',
-      'clean-transparent',
-      'soft-bubble',
-      'velvet-dusk',
-      'cozy-cafe',
-      'paper-sticker',
-      'sakura-kawaii',
-      'vertical-shorts-pop',
-      'vertical-glass-pill',
-      'vertical-arcade-neon',
-      'vertical-clean-daylight',
+      'cozy-talk',
+      'risograph-zine',
+      'crt-terminal',
+      'cyber-ticker',
+      'manga-panel',
+      'matcha-bento',
+      'synth-cassette',
+      'receipt-tape',
+      'obsidian-pill',
+      'carbon-apex',
+      'velvet-petal',
     ]);
     const accents = new Set(BUILT_IN_PRESETS.map((p) => p.previewColors.accent.toLowerCase()));
-    expect(accents.size).toBe(16);
+    expect(accents.size).toBe(12);
     for (const preset of BUILT_IN_PRESETS) {
       expect(preset.config.version).toBe(1);
     }
@@ -85,18 +82,36 @@ describe('presets and catalogs', () => {
       const cardOnDark = blend(hexToRgb(layout.containerBgColor), darkStage, alpha);
       const cardOnLight = blend(hexToRgb(layout.containerBgColor), lightStage, alpha);
 
+      const regMsgBox = preset.config.cardComposer?.regular?.elements?.message?.box;
+      const hasMsgSurface = Boolean(regMsgBox?.enabled && (regMsgBox.bgOpacity ?? 100) > 0);
+      const msgOnDark = hasMsgSurface
+        ? blend(hexToRgb(regMsgBox!.bgColor), cardOnDark, (regMsgBox!.bgOpacity ?? 100) / 100)
+        : cardOnDark;
+      const msgOnLight = hasMsgSurface
+        ? blend(hexToRgb(regMsgBox!.bgColor), cardOnLight, (regMsgBox!.bgOpacity ?? 100) / 100)
+        : cardOnLight;
+
+      const regTsBox = preset.config.cardComposer?.regular?.elements?.timestamp?.box;
+      const hasTsSurface = Boolean(regTsBox?.enabled && (regTsBox.bgOpacity ?? 100) > 0);
+      const tsOnDark = hasTsSurface
+        ? blend(hexToRgb(regTsBox!.bgColor), cardOnDark, (regTsBox!.bgOpacity ?? 100) / 100)
+        : cardOnDark;
+      const tsOnLight = hasTsSurface
+        ? blend(hexToRgb(regTsBox!.bgColor), cardOnLight, (regTsBox!.bgOpacity ?? 100) / 100)
+        : cardOnLight;
+
       expect(typography.authorSize).toBeGreaterThanOrEqual(13);
       expect(typography.messageSize).toBeGreaterThanOrEqual(13);
       expect(typography.messageWeight).toBeGreaterThanOrEqual(500);
-      expect(contrast(typography.messageColor, cardOnDark)).toBeGreaterThanOrEqual(4.5);
-      if (layout.containerBgOpacity > 0) {
-        expect(contrast(typography.messageColor, cardOnLight)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(typography.messageColor, msgOnDark)).toBeGreaterThanOrEqual(4.5);
+      if (layout.containerBgOpacity > 0 || hasMsgSurface) {
+        expect(contrast(typography.messageColor, msgOnLight)).toBeGreaterThanOrEqual(4.5);
       }
 
       if (avatarAndMeta.showTimestamp) {
-        expect(contrast(avatarAndMeta.timestampColor, cardOnDark)).toBeGreaterThanOrEqual(4.5);
-        if (layout.containerBgOpacity > 0) {
-          expect(contrast(avatarAndMeta.timestampColor, cardOnLight)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(avatarAndMeta.timestampColor, tsOnDark)).toBeGreaterThanOrEqual(4.5);
+        if (layout.containerBgOpacity > 0 || hasTsSurface) {
+          expect(contrast(avatarAndMeta.timestampColor, tsOnLight)).toBeGreaterThanOrEqual(4.5);
         }
       }
 
@@ -107,6 +122,51 @@ describe('presets and catalogs', () => {
           expect(contrast(role.authorColor, cardOnDark)).toBeGreaterThanOrEqual(4.5);
           if (layout.containerBgOpacity > 0) {
             expect(contrast(role.authorColor, cardOnLight)).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+        if (role.tagText && role.tagTextColor && role.tagBgColor) {
+          expect(contrast(role.tagTextColor, hexToRgb(role.tagBgColor))).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+
+      // Every non-default preset must also pass strict WCAG AA on bright scenes & per-element composer boxes
+      if (preset.id !== 'youtube-default') {
+        expect(evaluateBrightReadability(preset.config).readable).toBe(true);
+        const composer = preset.config.cardComposer;
+        if (composer) {
+          for (const kind of ['regular', 'member', 'moderator', 'owner'] as const) {
+            const card = composer[kind];
+            if (!card) continue;
+            // Verify no anchored element escapes outside its card container bounds
+            for (const el of Object.values(card.elements)) {
+              if (!el || el.mode !== 'anchored') continue;
+              if (el.anchorX === 'left') expect(el.x).toBeGreaterThanOrEqual(0);
+              if (el.anchorX === 'right') expect(el.x).toBeLessThanOrEqual(0);
+              if (el.anchorY === 'top') expect(el.y).toBeGreaterThanOrEqual(0);
+              if (el.anchorY === 'bottom') expect(el.y).toBeLessThanOrEqual(0);
+            }
+            for (const elId of ['author', 'message', 'timestamp'] as const) {
+              const el = card.elements[elId];
+              if (!el?.box?.enabled) continue;
+              const effectiveTextColor =
+                el.textColor ??
+                (elId === 'message'
+                  ? preset.config.typography.messageColor
+                  : elId === 'timestamp'
+                    ? preset.config.avatarAndMeta.timestampColor
+                    : preset.config.roles[kind].authorColor);
+              const boxAlpha = (el.box.bgOpacity ?? 100) / 100;
+              const bgDark = blend(hexToRgb(el.box.bgColor), cardOnDark, boxAlpha);
+              const bgLight = blend(hexToRgb(el.box.bgColor), cardOnLight, boxAlpha);
+              expect(contrast(effectiveTextColor, bgDark)).toBeGreaterThanOrEqual(4.5);
+              expect(contrast(effectiveTextColor, bgLight)).toBeGreaterThanOrEqual(4.5);
+              if (el.box.useGradient && el.box.gradientColor2) {
+                const bg2Dark = blend(hexToRgb(el.box.gradientColor2), cardOnDark, boxAlpha);
+                const bg2Light = blend(hexToRgb(el.box.gradientColor2), cardOnLight, boxAlpha);
+                expect(contrast(effectiveTextColor, bg2Dark)).toBeGreaterThanOrEqual(4.5);
+                expect(contrast(effectiveTextColor, bg2Light)).toBeGreaterThanOrEqual(4.5);
+              }
+            }
           }
         }
       }

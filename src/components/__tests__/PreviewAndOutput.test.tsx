@@ -1,9 +1,14 @@
-import { render, screen } from '@testing-library/react';
+import React from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_THEME_CONFIG } from '../../data/presets';
+import { generateYouTubeChatCss } from '../../engine/cssGenerator';
+import { ControlPanel, type ControlTabId } from '../ControlPanel';
 import { CssOutputPanel } from '../CssOutputPanel';
 import { LivePreviewPanel } from '../preview/LivePreviewPanel';
 import { I18nProvider } from '../../i18n/I18nContext';
+import type { CardComposerElementId, PreviewMessageKind } from '../../types/theme';
 
 describe('LivePreviewPanel and CssOutputPanel', () => {
   it('starts collapsed as a smart icon rail and expands to display generated CSS', async () => {
@@ -82,5 +87,126 @@ describe('LivePreviewPanel and CssOutputPanel', () => {
     expect(panBtn).toHaveAttribute('aria-pressed', 'false');
 
     expect(screen.getByRole('button', { name: /Super Chat/i })).toBeInTheDocument();
+  });
+
+  it('opens Split View automatically on Component tab, edits 8 cards in sidebar inspector, copies layout, and exits on tab switch', async () => {
+    const user = userEvent.setup();
+    let latestConfig = structuredClone(DEFAULT_THEME_CONFIG);
+
+    const Harness: React.FC = () => {
+      const [cfg, setCfg] = React.useState(latestConfig);
+      const [activeTab, setActiveTab] = React.useState<ControlTabId>('presets');
+      const [activeCard, setActiveCard] = React.useState<PreviewMessageKind>('regular');
+      const [selectedEl, setSelectedEl] = React.useState<CardComposerElementId | null>(null);
+      latestConfig = cfg;
+      const css = React.useMemo(() => generateYouTubeChatCss(cfg), [cfg]);
+      return (
+        <I18nProvider initialLocale="en">
+          <ControlPanel
+            config={cfg}
+            activePresetId={null}
+            savedPresets={[]}
+            onChange={setCfg}
+            onSelectPreset={(_id, next) => setCfg(next)}
+            onSaveCustomPreset={vi.fn()}
+            onDeleteCustomPreset={vi.fn()}
+            composerActiveCard={activeCard}
+            composerSelectedEl={selectedEl}
+            onComposerSelectCard={setActiveCard}
+            onComposerSelectEl={setSelectedEl}
+            onActiveTabChange={setActiveTab}
+          />
+          <LivePreviewPanel
+            css={css}
+            config={cfg}
+            splitComposer={activeTab === 'component'}
+            composerActiveCard={activeCard}
+            composerSelectedEl={selectedEl}
+            onComposerSelectEl={setSelectedEl}
+            onCardComposerChange={(next) =>
+              setCfg((prev) => ({
+                ...prev,
+                cardComposer: next,
+              }))
+            }
+          />
+        </I18nProvider>
+      );
+    };
+
+    render(<Harness />);
+
+    // Initially only Live Preview is shown (not Split View)
+    expect(screen.queryByLabelText('Freeform Card Composer')).not.toBeInTheDocument();
+    expect(screen.getByTitle('ChatCraft OBS Live Preview')).toBeInTheDocument();
+
+    // Switch to Component tab -> Split View opens automatically (both Composer + Live Preview visible)
+    await user.click(screen.getByRole('tab', { name: /^Component$/i }));
+    expect(await screen.findByLabelText('Freeform Card Composer')).toBeInTheDocument();
+    expect(screen.getByTitle('ChatCraft OBS Live Preview')).toBeInTheDocument();
+
+    // All 8 card buttons should be visible in ComponentTab (await first lazy-loaded tab button)
+    expect((await screen.findAllByRole('button', { name: /^Regular$/i })).length).toBeGreaterThanOrEqual(1);
+    for (const label of ['Regular', 'Member', 'Mod', 'Owner', 'Super Chat', 'Sticker', 'Membership', 'Gift']) {
+      expect(screen.getAllByRole('button', { name: new RegExp(`^${label}$`, 'i') }).length).toBeGreaterThanOrEqual(1);
+    }
+
+    // Select Author element in Layers (await lazy ComponentTab) and adjust Anchor + Rotate
+    await user.click(await screen.findByRole('button', { name: /^Author$/i }));
+    await user.click(screen.getByRole('button', { name: 'Anchor top-center' }));
+    const rotInput = screen.getByLabelText(/Author Rot°/i);
+    await user.clear(rotInput);
+    await user.type(rotInput, '-8');
+
+    expect(latestConfig.cardComposer?.regular?.elements.author?.anchorX).toBe('center');
+    expect(latestConfig.cardComposer?.regular?.elements.author?.rotate).toBe(-8);
+
+    // Copy layout to all text roles
+    await user.click(screen.getByRole('button', { name: /Copy layout/i }));
+    await user.click(screen.getByRole('menuitem', { name: /Apply to all text roles/i }));
+    expect(latestConfig.cardComposer?.owner?.elements.author?.rotate).toBe(-8);
+    expect(latestConfig.cardComposer?.moderator?.elements.author?.anchorX).toBe('center');
+
+    // Switch to Gift card and verify independent elements
+    await user.click(screen.getAllByRole('button', { name: /^Gift$/i })[0]);
+    expect(screen.getByRole('button', { name: /^Gift Icon$/i })).toBeInTheDocument();
+
+    // Switch back to Regular and Reset Card
+    await user.click(screen.getAllByRole('button', { name: /^Regular$/i })[0]);
+    await user.click(screen.getByTitle(/Reset Card/i));
+    expect(latestConfig.cardComposer?.regular).toBeUndefined();
+    // Owner still keeps its independent layout
+    expect(latestConfig.cardComposer?.owner?.elements.author?.rotate).toBe(-8);
+
+    // Switching back to Presets tab automatically closes Split View
+    await user.click(screen.getByRole('tab', { name: /^Presets$/i }));
+    expect(screen.queryByLabelText('Freeform Card Composer')).not.toBeInTheDocument();
+  });
+
+  it('renders custom username and message when sent via Custom Chat composer', async () => {
+    const user = userEvent.setup();
+    render(
+      <I18nProvider initialLocale="en">
+        <LivePreviewPanel css="yt-live-chat-renderer { color: #fff; }" />
+      </I18nProvider>
+    );
+
+    const iframe = screen.getByTitle('ChatCraft OBS Live Preview') as HTMLIFrameElement;
+    // jsdom does not parse iframe srcDoc automatically; seed #items container and fire load
+    if (iframe.contentDocument && !iframe.contentDocument.getElementById('items')) {
+      const items = iframe.contentDocument.createElement('div');
+      items.id = 'items';
+      iframe.contentDocument.body.appendChild(items);
+    }
+    fireEvent.load(iframe);
+
+    await user.click(screen.getByRole('button', { name: /^Custom$/i }));
+    await user.type(screen.getByLabelText(/Name \(optional\)/i), 'QA Tester');
+    await user.type(screen.getByPlaceholderText(/Type a long message or emojis to test/i), 'Hello custom user!');
+    await user.click(screen.getByRole('button', { name: /^Send$/i }));
+
+    const iframeText = iframe.contentDocument?.body?.textContent ?? '';
+    expect(iframeText).toContain('QA Tester');
+    expect(iframeText).toContain('Hello custom user!');
   });
 });

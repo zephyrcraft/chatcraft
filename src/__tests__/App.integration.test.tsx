@@ -31,9 +31,9 @@ describe('ChatCraft App integration', () => {
     expect(writeText).toHaveBeenCalledTimes(1);
 
     await user.click(screen.getByRole('button', { name: /^Expand CSS Panel$|^Buka Panel CSS$/i }));
-    await user.click(screen.getByRole('button', { name: /Frosted Smoke/i }));
+    await user.click(screen.getByRole('button', { name: /Cozy Talk/i }));
     await waitFor(() => {
-      expect(screen.getByTestId('css-output-code').textContent).toContain('backdrop-filter: blur(12px)');
+      expect(screen.getByTestId('css-output-code').textContent).toContain('backdrop-filter: blur(10px)');
     });
   });
 
@@ -107,17 +107,17 @@ describe('ChatCraft App integration', () => {
     await user.keyboard('{Alt>}l{/Alt}');
     expect(langBtn.textContent).not.toBe(initialLang);
 
-    await user.click(screen.getByRole('button', { name: /Frosted Smoke/i }));
+    await user.click(screen.getByRole('button', { name: /Cozy Talk/i }));
     await waitFor(() => {
-      expect(screen.getByTestId('css-output-code').textContent).toContain('backdrop-filter: blur(12px)');
+      expect(screen.getByTestId('css-output-code').textContent).toContain('backdrop-filter: blur(10px)');
     });
     await user.keyboard('{Control>}z{/Control}');
     await waitFor(() => {
-      expect(screen.getByTestId('css-output-code').textContent).not.toContain('backdrop-filter: blur(12px)');
+      expect(screen.getByTestId('css-output-code').textContent).not.toContain('backdrop-filter: blur(10px)');
     });
     await user.keyboard('{Control>}y{/Control}');
     await waitFor(() => {
-      expect(screen.getByTestId('css-output-code').textContent).toContain('backdrop-filter: blur(12px)');
+      expect(screen.getByTestId('css-output-code').textContent).toContain('backdrop-filter: blur(10px)');
     });
   });
 

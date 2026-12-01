@@ -11,6 +11,15 @@ import {
   sanitizeFontFamily,
 } from '../cssGenerator';
 import { BUILT_IN_PRESETS, DEFAULT_THEME_CONFIG } from '../../data/presets';
+import {
+  clearComposerOverridesForTab,
+  hasComposerOverridesForTab,
+  syncComposerWithAvatarMetaPatch,
+  syncComposerWithEventPatch,
+  syncComposerWithLayoutPatch,
+  syncComposerWithRolePatch,
+  syncComposerWithTypographyPatch,
+} from '../css/cardComposer';
 
 describe('cssGenerator', () => {
   it('converts 6-digit hex and opacity (0-100) to rgba()', () => {
@@ -511,5 +520,657 @@ describe('cssGenerator', () => {
     expect(css).toContain('yt-live-chat-paid-message-renderer #card,\nyt-live-chat-paid-message-renderer #content {\n  background-color: #DC2626 !important;');
     expect(css).toContain('yt-live-chat-membership-item-renderer #header {\n  background-color: #065F46 !important;');
     expect(css).toContain('yt-live-chat-membership-item-renderer #card,\nyt-live-chat-membership-item-renderer #content {\n  background-color: #10B981 !important;');
+  });
+
+  it('emits zero extra CSS when cardComposer is empty and scopes all 8 independent cards cleanly', () => {
+    const baseline = generateYouTubeChatCss(DEFAULT_THEME_CONFIG);
+    const withEmpty = generateYouTubeChatCss({
+      ...DEFAULT_THEME_CONFIG,
+      cardComposer: {},
+    });
+    expect(withEmpty).toBe(baseline);
+    expect(withEmpty).not.toContain('Freeform Card Composer Overrides');
+
+    const composed = generateYouTubeChatCss({
+      ...DEFAULT_THEME_CONFIG,
+      cardComposer: {
+        regular: {
+          allowOverflow: true,
+          elements: {
+            author: {
+              mode: 'anchored',
+              anchorX: 'center',
+              anchorY: 'top',
+              x: 4,
+              y: -12,
+              rotate: -6,
+              scale: 1.1,
+              skewX: -4,
+              skewY: 0,
+              zIndex: 5,
+            },
+            message: {
+              mode: 'flow',
+              anchorX: 'left',
+              anchorY: 'top',
+              x: 10,
+              y: 18,
+              rotate: 2,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 1,
+            },
+          },
+        },
+        owner: {
+          allowOverflow: true,
+          elements: {
+            badges: {
+              mode: 'anchored',
+              anchorX: 'right',
+              anchorY: 'bottom',
+              x: -6,
+              y: -4,
+              rotate: 0,
+              scale: 1.2,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 3,
+            },
+          },
+        },
+        superchat: {
+          allowOverflow: true,
+          elements: {
+            amount: {
+              mode: 'anchored',
+              anchorX: 'right',
+              anchorY: 'top',
+              x: -8,
+              y: 6,
+              rotate: 5,
+              scale: 1.15,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 4,
+            },
+          },
+        },
+        gift: {
+          allowOverflow: true,
+          elements: {
+            giftIcon: {
+              mode: 'anchored',
+              anchorX: 'left',
+              anchorY: 'top',
+              x: -10,
+              y: -8,
+              rotate: -12,
+              scale: 1.25,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 2,
+            },
+          },
+        },
+      },
+    });
+
+    expect(composed).toContain('/* Freeform Card Composer Overrides */');
+    // Regular author centered with Smart Auto-Anchor + display: contents on author-chip
+    expect(composed).toContain('yt-live-chat-text-message-renderer:not([author-type]) yt-live-chat-author-chip');
+    expect(composed).toContain('display: contents !important;');
+    expect(composed).toContain('yt-live-chat-text-message-renderer:not([author-type]) yt-live-chat-author-chip #author-name');
+    expect(composed).toContain('left: 50% !important;');
+    expect(composed).toContain('translateX(calc(-50% + 4px)) rotate(-6deg) skew(-4deg, 0deg) scale(1.1)');
+    expect(composed).toContain('overflow: hidden !important;');
+    // Flow-safe message preserves position: relative and uses margin offsets
+    expect(composed).toContain('yt-live-chat-text-message-renderer:not([author-type]) #message');
+    expect(composed).toContain('margin-left: 10px !important;');
+    expect(composed).toContain('margin-top: 18px !important;');
+    // Independent owner badges (no cross-role leakage onto regular)
+    expect(composed).toContain('yt-live-chat-text-message-renderer[author-type="owner"] yt-live-chat-author-chip #chat-badges');
+    expect(composed).toContain('right: 6px !important;');
+    expect(composed).toContain('bottom: 4px !important;');
+    // Super Chat & Gift selectors
+    expect(composed).toContain('yt-live-chat-paid-message-renderer #purchase-amount');
+    expect(composed).toContain('yt-gift-message-view-model #gift-message-v2 .cc-gift-icon');
+  });
+
+  it('compiles per-element textColor and background box styles for text elements', () => {
+    const css = generateYouTubeChatCss({
+      ...DEFAULT_THEME_CONFIG,
+      cardComposer: {
+        regular: {
+          elements: {
+            author: {
+              mode: 'anchored',
+              anchorX: 'left',
+              anchorY: 'top',
+              x: 16,
+              y: 0,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 4,
+              textColor: '#111111',
+              box: {
+                enabled: true,
+                bgColor: '#FFF0A8',
+                bgOpacity: 100,
+                paddingX: 12,
+                paddingY: 4,
+                borderWidth: 1,
+                borderColor: '#000000',
+                borderRadius: 0,
+              },
+            },
+            message: {
+              mode: 'flow',
+              anchorX: 'left',
+              anchorY: 'top',
+              x: 0,
+              y: 16,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 1,
+              textColor: '#0F172A',
+              box: {
+                enabled: true,
+                bgColor: '#FFF0A8',
+                bgOpacity: 90,
+                paddingX: 16,
+                paddingY: 14,
+                borderWidth: 2,
+                borderColor: '#000000',
+                borderRadius: 6,
+              },
+            },
+            timestamp: {
+              mode: 'anchored',
+              anchorX: 'right',
+              anchorY: 'bottom',
+              x: -12,
+              y: 0,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 4,
+              box: {
+                enabled: false,
+                bgColor: '#FFF0A8',
+                bgOpacity: 100,
+                paddingX: 8,
+                paddingY: 4,
+                borderWidth: 1,
+                borderColor: '#000000',
+                borderRadius: 0,
+              },
+            },
+          },
+        },
+        member: {
+          elements: {
+            author: {
+              mode: 'anchored',
+              anchorX: 'left',
+              anchorY: 'top',
+              x: 10,
+              y: 0,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 3,
+              textColor: '#222222',
+              box: {
+                enabled: true,
+                bgColor: '#D1FAE5',
+                bgOpacity: 100,
+                paddingX: 10,
+                paddingY: 4,
+                borderWidth: 1,
+                borderColor: '#065F46',
+                borderRadius: 0,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    expect(css).toContain('color: #111111 !important;');
+    expect(css).toContain('background-color: rgba(255, 240, 168, 1) !important;');
+    expect(css).toContain('padding: 4px 12px !important;');
+    expect(css).toContain('border: 1px solid #000000 !important;');
+    expect(css).toContain('border-radius: 0px !important;');
+    expect(css).toContain('display: inline-flex !important;');
+
+    expect(css).toContain('color: #0F172A !important;');
+    expect(css).toContain('background-color: rgba(255, 240, 168, 0.9) !important;');
+    expect(css).toContain('padding: 14px 16px !important;');
+    expect(css).toContain('border: 2px solid #000000 !important;');
+    expect(css).toContain('border-radius: 6px !important;');
+    // Disabled box on timestamp must not emit padding: 4px 8px
+    expect(css).not.toContain('padding: 4px 8px !important;');
+    // Member author uses yt-live-chat-author-chip specificity so it overrides role pill/color CSS
+    const roleIdx = css.indexOf('yt-live-chat-text-message-renderer[author-type="member"] yt-live-chat-author-chip #author-name');
+    const composerIdx = css.lastIndexOf('yt-live-chat-text-message-renderer[author-type="member"] yt-live-chat-author-chip #author-name');
+    expect(roleIdx).toBeGreaterThan(-1);
+    expect(composerIdx).toBeGreaterThan(roleIdx);
+    expect(css).toContain('color: #222222 !important;');
+    expect(css).toContain('background-color: rgba(209, 250, 229, 1) !important;');
+  });
+
+  it('compiles element opacity, textAlign, prefix/suffix, box gradient, shadow, blur, and corner style', () => {
+    const css = generateYouTubeChatCss({
+      ...DEFAULT_THEME_CONFIG,
+      cardComposer: {
+        regular: {
+          elements: {
+            author: {
+              mode: 'anchored',
+              anchorX: 'left',
+              anchorY: 'top',
+              x: 10,
+              y: 0,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 5,
+              opacity: 85,
+              prefix: '★',
+              suffix: '✦',
+              box: {
+                enabled: true,
+                bgColor: '#FEF08A',
+                bgOpacity: 100,
+                useGradient: true,
+                gradientColor2: '#FCA5A5',
+                gradientAngle: 90,
+                paddingX: 10,
+                paddingY: 4,
+                borderWidth: 2,
+                borderColor: '#0F1115',
+                borderRadius: 4,
+                shadowPreset: 'hard',
+                shadowColor: '#0F1115',
+                backdropBlur: 6,
+              },
+            },
+            message: {
+              mode: 'flow',
+              anchorX: 'left',
+              anchorY: 'top',
+              x: 0,
+              y: 12,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 2,
+              textAlign: 'center',
+              box: {
+                enabled: true,
+                bgColor: '#FFFBEB',
+                bgOpacity: 100,
+                paddingX: 14,
+                paddingY: 12,
+                borderWidth: 2,
+                borderColor: '#0F1115',
+                borderRadius: 14,
+                borderRadiusStyle: 'bubble-bl',
+                shadowPreset: 'neon',
+                shadowColor: '#5EEAD4',
+              },
+            },
+          },
+        },
+      },
+    });
+
+    expect(css).toContain('opacity: 0.85 !important;');
+    expect(css).toContain('linear-gradient(90deg, rgba(254, 240, 138, 1), rgba(252, 165, 165, 1)) !important;');
+    expect(css).toContain('box-shadow: 3px 3px 0px #0F1115 !important;');
+    expect(css).toContain('backdrop-filter: blur(6px) !important;');
+    expect(css).toContain('content: "★" !important;');
+    expect(css).toContain('content: "✦" !important;');
+    expect(css).toContain('text-align: center !important;');
+    expect(css).toContain('box-shadow: 0 0 10px rgba(94, 234, 212, 0.85), 0 0 22px rgba(94, 234, 212, 0.45) !important;');
+    expect(css).toContain('border-radius: 14px 14px 14px 2px !important;');
+  });
+
+  it('harmonizes sidebar menu patches with cardComposer overrides without losing layout positions', () => {
+    const cozy = BUILT_IN_PRESETS.find((p) => p.id === 'cozy-talk')!;
+    const composer = structuredClone(cozy.config.cardComposer)!;
+    // Inject explicit textColor / box overrides to exercise harmonization paths
+    composer.regular!.elements.message!.textColor = '#F8F5F0';
+    composer.regular!.elements.author!.textColor = '#1C1917';
+    composer.member!.elements.author!.textColor = '#A7F3D0';
+    composer.member!.elements.author!.box = {
+      enabled: true,
+      bgColor: '#064E3B',
+      bgOpacity: 100,
+      paddingX: 8,
+      paddingY: 2,
+      borderWidth: 1,
+      borderColor: '#34D399',
+      borderRadius: 8,
+    };
+
+    expect(hasComposerOverridesForTab(composer, 'layout')).toBe(false);
+    expect(hasComposerOverridesForTab(composer, 'typography')).toBe(true);
+    expect(hasComposerOverridesForTab(composer, 'avatarMeta')).toBe(true);
+    expect(hasComposerOverridesForTab(composer, 'roles')).toBe(true);
+    expect(hasComposerOverridesForTab(composer, 'events')).toBe(true);
+
+    // Changing messageColor in Typography clears message.textColor while preserving x/y/box
+    const afterTypo = syncComposerWithTypographyPatch(composer, { messageColor: '#FFFFFF' });
+    expect(afterTypo?.regular?.elements.message?.textColor).toBeUndefined();
+    expect(afterTypo?.regular?.elements.message?.x).toBe(0);
+    expect(afterTypo?.regular?.elements.message?.box?.enabled).toBe(true);
+
+    // Changing timestampColor in Avatar & Meta clears timestamp.textColor
+    const afterMeta = syncComposerWithAvatarMetaPatch(composer, { timestampColor: '#94A3B8' });
+    expect(afterMeta?.regular?.elements.timestamp?.textColor).toBeUndefined();
+    expect(afterMeta?.regular?.elements.timestamp?.anchorX).toBe('right');
+
+    // Changing role authorColor & usePill yields only that role's conflicting author props
+    const afterRole = syncComposerWithRolePatch(composer, 'member', {
+      authorColor: '#34D399',
+      usePill: true,
+    });
+    expect(afterRole?.member?.elements.author?.textColor).toBeUndefined();
+    expect(afterRole?.member?.elements.author?.box).toBeUndefined();
+    expect(afterRole?.member?.elements.author?.x).toBe(48);
+    expect(afterRole?.regular?.elements.author?.textColor).toBe('#1C1917');
+
+    // Switching Layout to horizontal drops fixed cardWidth/cardMinHeight on text cards
+    const afterHoriz = syncComposerWithLayoutPatch(composer, { messageLayout: 'horizontal' });
+    expect(afterHoriz?.regular?.cardMinHeight).toBeUndefined();
+    expect(afterHoriz?.regular?.elements.author?.x).toBe(48);
+
+    // Changing event customTextColor clears textColor on that event card
+    const afterEvent = syncComposerWithEventPatch(composer, 'superChat', {
+      customTextColor: '#FFFFFF',
+    });
+    expect(afterEvent?.superchat?.elements.author?.textColor).toBeUndefined();
+    expect(afterEvent?.superchat?.elements.message?.textColor).toBeUndefined();
+
+    // Clearing tab overrides removes only that tab's override flag
+    const clearedRoles = clearComposerOverridesForTab(composer, 'roles');
+    expect(hasComposerOverridesForTab(clearedRoles, 'roles')).toBe(false);
+    expect(hasComposerOverridesForTab(clearedRoles, 'events')).toBe(true);
+  });
+
+  it('compiles Motion keyframes, entranceDelayMs, Text Gradient, Text FX, Surface Pattern, and Media FX', () => {
+    const css = generateYouTubeChatCss({
+      ...DEFAULT_THEME_CONFIG,
+      cardComposer: {
+        regular: {
+          elements: {
+            avatar: {
+              mode: 'anchored',
+              anchorX: 'left',
+              anchorY: 'top',
+              x: 4,
+              y: 4,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 5,
+              motion: 'float',
+              entranceDelayMs: 120,
+              media: {
+                shape: 'hex',
+                ringWidth: 2,
+                ringColor: '#5EEAD4',
+                glowEnabled: true,
+                glowColor: '#5EEAD4',
+              },
+            },
+            author: {
+              mode: 'anchored',
+              anchorX: 'left',
+              anchorY: 'top',
+              x: 40,
+              y: 4,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 4,
+              textColor: '#FEF08A',
+              textGradient: true,
+              textGradientColor2: '#5EEAD4',
+              textGradientAngle: 90,
+              textOutlineWidth: 2,
+              textOutlineColor: '#000000',
+              textGlowEnabled: true,
+              textGlowColor: '#5EEAD4',
+              fontSize: 16,
+              fontWeight: 800,
+              letterSpacing: 1.5,
+              italic: true,
+              uppercase: true,
+            },
+            message: {
+              mode: 'flow',
+              anchorX: 'left',
+              anchorY: 'top',
+              x: 0,
+              y: 16,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 2,
+              box: {
+                enabled: true,
+                bgColor: '#1E2128',
+                bgOpacity: 95,
+                pattern: 'dots',
+                paddingX: 12,
+                paddingY: 8,
+                borderWidth: 2,
+                borderStyle: 'dashed',
+                borderColor: '#5EEAD4',
+                borderRadius: 12,
+                borderRadiusStyle: 'custom',
+                borderRadiusCorners: { tl: 16, tr: 4, br: 16, bl: 2 },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    // Motion & Entrance Delay + on-demand @keyframes
+    expect(css).toContain('animation: chatcraft-el-in 260ms ease-out 120ms both, chatcraft-motion-float 2.6s ease-in-out infinite !important;');
+    expect(css).toContain('@keyframes chatcraft-el-in');
+    expect(css).toContain('@keyframes chatcraft-motion-float');
+    // Media FX
+    expect(css).toContain('clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%) !important;');
+    expect(css).toContain('border: 2px solid #5EEAD4 !important;');
+    expect(css).toContain('filter: drop-shadow(0 0 6px #5EEAD4) !important;');
+    // Text Gradient + Text FX + Element Typography
+    expect(css).toContain('linear-gradient(90deg, #FEF08A, #5EEAD4) !important;');
+    expect(css).toContain('background-clip: text !important;');
+    expect(css).toContain('text-shadow: -2px -2px 0 #000000');
+    expect(css).toContain('0 0 8px #5EEAD4');
+    expect(css).toContain('font-size: 16px !important;');
+    expect(css).toContain('font-weight: 800 !important;');
+    expect(css).toContain('letter-spacing: 1.5px !important;');
+    expect(css).toContain('font-style: italic !important;');
+    expect(css).toContain('text-transform: uppercase !important;');
+    // Surface Pattern + Dashed Border + Custom 4-corner radii
+    expect(css).toContain('radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px) !important;');
+    expect(css).toContain('background-size: 8px 8px !important;');
+    expect(css).toContain('border: 2px dashed #5EEAD4 !important;');
+    expect(css).toContain('border-radius: 16px 4px 16px 2px !important;');
+  });
+
+  it('maintains 1:1 parity for global surfacePattern/textAlign/textGradient and local fontFamily/lineHeight/textTransform/accentBars', () => {
+    const css = generateYouTubeChatCss({
+      ...DEFAULT_THEME_CONFIG,
+      layout: {
+        ...DEFAULT_THEME_CONFIG.layout,
+        surfacePattern: 'grid',
+      },
+      typography: {
+        ...DEFAULT_THEME_CONFIG.typography,
+        textAlign: 'center',
+        textGradientEnabled: true,
+        textGradientColor2: '#5EEAD4',
+        textGradientAngle: 120,
+      },
+      cardComposer: {
+        regular: {
+          elements: {
+            timestamp: {
+              mode: 'anchored',
+              anchorX: 'right',
+              anchorY: 'bottom',
+              x: -6,
+              y: -2,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 4,
+              fontFamily: 'JetBrains Mono',
+              lineHeight: 1.15,
+              textTransform: 'capitalize',
+              box: {
+                enabled: true,
+                bgColor: '#111317',
+                bgOpacity: 100,
+                paddingX: 8,
+                paddingY: 3,
+                borderWidth: 1,
+                borderColor: '#27272A',
+                accentLeftWidth: 3,
+                accentLeftColor: '#5EEAD4',
+                accentRightWidth: 2,
+                accentRightColor: '#FEF08A',
+                borderRadius: 0,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    // Global parity
+    expect(css).toContain('linear-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px)');
+    expect(css).toContain('text-align: center !important;');
+    expect(css).toContain('linear-gradient(120deg, #FFFFFF, #5EEAD4) !important;');
+    // Local parity + auto Google Font @import
+    expect(css).toContain('family=JetBrains+Mono:');
+    expect(css).toContain("font-family: 'JetBrains Mono', 'Inter', system-ui, sans-serif !important;");
+    expect(css).toContain('line-height: 1.15 !important;');
+    expect(css).toContain('text-transform: capitalize !important;');
+    expect(css).toContain('border-left: 3px solid #5EEAD4 !important;');
+    expect(css).toContain('border-right: 2px solid #FEF08A !important;');
+  });
+
+  it('covers modern YouTube Live Chat DOM chrome, docked messages, widget overlays, and Top Fans badges', () => {
+    const css = generateYouTubeChatCss({
+      ...DEFAULT_THEME_CONFIG,
+      layout: {
+        ...DEFAULT_THEME_CONFIG.layout,
+        hideHeader: true,
+        hideInput: true,
+        hideTicker: true,
+        hidePinned: true,
+        hideSystemMessages: true,
+      },
+      avatarAndMeta: {
+        ...DEFAULT_THEME_CONFIG.avatarAndMeta,
+        showBadges: false,
+      },
+    });
+
+    // 1. Top Fans & prepend badges hidden when showBadges is off
+    expect(css).toContain('yt-live-chat-author-chip #prepend-chat-badges');
+    expect(css).toContain('yt-live-chat-text-message-renderer #before-content-buttons');
+    // 2. Docked pinned messages
+    expect(css).toContain('yt-live-chat-docked-message');
+    expect(css).toContain('#docked-messages');
+    // 3. Widget overlay & toasts
+    expect(css).toContain('ytls-widget-overlay-manager');
+    expect(css).toContain('yt-live-chat-toast-renderer');
+    expect(css).toContain('#inline-toast-container');
+    expect(css).toContain('#overlay-toast-container');
+    // 4. 1px separator line
+    expect(css).toContain('yt-live-chat-renderer #separator');
+    // 5. Logged-out "Sign in to chat" box
+    expect(css).toContain('#panel-pages');
+    expect(css).toContain('yt-live-chat-message-renderer');
+  });
+
+  it('emits 0px border-radius when borderRadiusStyle is square for both global layout and element surface', () => {
+    const css = generateYouTubeChatCss({
+      ...DEFAULT_THEME_CONFIG,
+      layout: {
+        ...DEFAULT_THEME_CONFIG.layout,
+        borderRadius: 16,
+        borderRadiusStyle: 'square',
+      },
+      cardComposer: {
+        regular: {
+          elements: {
+            message: {
+              mode: 'flow',
+              anchorX: 'left',
+              anchorY: 'top',
+              x: 0,
+              y: 0,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 1,
+              box: {
+                enabled: true,
+                bgColor: '#111827',
+                bgOpacity: 95,
+                paddingX: 10,
+                paddingY: 6,
+                borderWidth: 1,
+                borderColor: '#5EEAD4',
+                borderRadius: 14,
+                borderRadiusStyle: 'square',
+              },
+            },
+          },
+        },
+      },
+    });
+    expect(css).toContain('border-radius: 0px !important;');
+    expect(css).not.toContain('border-radius: 16px !important;');
+    expect(css).not.toContain('border-radius: 14px !important;');
+  });
+
+  it('emits nth-child palette row cycling rules when paletteCycleEnabled is active', () => {
+    const css = generateYouTubeChatCss({
+      ...DEFAULT_THEME_CONFIG,
+      layout: {
+        ...DEFAULT_THEME_CONFIG.layout,
+        containerBgOpacity: 90,
+        paletteCycleEnabled: true,
+        paletteCycleColors: ['#1B1726', '#132022', '#141B2D'],
+      },
+    });
+    expect(css).toContain('yt-live-chat-text-message-renderer:nth-child(3n+1)');
+    expect(css).toContain('yt-live-chat-text-message-renderer:nth-child(3n+2)');
+    expect(css).toContain('yt-live-chat-text-message-renderer:nth-child(3n+3)');
   });
 });
