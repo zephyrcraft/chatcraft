@@ -412,11 +412,115 @@ function appendPseudoSelector(scopedSelector: string, pseudo: '::before' | '::af
     .join(',\n');
 }
 
-function buildElementDeclarations(el: CardComposerElementConfig): string[] {
+export function wouldCreateAttachCycle(
+  elements: Partial<Record<CardComposerElementId, CardComposerElementConfig>> | undefined,
+  elId: CardComposerElementId,
+  targetId: CardComposerElementId
+): boolean {
+  if (elId === targetId) return true;
+  if (!elements) return false;
+  const visited = new Set<CardComposerElementId>([elId]);
+  let cursor: CardComposerElementId | undefined = targetId;
+  while (cursor) {
+    if (visited.has(cursor)) return true;
+    visited.add(cursor);
+    cursor = elements[cursor]?.attachTo;
+  }
+  return false;
+}
+
+function formatAnchorExpr(edge: 'left' | 'right' | 'top' | 'bottom' | 'center', offsetPx: number): string {
+  const rounded = Math.round(offsetPx * 100) / 100;
+  if (rounded === 0 || Object.is(rounded, -0)) {
+    return `anchor(${edge})`;
+  }
+  if (rounded > 0) {
+    return `calc(anchor(${edge}) + ${formatNumber(rounded)}px)`;
+  }
+  return `calc(anchor(${edge}) - ${formatNumber(Math.abs(rounded))}px)`;
+}
+
+function buildElementDeclarations(
+  el: CardComposerElementConfig,
+  options?: { anchorName?: string; validAttachTo?: CardComposerElementId }
+): string[] {
   const decls: string[] = [];
   const transforms: string[] = [];
 
-  if (el.mode === 'anchored') {
+  if (options?.anchorName) {
+    decls.push(`anchor-name: ${options.anchorName} !important;`);
+  }
+
+  const attachTarget = el.mode === 'anchored' ? options?.validAttachTo : undefined;
+
+  if (el.mode === 'anchored' && attachTarget) {
+    const side = el.attachSide ?? 'right';
+    const align = el.attachAlign ?? 'center';
+    const gap = el.attachGap ?? 6;
+
+    decls.push('position: absolute !important;');
+    decls.push(`position-anchor: --cc-${attachTarget} !important;`);
+    decls.push('margin: 0 !important;');
+
+    if (side === 'right') {
+      decls.push(`left: ${formatAnchorExpr('right', gap + el.x)} !important;`);
+      decls.push('right: auto !important;');
+      if (align === 'start') {
+        decls.push(`top: ${formatAnchorExpr('top', el.y)} !important;`);
+        decls.push('bottom: auto !important;');
+      } else if (align === 'end') {
+        decls.push(`bottom: ${formatAnchorExpr('bottom', -el.y)} !important;`);
+        decls.push('top: auto !important;');
+      } else {
+        decls.push(`top: ${formatAnchorExpr('center', el.y)} !important;`);
+        decls.push('bottom: auto !important;');
+        transforms.push('translateY(-50%)');
+      }
+    } else if (side === 'left') {
+      decls.push(`right: ${formatAnchorExpr('left', gap - el.x)} !important;`);
+      decls.push('left: auto !important;');
+      if (align === 'start') {
+        decls.push(`top: ${formatAnchorExpr('top', el.y)} !important;`);
+        decls.push('bottom: auto !important;');
+      } else if (align === 'end') {
+        decls.push(`bottom: ${formatAnchorExpr('bottom', -el.y)} !important;`);
+        decls.push('top: auto !important;');
+      } else {
+        decls.push(`top: ${formatAnchorExpr('center', el.y)} !important;`);
+        decls.push('bottom: auto !important;');
+        transforms.push('translateY(-50%)');
+      }
+    } else if (side === 'bottom') {
+      decls.push(`top: ${formatAnchorExpr('bottom', gap + el.y)} !important;`);
+      decls.push('bottom: auto !important;');
+      if (align === 'start') {
+        decls.push(`left: ${formatAnchorExpr('left', el.x)} !important;`);
+        decls.push('right: auto !important;');
+      } else if (align === 'end') {
+        decls.push(`right: ${formatAnchorExpr('right', -el.x)} !important;`);
+        decls.push('left: auto !important;');
+      } else {
+        decls.push(`left: ${formatAnchorExpr('center', el.x)} !important;`);
+        decls.push('right: auto !important;');
+        transforms.push('translateX(-50%)');
+      }
+    } else {
+      // side === 'top'
+      decls.push(`bottom: ${formatAnchorExpr('top', gap - el.y)} !important;`);
+      decls.push('top: auto !important;');
+      if (align === 'start') {
+        decls.push(`left: ${formatAnchorExpr('left', el.x)} !important;`);
+        decls.push('right: auto !important;');
+      } else if (align === 'end') {
+        decls.push(`right: ${formatAnchorExpr('right', -el.x)} !important;`);
+        decls.push('left: auto !important;');
+      } else {
+        decls.push(`left: ${formatAnchorExpr('center', el.x)} !important;`);
+        decls.push('right: auto !important;');
+        transforms.push('translateX(-50%)');
+      }
+    }
+  } else if (el.mode === 'anchored') {
     decls.push('position: absolute !important;');
     decls.push('margin: 0 !important;');
 
@@ -468,8 +572,8 @@ function buildElementDeclarations(el: CardComposerElementConfig): string[] {
   }
 
   if (transforms.length > 0) {
-    const originX = el.mode === 'anchored' ? el.anchorX : 'left';
-    const originY = el.mode === 'anchored' ? el.anchorY : 'top';
+    const originX = attachTarget ? 'center' : el.mode === 'anchored' ? el.anchorX : 'left';
+    const originY = attachTarget ? 'center' : el.mode === 'anchored' ? el.anchorY : 'top';
     decls.push(`transform: ${transforms.join(' ')} !important;`);
     decls.push(`transform-origin: ${originX} ${originY} !important;`);
   }
@@ -768,10 +872,29 @@ export function buildCardComposerCss(cardComposer?: CardComposerConfig): string 
 
     const rootSelectorList = cardMeta.rootSelectors.join(',\n');
 
+    // Resolve valid relative element anchors for this card (rejecting unknown IDs and cycles)
+    const validElementIds = new Set(cardMeta.elements.map((e) => e.id));
+    const resolvedAttachTo = new Map<CardComposerElementId, CardComposerElementId>();
+    const anchorTargets = new Set<CardComposerElementId>();
+    for (const elMeta of cardMeta.elements) {
+      const elCfg = cardCfg.elements[elMeta.id];
+      if (!elCfg || elCfg.mode !== 'anchored' || !elCfg.attachTo) continue;
+      if (
+        validElementIds.has(elCfg.attachTo) &&
+        !wouldCreateAttachCycle(cardCfg.elements, elMeta.id, elCfg.attachTo)
+      ) {
+        resolvedAttachTo.set(elMeta.id, elCfg.attachTo);
+        anchorTargets.add(elCfg.attachTo);
+      }
+    }
+
     const rootDecls: string[] = [
       'position: relative !important;',
       'overflow: hidden !important;',
     ];
+    if (anchorTargets.size > 0) {
+      rootDecls.push('anchor-scope: all !important;');
+    }
     if (cardMeta.group === 'text') {
       rootDecls.push('align-items: flex-start !important;');
     }
@@ -793,6 +916,9 @@ export function buildCardComposerCss(cardComposer?: CardComposerConfig): string 
         'overflow: hidden !important;',
         'width: 100% !important;',
       ];
+      if (anchorTargets.size > 0) {
+        innerDecls.push('anchor-scope: all !important;');
+      }
       if (cardCfg.cardMinHeight !== undefined && cardCfg.cardMinHeight > 0) {
         innerDecls.push(`min-height: ${formatNumber(cardCfg.cardMinHeight)}px !important;`);
         if (cardMeta.kind === 'superchat' || cardMeta.kind === 'membership') {
@@ -842,10 +968,20 @@ export function buildCardComposerCss(cardComposer?: CardComposerConfig): string 
 
     for (const elMeta of cardMeta.elements) {
       const elCfg = cardCfg.elements[elMeta.id];
-      if (!elCfg) continue;
+      const anchorName = anchorTargets.has(elMeta.id) ? `--cc-${elMeta.id}` : undefined;
+      if (!elCfg) {
+        if (anchorName) {
+          const scoped = scopeSelectors(cardMeta.rootSelectors, elMeta.selector);
+          blocks.push(`${scoped} {\n  anchor-name: ${anchorName} !important;\n}`);
+        }
+        continue;
+      }
       if (elCfg.motion && elCfg.motion !== 'none') usedMotions.add(elCfg.motion);
       if (elCfg.entranceDelayMs && elCfg.entranceDelayMs > 0) usedEntranceDelay = true;
-      const decls = buildElementDeclarations(elCfg);
+      const decls = buildElementDeclarations(elCfg, {
+        anchorName,
+        validAttachTo: resolvedAttachTo.get(elMeta.id),
+      });
       if (decls.length === 0) continue;
       const scoped = scopeSelectors(cardMeta.rootSelectors, elMeta.selector);
       blocks.push(`${scoped} {\n  ${decls.join('\n  ')}\n}`);

@@ -229,19 +229,43 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   };
 
   const handlePaletteExtracted = (palette: ExtractedPalette) => {
+    const layoutPatch: Partial<ChatThemeConfig['layout']> = {
+      containerBgColor: palette.cardBg,
+      containerBgOpacity: Math.max(88, config.layout.containerBgOpacity),
+      useGradientBg: false,
+      paletteCycleEnabled: false,
+      borderWidth: Math.max(1, config.layout.borderWidth),
+      borderColor: palette.borderColor,
+      accentBorderLeftWidth: Math.max(3, config.layout.accentBorderLeftWidth),
+      accentBorderLeftColor: palette.accentColor,
+      accentBorderRightColor: palette.accentColor,
+      shadowColor: palette.accentColor,
+    };
     onChange({
       ...config,
       layout: {
         ...config.layout,
-        containerBgColor: palette.cardBg,
-        borderColor: palette.borderColor,
-        accentBorderLeftColor: palette.accentColor,
-        accentBorderRightColor: palette.accentColor,
+        ...layoutPatch,
       },
       typography: {
         ...config.typography,
         messageColor: palette.textColor,
       },
+      roles: {
+        ...config.roles,
+        regular: {
+          ...config.roles.regular,
+          authorColor: palette.accentColor,
+          useCardHighlight: false,
+        },
+        member: {
+          ...config.roles.member,
+          authorColor: palette.accentColor,
+          pillBgColor: palette.borderColor,
+          useCardHighlight: false,
+        },
+      },
+      cardComposer: syncComposerWithLayoutPatch(config.cardComposer, layoutPatch),
     });
     onPaletteMatched?.(true);
   };
@@ -701,6 +725,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     onSelectPreset('youtube-default', structuredClone(DEFAULT_THEME_CONFIG));
                     setActiveTab('layout');
                   }}
+                  onPaletteExtracted={handlePaletteExtracted}
+                  onPaletteError={() => onPaletteMatched?.(false)}
                 />
               )}
 

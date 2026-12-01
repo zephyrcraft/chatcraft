@@ -502,6 +502,12 @@ export function buildMessageNode(doc: Document, msg: PreviewMessage): HTMLElemen
     const badgeRenderer = doc.createElement('yt-live-chat-author-badge-renderer');
     badgeRenderer.appendChild(createBadgeSvg(doc, msg.authorType));
     badges.appendChild(badgeRenderer);
+    // Show a realistic 2nd badge (Member star) on Mod & Owner so Badge Gap is immediately visible
+    if (msg.authorType === 'moderator' || msg.authorType === 'owner') {
+      const secondaryBadge = doc.createElement('yt-live-chat-author-badge-renderer');
+      secondaryBadge.appendChild(createBadgeSvg(doc, 'member'));
+      badges.appendChild(secondaryBadge);
+    }
     chip.appendChild(badges);
   }
 

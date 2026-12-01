@@ -542,4 +542,76 @@ describe('urlCodec and storage', () => {
     expect(JSON.stringify(secondLoad.animation)).toBe(JSON.stringify(baseline.animation));
     expect(JSON.stringify(secondLoad)).toBe(JSON.stringify(baseline));
   });
+
+  it('preserves valid relative attachTo fields and strips cyclic or invalid attachTo chains', () => {
+    const valid = mergeWithDefaults({
+      ...DEFAULT_THEME_CONFIG,
+      cardComposer: {
+        member: {
+          elements: {
+            badges: {
+              mode: 'anchored',
+              anchorX: 'left',
+              anchorY: 'top',
+              attachTo: 'author',
+              attachSide: 'right',
+              attachAlign: 'center',
+              attachGap: 8,
+              x: 0,
+              y: 0,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 2,
+            },
+          },
+        },
+      },
+    });
+
+    expect(valid.cardComposer?.member?.elements.badges?.attachTo).toBe('author');
+    expect(valid.cardComposer?.member?.elements.badges?.attachSide).toBe('right');
+    expect(valid.cardComposer?.member?.elements.badges?.attachAlign).toBe('center');
+    expect(valid.cardComposer?.member?.elements.badges?.attachGap).toBe(8);
+
+    const cyclic = mergeWithDefaults({
+      ...DEFAULT_THEME_CONFIG,
+      cardComposer: {
+        member: {
+          elements: {
+            author: {
+              mode: 'anchored',
+              anchorX: 'left',
+              anchorY: 'top',
+              attachTo: 'badges',
+              x: 0,
+              y: 0,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 1,
+            },
+            badges: {
+              mode: 'anchored',
+              anchorX: 'left',
+              anchorY: 'top',
+              attachTo: 'author',
+              x: 0,
+              y: 0,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 2,
+            },
+          },
+        },
+      },
+    });
+
+    expect(cyclic.cardComposer?.member?.elements.author?.attachTo).toBeUndefined();
+    expect(cyclic.cardComposer?.member?.elements.badges?.attachTo).toBeUndefined();
+  });
 });

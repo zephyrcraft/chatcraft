@@ -1,5 +1,25 @@
 import { downloadBlob } from './browserActions';
 
+function cloneIframeDocumentForSnapshot(doc: Document): string {
+  const clone = doc.documentElement.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll('style').forEach((styleEl) => {
+    styleEl.textContent = (styleEl.textContent ?? '').replace(
+      /@import\s+(?:url\([^)]*\)|['"][^'"]*['"])[^;]*;?/gi,
+      ''
+    );
+  });
+  clone.querySelectorAll('link[rel="stylesheet"]').forEach((linkEl) => linkEl.remove());
+
+  // Freeze CSS entrance/exit animations so SVG foreignObject doesn't capture messages at keyframe 0% (opacity: 0)
+  const freezeStyle = doc.createElement('style');
+  freezeStyle.textContent =
+    '*, *::before, *::after { animation: none !important; transition: none !important; } yt-live-chat-text-message-renderer, yt-live-chat-paid-message-renderer, yt-live-chat-paid-sticker-renderer, yt-live-chat-membership-item-renderer, yt-gift-message-view-model { opacity: 1 !important; }';
+  const head = clone.querySelector('head') ?? clone;
+  head.appendChild(freezeStyle);
+
+  return new XMLSerializer().serializeToString(clone);
+}
+
 /**
  * Renders the live chat preview iframe into a crisp 2x PNG and triggers a browser download.
  * Strips external @import stylesheets inside the SVG foreignObject so the canvas is never tainted.
@@ -18,17 +38,7 @@ export async function exportIframePreviewToPng(
     const outW = options.width + pad * 2;
     const outH = options.height + pad * 2;
 
-    const clone = doc.documentElement.cloneNode(true) as HTMLElement;
-    clone.querySelectorAll('style').forEach((styleEl) => {
-      styleEl.textContent = (styleEl.textContent ?? '').replace(
-        /@import\s+(?:url\([^)]*\)|['"][^'"]*['"])[^;]*;?/gi,
-        ''
-      );
-    });
-    clone.querySelectorAll('link[rel="stylesheet"]').forEach((linkEl) => linkEl.remove());
-
-    const serializer = new XMLSerializer();
-    const xhtml = serializer.serializeToString(clone);
+    const xhtml = cloneIframeDocumentForSnapshot(doc);
 
     const svg = [
       `<svg xmlns="http://www.w3.org/2000/svg" width="${outW}" height="${outH}">`,

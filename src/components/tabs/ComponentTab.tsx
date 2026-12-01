@@ -10,11 +10,14 @@ import {
   createDefaultElementConfig,
   hasCardOverrides,
 } from '../../engine/css/cardComposer';
+import {
+  applyCardRecipeToCard,
+  mergeCardLayoutOnly,
+  type CardRecipeId,
+} from '../../engine/css/cardRecipes';
 import { useI18n } from '../../i18n/I18nContext';
 import type { TranslationKey } from '../../i18n/translations';
 import type {
-  CardComposerAnchorX,
-  CardComposerAnchorY,
   CardComposerConfig,
   CardComposerElementBoxStyle,
   CardComposerElementConfig,
@@ -31,6 +34,7 @@ import {
   TEXT_KINDS,
   pruneComposerConfig,
 } from './component/composerPrimitives';
+import { ElementAnchorSection } from './component/ElementAnchorSection';
 import { ElementTypographySection } from './component/ElementTypographySection';
 import { CardSelectorSection } from './component/CardSelectorSection';
 import { ElementSurfaceSection } from './component/ElementSurfaceSection';
@@ -249,6 +253,35 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
     setCopyMenuOpen(false);
   }, [activeCard, config.cardComposer, onCardComposerChange]);
 
+  const handleApplyLayoutOnlyToAllTextRoles = useCallback(() => {
+    const currentCfg = config.cardComposer?.[activeCard];
+    if (!currentCfg) {
+      setCopyMenuOpen(false);
+      return;
+    }
+    const next: CardComposerConfig = { ...(config.cardComposer ?? {}) };
+    for (const kind of TEXT_KINDS) {
+      if (kind === activeCard) continue;
+      next[kind] = mergeCardLayoutOnly(kind, currentCfg, config.cardComposer?.[kind]);
+    }
+    onCardComposerChange(pruneComposerConfig(next));
+    setCopyMenuOpen(false);
+  }, [activeCard, config.cardComposer, onCardComposerChange]);
+
+  const handleApplyRecipe = useCallback(
+    (recipeId: CardRecipeId) => {
+      const currentCfg = config.cardComposer?.[activeCard];
+      const updatedCard = applyCardRecipeToCard(activeCard, recipeId, currentCfg);
+      onCardComposerChange(
+        pruneComposerConfig({
+          ...(config.cardComposer ?? {}),
+          [activeCard]: updatedCard,
+        })
+      );
+    },
+    [activeCard, config.cardComposer, onCardComposerChange]
+  );
+
   const handleReorderLayer = useCallback(
     (
       sourceId: CardComposerElementId,
@@ -326,6 +359,8 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
         onSelectEl={onSelectEl}
         handleCopyFromCard={handleCopyFromCard}
         handleApplyToAllTextRoles={handleApplyToAllTextRoles}
+        handleApplyLayoutOnlyToAllTextRoles={handleApplyLayoutOnlyToAllTextRoles}
+        handleApplyRecipe={handleApplyRecipe}
         handleResetCard={handleResetCard}
       />
 
@@ -354,54 +389,15 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
       >
         {selectedEl && selectedCfg && selectedMeta ? (
           <>
-            {/* Header: Anchor / Flow-Safe + Copy/Paste Style + Reset */}
+            {/* Header: Element Name / Flow-Safe + Copy/Paste Style + Reset */}
             <div className="flex items-center justify-between gap-2 p-2">
               {selectedCfg.mode === 'anchored' ? (
-                <div className="flex items-center gap-1">
-                  <span
-                    className="text-xs font-medium"
-                    style={{ color: 'var(--color-muted-foreground)' }}
-                  >
-                    {t('composer.anchor')}
-                  </span>
-                  <div
-                    className="grid grid-cols-3 gap-1 border p-1"
-                    style={{
-                      backgroundColor: 'var(--color-background)',
-                      borderColor: 'var(--color-border)',
-                    }}
-                  >
-                    {(
-                      [
-                        ['left', 'top'],
-                        ['center', 'top'],
-                        ['right', 'top'],
-                        ['left', 'bottom'],
-                        ['center', 'bottom'],
-                        ['right', 'bottom'],
-                      ] as Array<[CardComposerAnchorX, CardComposerAnchorY]>
-                    ).map(([ax, ay]) => {
-                      const active = selectedCfg.anchorX === ax && selectedCfg.anchorY === ay;
-                      return (
-                        <button
-                          key={`${ax}-${ay}`}
-                          type="button"
-                          aria-label={`Anchor ${ay}-${ax}`}
-                          title={`${ay}-${ax}`}
-                          onClick={() =>
-                            commitElementPatch(selectedEl, { anchorX: ax, anchorY: ay })
-                          }
-                          className="h-2.5 w-2.5 transition-colors"
-                          style={{
-                            backgroundColor: active
-                              ? 'var(--color-secondary)'
-                              : 'rgba(255,255,255,0.14)',
-                          }}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
+                <span
+                  className="text-xs font-semibold truncate"
+                  style={{ color: 'var(--color-foreground)' }}
+                >
+                  {t(selectedMeta.labelKey as TranslationKey)}
+                </span>
               ) : (
                 <span
                   title={t('composer.flowSafeHint')}
@@ -515,6 +511,18 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                 )}
               </div>
             </div>
+
+            {/* Dynamic Anchor Target: Card (6-point) or Sibling Element (CSS Anchor Positioning) */}
+            {selectedCfg.mode === 'anchored' && (
+              <ElementAnchorSection
+                activeCard={activeCard}
+                cardMeta={cardMeta}
+                activeCardCfg={activeCardCfg}
+                selectedEl={selectedEl}
+                selectedCfg={selectedCfg}
+                commitElementPatch={commitElementPatch}
+              />
+            )}
 
             {/* Accordion 1: Transform */}
             <InspectorAccordion

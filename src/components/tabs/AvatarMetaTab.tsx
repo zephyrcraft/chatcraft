@@ -5,6 +5,7 @@ import {
   CardSelectControl,
   ColorControl,
   SectionCard,
+  SegmentedControl,
   SliderControl,
   ToggleControl,
 } from '../controls/ControlPrimitives';
@@ -131,6 +132,30 @@ export const AvatarMetaTab: React.FC<AvatarMetaTabProps> = ({
           min={12}
           max={28}
           onChange={(v) => updateMeta('badgeSize', v)}
+        />
+        <SliderControl
+          label={t('meta.badgeGap')}
+          value={avatarAndMeta.badgeGap ?? 4}
+          min={0}
+          max={12}
+          onChange={(v) => updateMeta('badgeGap', v)}
+        />
+        <ToggleControl
+          label={t('meta.badgeGlow')}
+          checked={Boolean(avatarAndMeta.badgeGlow)}
+          onChange={(v) => updateMeta('badgeGlow', v)}
+        />
+        <SegmentedControl
+          label={t('meta.emoteAnimation')}
+          value={avatarAndMeta.emoteAnimation ?? 'none'}
+          columns={4}
+          options={[
+            { value: 'none', label: t('meta.emoteAnimNone') },
+            { value: 'pop', label: t('meta.emoteAnimPop') },
+            { value: 'wiggle', label: t('meta.emoteAnimWiggle') },
+            { value: 'float', label: t('meta.emoteAnimFloat') },
+          ]}
+          onChange={(v) => updateMeta('emoteAnimation', v)}
         />
         <ToggleControl
           label={t('meta.showTimestamp')}

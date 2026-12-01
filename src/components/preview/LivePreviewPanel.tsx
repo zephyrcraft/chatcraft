@@ -126,6 +126,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
   const [exportingPng, setExportingPng] = useState(false);
   const [exitPreviewActive, setExitPreviewActive] = useState(false);
   const exitPreviewTimerRef = useRef<number | null>(null);
+  const hypeTimersRef = useRef<number[]>([]);
 
   const layout = useSceneLayout({ messageLayout, onViewportChange });
 
@@ -238,8 +239,32 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
       if (exitPreviewTimerRef.current !== null) {
         window.clearTimeout(exitPreviewTimerRef.current);
       }
+      for (const timer of hypeTimersRef.current) {
+        window.clearTimeout(timer);
+      }
+      hypeTimersRef.current = [];
     };
   }, []);
+
+  const handleHypeBurst = () => {
+    const burstKinds: PreviewMessageKind[] = [
+      'regular',
+      'member',
+      'moderator',
+      'superchat',
+      'owner',
+      'gift',
+    ];
+    burstKinds.forEach((kind, idx) => {
+      const timer = window.setTimeout(() => {
+        setMessages((prev) => [
+          ...prev.slice(-49),
+          createSampleMessage(kind, { raid: idx % 2 === 0 }),
+        ]);
+      }, idx * 140);
+      hypeTimersRef.current.push(timer);
+    });
+  };
 
   const previewCss = useMemo(() => {
     if (!exitPreviewActive) return css;
@@ -776,6 +801,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
         onStressTest={() =>
           setMessages((prev) => [...prev.slice(-46), ...createStressTestBatch()])
         }
+        onHypeBurst={handleHypeBurst}
         onSendCustomMessage={handleSendCustomMessage}
         onClearMessages={() => setMessages([])}
       />

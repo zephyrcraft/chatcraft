@@ -324,11 +324,13 @@ export function SegmentedControl<T extends string = string>({
   label,
   value,
   options,
+  columns,
   onChange,
 }: {
   label: string;
   value: T;
   options: ReadonlyArray<SegmentedOption<T>>;
+  columns?: number;
   onChange: (value: T) => void;
 }) {
   const labelId = useId();
@@ -342,7 +344,7 @@ export function SegmentedControl<T extends string = string>({
         aria-labelledby={labelId}
         className="grid gap-1 border p-1"
         style={{
-          gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
+          gridTemplateColumns: `repeat(${columns ?? options.length}, minmax(0, 1fr))`,
           backgroundColor: 'var(--color-background)',
           borderColor: 'var(--color-border)',
         }}

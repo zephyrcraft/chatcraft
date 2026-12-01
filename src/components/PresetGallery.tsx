@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import { BUILT_IN_PRESETS } from '../data/presets';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
+import { extractPaletteFromImage, type ExtractedPalette } from '../lib/paletteExtractor';
 import { loadFavoritePresets, toggleFavoritePreset } from '../lib/storage';
 import type { ChatThemeConfig, SavedPreset } from '../types/theme';
 import { BuiltInPresetsTab } from './presets/BuiltInPresetsTab';
@@ -23,6 +25,8 @@ interface PresetGalleryProps {
   onExportAllPresets?: () => void;
   onImportAllPresetsFile?: (file: File) => void;
   onStartFromBlank?: () => void;
+  onPaletteExtracted?: (palette: ExtractedPalette) => void;
+  onPaletteError?: () => void;
   focusSaveSignal?: number;
 }
 
@@ -42,6 +46,8 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
   onExportAllPresets,
   onImportAllPresetsFile,
   onStartFromBlank,
+  onPaletteExtracted,
+  onPaletteError,
   focusSaveSignal = 0,
 }) => {
   const { t } = useI18n();
@@ -49,7 +55,31 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
   const [subTab, setSubTab] = useState<'builtIn' | 'saved'>('builtIn');
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => loadFavoritePresets());
   const saveInputRef = useRef<HTMLInputElement | null>(null);
+  const autoThemeInputRef = useRef<HTMLInputElement | null>(null);
   const lastFocusSaveSignalRef = useRef(focusSaveSignal);
+
+  const handleAutoThemeImage = (file: File) => {
+    if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) {
+      onPaletteError?.();
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!dataUrl) {
+        onPaletteError?.();
+        return;
+      }
+      const palette = await extractPaletteFromImage(dataUrl);
+      if (!palette) {
+        onPaletteError?.();
+        return;
+      }
+      onPaletteExtracted?.(palette);
+    };
+    reader.onerror = () => onPaletteError?.();
+    reader.readAsDataURL(file);
+  };
 
   const activeBuiltIn = BUILT_IN_PRESETS.find((p) => p.id === activePresetId);
   const activeSaved = savedPresets.find((p) => p.id === activePresetId);
@@ -176,6 +206,31 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
           </span>
         </button>
       </div>
+
+      {onPaletteExtracted && (
+        <>
+          <input
+            ref={autoThemeInputRef}
+            type="file"
+            accept="image/*"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) handleAutoThemeImage(file);
+              e.target.value = '';
+            }}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => autoThemeInputRef.current?.click()}
+            title={t('presets.autoThemeHint')}
+            className="inline-flex h-7 w-full items-center justify-center gap-2 whitespace-nowrap border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-subtle)] hover:text-[var(--color-accent)]"
+          >
+            <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span>{t('presets.autoThemeBtn')}</span>
+          </button>
+        </>
+      )}
 
       {subTab === 'builtIn' && (
         <BuiltInPresetsTab

@@ -244,14 +244,20 @@ yt-live-chat-author-chip #chat-badges:empty {
     surfaceBgImages.push(containerGradient);
     surfaceBgSizes.push('100% 100%');
   }
+  const hasOrnament = Boolean(layout.cardOrnament && layout.cardOrnament !== 'none');
+  const hasHoloSweep = Boolean(layout.holoSweep);
+  const animBorder = layout.animatedBorder && layout.animatedBorder !== 'none' ? layout.animatedBorder : null;
+  const effectiveBorderWidth = animBorder ? Math.max(2, layout.borderWidth) : layout.borderWidth;
+  const safeBorderColor = sanitizeCssColor(layout.borderColor, '#27272A');
   const borderRule =
-    layout.borderWidth > 0
-      ? `${layout.borderWidth}px ${layout.borderStyle} ${sanitizeCssColor(layout.borderColor, '#27272A')}`
+    effectiveBorderWidth > 0
+      ? `${effectiveBorderWidth}px ${layout.borderStyle} ${safeBorderColor}`
       : 'none';
   const boxShadow = buildBoxShadow(layout.shadowPreset, layout.shadowColor);
 
   const itemRules: string[] = [
     `  display: flex !important;`,
+    ...(hasOrnament || hasHoloSweep ? [`  position: relative !important;`] : []),
     `  align-items: ${layout.messageLayout === 'stacked' ? 'flex-start' : 'center'} !important;`,
     `  max-width: ${isHorizontal ? 'none' : `${layout.maxWidth}%`} !important;`,
     `  width: fit-content !important;`,
@@ -283,9 +289,15 @@ yt-live-chat-author-chip #chat-badges:empty {
           `  border-image-slice: ${Math.max(4, Math.min(96, layout.cardImageSlice ?? 24))} fill !important;`,
           `  border-image-repeat: stretch !important;`,
         ]
-      : [`  border: ${borderRule} !important;`]),
+      : animBorder
+        ? [
+            `  border-width: ${effectiveBorderWidth}px !important;`,
+            `  border-style: ${layout.borderStyle} !important;`,
+            `  border-color: ${safeBorderColor};`,
+          ]
+        : [`  border: ${borderRule} !important;`]),
     `  border-radius: ${buildBorderRadiusCss(layout)} !important;`,
-    `  box-shadow: ${boxShadow} !important;`,
+    animBorder ? `  box-shadow: ${boxShadow};` : `  box-shadow: ${boxShadow} !important;`,
     `  box-sizing: border-box !important;`,
     `  overflow: visible !important;`,
   ];
@@ -315,7 +327,123 @@ yt-live-chat-author-chip #chat-badges:empty {
       `chatcraft-out ${animation.autoHideFadeMs}ms ease-out ${animation.autoHideDelaySec}s forwards`
     );
   }
+  if (animBorder === 'rainbow') {
+    animDecls.push('chatcraft-border-rainbow 4s linear infinite');
+  } else if (animBorder === 'neon-pulse') {
+    animDecls.push('chatcraft-border-neon 2.4s ease-in-out infinite');
+  } else if (animBorder === 'gold-shimmer') {
+    animDecls.push('chatcraft-border-gold 3s ease-in-out infinite');
+  }
+
   parts.push(`yt-live-chat-text-message-renderer {\n${itemRules.join('\n')}\n}`);
+
+  if (animBorder === 'rainbow') {
+    parts.push(`@keyframes chatcraft-border-rainbow {
+  0%, 100% { border-color: #5EEAD4; box-shadow: 0 0 10px rgba(94, 234, 212, 0.45); }
+  25% { border-color: #818CF8; box-shadow: 0 0 10px rgba(129, 140, 248, 0.45); }
+  50% { border-color: #F472B6; box-shadow: 0 0 10px rgba(244, 114, 182, 0.45); }
+  75% { border-color: #FBBF24; box-shadow: 0 0 10px rgba(251, 191, 36, 0.45); }
+}`);
+  } else if (animBorder === 'neon-pulse') {
+    const pulseCol = sanitizeCssColor(layout.animatedBorderColor ?? layout.borderColor, '#5EEAD4');
+    parts.push(`@keyframes chatcraft-border-neon {
+  0%, 100% { border-color: ${hexToRgba(pulseCol, 70)}; box-shadow: 0 0 4px ${hexToRgba(pulseCol, 35)}, inset 0 0 4px ${hexToRgba(pulseCol, 18)}; }
+  50% { border-color: ${pulseCol}; box-shadow: 0 0 18px ${hexToRgba(pulseCol, 90)}, inset 0 0 10px ${hexToRgba(pulseCol, 40)}; }
+}`);
+  } else if (animBorder === 'gold-shimmer') {
+    const shimmerCol = sanitizeCssColor(layout.animatedBorderColor ?? layout.borderColor, '#F59E0B');
+    parts.push(`@keyframes chatcraft-border-gold {
+  0%, 100% { border-color: ${hexToRgba(shimmerCol, 65)}; box-shadow: 0 0 6px ${hexToRgba(shimmerCol, 35)}; }
+  50% { border-color: #FFFFFF; box-shadow: 0 0 18px ${hexToRgba(shimmerCol, 85)}, inset 0 0 8px ${hexToRgba(shimmerCol, 35)}; }
+}`);
+  }
+
+  if (hasHoloSweep) {
+    parts.push(`yt-live-chat-text-message-renderer::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  border-radius: inherit !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+  background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.14) 44%, rgba(94, 234, 212, 0.14) 54%, transparent 74%) !important;
+  background-size: 260% 100% !important;
+  animation: chatcraft-holo-sweep 4.2s ease-in-out infinite !important;
+}
+
+@keyframes chatcraft-holo-sweep {
+  0%, 18% { background-position: 140% 0; }
+  55%, 100% { background-position: -140% 0; }
+}`);
+  }
+
+  if (hasOrnament) {
+    const ornColor = sanitizeCssColor(layout.cardOrnamentColor, '#5EEAD4');
+    const encColor = encodeURIComponent(ornColor);
+    if (layout.cardOrnament === 'hud-brackets') {
+      parts.push(`yt-live-chat-text-message-renderer::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: -1px !important;
+  pointer-events: none !important;
+  z-index: 6 !important;
+  background:
+    linear-gradient(${ornColor}, ${ornColor}) top left / 10px 2px no-repeat,
+    linear-gradient(${ornColor}, ${ornColor}) top left / 2px 10px no-repeat,
+    linear-gradient(${ornColor}, ${ornColor}) top right / 10px 2px no-repeat,
+    linear-gradient(${ornColor}, ${ornColor}) top right / 2px 10px no-repeat,
+    linear-gradient(${ornColor}, ${ornColor}) bottom left / 10px 2px no-repeat,
+    linear-gradient(${ornColor}, ${ornColor}) bottom left / 2px 10px no-repeat,
+    linear-gradient(${ornColor}, ${ornColor}) bottom right / 10px 2px no-repeat,
+    linear-gradient(${ornColor}, ${ornColor}) bottom right / 2px 10px no-repeat !important;
+}`);
+    } else if (layout.cardOrnament === 'washi-tape') {
+      parts.push(`yt-live-chat-text-message-renderer::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 2px !important;
+  left: 50% !important;
+  width: 44px !important;
+  height: 8px !important;
+  transform: translateX(-50%) rotate(-1.5deg) !important;
+  background-color: ${hexToRgba(ornColor, 62)} !important;
+  border: 1px dashed ${hexToRgba(ornColor, 90)} !important;
+  pointer-events: none !important;
+  z-index: 6 !important;
+}`);
+    } else {
+      const svgMap: Record<string, { svg: string; pos: string; size: string }> = {
+        sparkles: {
+          svg: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='${encColor}'><path d='M12 1l2.4 7.2L22 10.6l-7.6 2.4L12 20.2l-2.4-7.2L2 10.6l7.6-2.4z'/></svg>`,
+          pos: 'top: 4px !important;\n  right: 5px !important;',
+          size: 'width: 14px !important;\n  height: 14px !important;',
+        },
+        'pixel-heart': {
+          svg: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='${encColor}'><path d='M3 2h3v2h4V2h3v2h2v4h-2v2h-2v2H9v2H7v-2H5v-2H3V8H1V4h2z'/></svg>`,
+          pos: 'top: 4px !important;\n  right: 6px !important;',
+          size: 'width: 13px !important;\n  height: 13px !important;',
+        },
+        crown: {
+          svg: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18' fill='${encColor}'><path d='M2 16L0 4l7 5 5-8 5 8 7-5-2 12H2z'/></svg>`,
+          pos: 'top: 3px !important;\n  right: 6px !important;',
+          size: 'width: 16px !important;\n  height: 12px !important;',
+        },
+      };
+      const chosen = svgMap[layout.cardOrnament ?? 'sparkles'];
+      if (chosen) {
+        parts.push(`yt-live-chat-text-message-renderer::after {
+  content: "" !important;
+  position: absolute !important;
+  ${chosen.pos}
+  ${chosen.size}
+  background: url("data:image/svg+xml,${chosen.svg}") center / contain no-repeat !important;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45)) !important;
+  pointer-events: none !important;
+  z-index: 6 !important;
+}`);
+      }
+    }
+  }
 
   if (animDecls.length > 0) {
     parts.push(`yt-live-chat-text-message-renderer,
@@ -442,11 +570,12 @@ yt-live-chat-text-message-renderer #before-content-buttons {
   display: none !important;
 }`);
   } else {
+    const badgeGap = Math.max(0, Math.min(16, avatarAndMeta.badgeGap ?? 4));
     avatarLines.push(`yt-live-chat-author-chip #chat-badges,
 yt-live-chat-author-chip #prepend-chat-badges {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 4px !important;
+  gap: ${badgeGap}px !important;
   margin: 0 !important;
 }
 
@@ -462,7 +591,7 @@ yt-live-chat-author-chip #prepend-chat-badges yt-live-chat-author-badge-renderer
 yt-live-chat-author-chip #prepend-chat-badges img,
 yt-live-chat-author-chip #prepend-chat-badges svg {
   width: ${avatarAndMeta.badgeSize}px !important;
-  height: ${avatarAndMeta.badgeSize}px !important;
+  height: ${avatarAndMeta.badgeSize}px !important;${avatarAndMeta.badgeGlow ? '\n  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.55)) !important;' : ''}
 }`);
   }
 
@@ -478,6 +607,28 @@ yt-live-chat-author-chip #prepend-chat-badges svg {
 }`);
   }
   parts.push(avatarLines.join('\n\n'));
+
+  if (avatarAndMeta.emoteAnimation && avatarAndMeta.emoteAnimation !== 'none') {
+    const emoteAnimRule =
+      avatarAndMeta.emoteAnimation === 'pop'
+        ? 'chatcraft-emote-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both'
+        : avatarAndMeta.emoteAnimation === 'wiggle'
+          ? 'chatcraft-emote-wiggle 2.2s ease-in-out infinite'
+          : 'chatcraft-emote-float 2.4s ease-in-out infinite';
+    const emoteKeyframe =
+      avatarAndMeta.emoteAnimation === 'pop'
+        ? `@keyframes chatcraft-emote-pop {\n  0% { transform: scale(0.35); opacity: 0; }\n  100% { transform: scale(1); opacity: 1; }\n}`
+        : avatarAndMeta.emoteAnimation === 'wiggle'
+          ? `@keyframes chatcraft-emote-wiggle {\n  0%, 100% { transform: rotate(0deg); }\n  25% { transform: rotate(-8deg); }\n  75% { transform: rotate(8deg); }\n}`
+          : `@keyframes chatcraft-emote-float {\n  0%, 100% { transform: translateY(0); }\n  50% { transform: translateY(-3px); }\n}`;
+    parts.push(`yt-live-chat-text-message-renderer #message img.emoji,
+yt-live-chat-text-message-renderer #message .cc-emote {
+  display: inline-block !important;
+  animation: ${emoteAnimRule} !important;
+}
+
+${emoteKeyframe}`);
+  }
 
   const hasAccentRight = (layout.accentBorderRightWidth ?? 0) > 0;
   parts.push(

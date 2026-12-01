@@ -1,11 +1,12 @@
 import React from 'react';
-import { ChevronDown, Copy, EyeOff, RotateCcw } from 'lucide-react';
+import { ChevronDown, Copy, EyeOff, LayoutTemplate, RotateCcw } from 'lucide-react';
 import {
   CARD_COMPOSER_CARD_MAP,
   CARD_COMPOSER_CARDS,
   hasCardOverrides,
   type CardComposerCardMeta,
 } from '../../../engine/css/cardComposer';
+import { CARD_RECIPES, type CardRecipeId } from '../../../engine/css/cardRecipes';
 import { useI18n } from '../../../i18n/I18nContext';
 import type { TranslationKey } from '../../../i18n/translations';
 import type {
@@ -27,6 +28,8 @@ export interface CardSelectorSectionProps {
   onSelectEl: (el: CardComposerElementId | null) => void;
   handleCopyFromCard: (sourceCard: PreviewMessageKind) => void;
   handleApplyToAllTextRoles: () => void;
+  handleApplyLayoutOnlyToAllTextRoles: () => void;
+  handleApplyRecipe: (recipeId: CardRecipeId) => void;
   handleResetCard: () => void;
 }
 
@@ -42,6 +45,8 @@ export const CardSelectorSection: React.FC<CardSelectorSectionProps> = ({
   onSelectEl,
   handleCopyFromCard,
   handleApplyToAllTextRoles,
+  handleApplyLayoutOnlyToAllTextRoles,
+  handleApplyRecipe,
   handleResetCard,
 }) => {
   const { t } = useI18n();
@@ -83,7 +88,7 @@ export const CardSelectorSection: React.FC<CardSelectorSectionProps> = ({
                 {copyMenuOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 top-full z-40 mt-1.5 w-44 border p-2 shadow-2xl flex flex-col gap-1 animate-panel-in"
+                    className="absolute right-0 top-full z-40 mt-2 w-36 border p-2 shadow-2xl flex flex-col gap-1 animate-panel-in"
                     style={{
                       backgroundColor: 'var(--color-card)',
                       borderColor: 'var(--color-border)',
@@ -105,9 +110,18 @@ export const CardSelectorSection: React.FC<CardSelectorSectionProps> = ({
                       </button>
                     ))}
                     <div
-                      className="my-0.5 h-px w-full"
+                      className="-mx-2 h-px"
                       style={{ backgroundColor: 'var(--color-border)' }}
                     />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleApplyLayoutOnlyToAllTextRoles}
+                      className="flex h-7 w-full items-center px-2 text-left text-[11px] font-medium transition-colors hover:bg-white/[0.07]"
+                      style={{ color: 'var(--color-secondary)' }}
+                    >
+                      {t('composer.applyLayoutAllText')}
+                    </button>
                     <button
                       type="button"
                       role="menuitem"
@@ -181,6 +195,38 @@ export const CardSelectorSection: React.FC<CardSelectorSectionProps> = ({
             );
           })}
         </div>
+
+        {cardMeta.group === 'text' && (
+          <div
+            className="flex flex-col gap-1.5 border-t pt-2"
+            style={{ borderColor: 'var(--color-border)' }}
+          >
+            <span
+              className="inline-flex items-center gap-1 text-[11px] font-medium"
+              style={{ color: 'var(--color-muted-foreground)' }}
+            >
+              <LayoutTemplate className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>{t('composer.recipesTitle')}</span>
+            </span>
+            <div className="grid grid-cols-2 gap-1">
+              {CARD_RECIPES.map((recipe) => (
+                <button
+                  key={recipe.id}
+                  type="button"
+                  onClick={() => handleApplyRecipe(recipe.id)}
+                  className="inline-flex h-7 items-center justify-center border px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.07] hover:border-[var(--color-secondary)] hover:text-[var(--color-secondary)]"
+                  style={{
+                    backgroundColor: 'var(--color-background)',
+                    borderColor: 'var(--color-border)',
+                    color: 'var(--color-foreground)',
+                  }}
+                >
+                  {t(recipe.labelKey)}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
   );
 };

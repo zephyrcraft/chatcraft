@@ -117,6 +117,17 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
     return Math.round((bytes / 1024) * 10) / 10;
   }, [displayCss]);
   const isLargeCss = sizeKb > 80;
+  const obsDiagnostics = useMemo(() => {
+    const usesAnchorPositioning = /position-anchor\s*:/i.test(displayCss);
+    const fontImports = (displayCss.match(/@import\s+url\([^)]*fonts\.googleapis\.com/gi) ?? []).length;
+    const blurMatches = [...displayCss.matchAll(/backdrop-filter\s*:\s*blur\((\d+(?:\.\d+)?)px\)/gi)];
+    const maxBlur = blurMatches.reduce((max, m) => Math.max(max, Number(m[1]) || 0), 0);
+    return {
+      usesAnchorPositioning,
+      fontImports,
+      highBlur: maxBlur >= 12,
+    };
+  }, [displayCss]);
   const highlightedCode = useMemo(
     () => (collapsed ? null : displayCss.split('\n').map((line, i) => renderHighlightedLine(line, i))),
     [collapsed, displayCss]
@@ -294,29 +305,63 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
           </div>
 
           <div
-            className="flex items-center justify-between gap-2 border-b px-3 py-1.5 text-[11px] shrink-0"
+            className="flex flex-col gap-1.5 border-b px-3 py-2 text-[11px] shrink-0"
             style={{
               backgroundColor: 'var(--color-background)',
               borderColor: 'var(--color-border)',
             }}
           >
-            <span className="font-mono-code" style={{ color: 'var(--color-muted-foreground)' }}>
-              CSS · {sizeKb.toFixed(1)} KB
-            </span>
-            <span
-              className="inline-flex items-center gap-1 font-semibold"
-              title={isLargeCss ? t('output.obsLargeHint') : undefined}
-              style={{
-                color: isLargeCss ? 'var(--color-destructive)' : 'var(--color-success)',
-              }}
-            >
-              {isLargeCss ? (
-                <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
-              ) : (
-                <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
-              )}
-              <span>{isLargeCss ? t('output.obsLarge') : t('output.obsReady')}</span>
-            </span>
+            <div className="flex items-center justify-between gap-2">
+              <span
+                className="font-mono-code whitespace-nowrap truncate"
+                style={{ color: 'var(--color-muted-foreground)' }}
+              >
+                CSS · {sizeKb.toFixed(1)} KB
+                {obsDiagnostics.fontImports > 0
+                  ? ` · ${obsDiagnostics.fontImports} ${t('output.obsFontsLabel')}`
+                  : ''}
+              </span>
+              <span
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold"
+                title={isLargeCss ? t('output.obsLargeHint') : undefined}
+                style={{
+                  color: isLargeCss ? 'var(--color-destructive)' : 'var(--color-success)',
+                }}
+              >
+                {isLargeCss ? (
+                  <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                ) : (
+                  <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                )}
+                <span>{isLargeCss ? t('output.obsLarge') : t('output.obsReady')}</span>
+              </span>
+            </div>
+
+            {(obsDiagnostics.usesAnchorPositioning || obsDiagnostics.highBlur) && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {obsDiagnostics.usesAnchorPositioning && (
+                  <span
+                    title={t('output.obsAnchorHint')}
+                    className="font-mono-code inline-flex h-5 items-center whitespace-nowrap border px-1.5 text-[10px] font-medium"
+                    style={{
+                      backgroundColor: 'var(--color-secondary-subtle)',
+                      borderColor: 'var(--color-secondary)',
+                      color: 'var(--color-secondary)',
+                    }}
+                  >
+                    OBS 31+ · Anchor
+                  </span>
+                )}
+                {obsDiagnostics.highBlur && (
+                  <span
+                    title={t('output.obsBlurHint')}
+                    className="font-mono-code inline-flex h-5 items-center whitespace-nowrap border border-amber-400/50 bg-amber-400/10 px-1.5 text-[10px] font-medium text-amber-400"
+                  >
+                    GPU Blur
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           <pre

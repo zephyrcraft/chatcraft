@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bug, Check, ChevronDown, MessageSquarePlus, Send, Trash2 } from 'lucide-react';
+import { Bug, Check, ChevronDown, MessageSquarePlus, Send, Trash2, Zap } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import type { PreviewMessageKind } from '../../types/theme';
 
@@ -17,6 +17,7 @@ const TRIGGER_DOT_COLORS: Record<PreviewMessageKind, string> = {
 export interface PreviewMessageBarProps {
   onAppendMessage: (kind: PreviewMessageKind) => void;
   onStressTest: () => void;
+  onHypeBurst?: () => void;
   onSendCustomMessage: (
     role: 'regular' | 'member' | 'moderator' | 'owner',
     text: string,
@@ -28,6 +29,7 @@ export interface PreviewMessageBarProps {
 export const PreviewMessageBar: React.FC<PreviewMessageBarProps> = ({
   onAppendMessage,
   onStressTest,
+  onHypeBurst,
   onSendCustomMessage,
   onClearMessages,
 }) => {
@@ -259,6 +261,20 @@ export const PreviewMessageBar: React.FC<PreviewMessageBarProps> = ({
             <Bug className="h-3 w-3 shrink-0 text-amber-400" aria-hidden="true" />
             <span>{t('preview.stressTest')}</span>
           </button>
+          {onHypeBurst && (
+            <button
+              type="button"
+              onClick={onHypeBurst}
+              title={t('preview.hypeBurstHint')}
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap bg-white/[0.03] px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.08]"
+              style={{
+                color: 'var(--color-secondary)',
+              }}
+            >
+              <Zap className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>{t('preview.hypeBurst')}</span>
+            </button>
+          )}
         </div>
 
         <button

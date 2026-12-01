@@ -163,7 +163,7 @@ describe('LivePreviewPanel and CssOutputPanel', () => {
 
     // Copy layout to all text roles
     await user.click(screen.getByRole('button', { name: /Copy layout/i }));
-    await user.click(screen.getByRole('menuitem', { name: /Apply to all text roles/i }));
+    await user.click(screen.getByRole('menuitem', { name: /Apply to all/i }));
     expect(latestConfig.cardComposer?.owner?.elements.author?.rotate).toBe(-8);
     expect(latestConfig.cardComposer?.moderator?.elements.author?.anchorX).toBe('center');
 

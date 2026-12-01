@@ -101,6 +101,11 @@ export interface ChatLayoutConfig {
   borderRadiusCorners?: { tl: number; tr: number; br: number; bl: number };
   shadowPreset: 'none' | 'soft' | 'hard' | 'neon';
   shadowColor: string;
+  cardOrnament?: 'none' | 'sparkles' | 'hud-brackets' | 'washi-tape' | 'pixel-heart' | 'crown';
+  cardOrnamentColor?: string;
+  animatedBorder?: 'none' | 'rainbow' | 'neon-pulse' | 'gold-shimmer';
+  animatedBorderColor?: string;
+  holoSweep?: boolean;
   edgeFadeEnabled?: boolean;
   edgeFadeSize?: number;
   hideHeader: boolean;
@@ -147,6 +152,9 @@ export interface ChatAvatarAndMetaConfig {
   avatarBorderColor: string;
   showBadges: boolean;
   badgeSize: number;
+  badgeGap?: number;
+  badgeGlow?: boolean;
+  emoteAnimation?: 'none' | 'pop' | 'wiggle' | 'float';
   showTimestamp: boolean;
   timestampColor: string;
   timestampSize: number;
@@ -202,6 +210,8 @@ export interface ChatAnimationConfig {
 
 export type CardComposerAnchorX = 'left' | 'center' | 'right';
 export type CardComposerAnchorY = 'top' | 'bottom';
+export type CardComposerAttachSide = 'right' | 'left' | 'top' | 'bottom';
+export type CardComposerAttachAlign = 'start' | 'center' | 'end';
 
 export type CardComposerElementId =
   | 'avatar'
@@ -267,6 +277,11 @@ export interface CardComposerElementConfig {
   mode: 'anchored' | 'flow';
   anchorX: CardComposerAnchorX;
   anchorY: CardComposerAnchorY;
+  /** Optional sibling element ID to dynamically attach to via CSS Anchor Positioning (undefined = Card) */
+  attachTo?: CardComposerElementId;
+  attachSide?: CardComposerAttachSide;
+  attachAlign?: CardComposerAttachAlign;
+  attachGap?: number;
   x: number;
   y: number;
   rotate: number;

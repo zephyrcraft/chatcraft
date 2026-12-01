@@ -430,7 +430,15 @@ export const CardComposerStage: React.FC<CardComposerStageProps> = ({
       const dy = (ev.clientY - startClientY) / zoom;
 
       if (gesture === 'move') {
-        if (startCfg.mode === 'anchored' && startElRect && currentCardRect) {
+        if (startCfg.mode === 'anchored' && startCfg.attachTo) {
+          // Dynamically attached to a sibling element: dragging adjusts fine-tune X/Y offset while preserving the link
+          setSnapGuides([]);
+          latestComposer = buildUpdatedComposer(config.cardComposer, elId, {
+            mode: 'anchored',
+            x: clamp(Math.round(startCfg.x + dx), -400, 400),
+            y: clamp(Math.round(startCfg.y + dy), -400, 400),
+          });
+        } else if (startCfg.mode === 'anchored' && startElRect && currentCardRect) {
           let nextLeft = startElRect.left + dx;
           let nextTop = startElRect.top + dy;
           const guides: SnapGuide[] = [];
@@ -998,6 +1006,83 @@ export const CardComposerStage: React.FC<CardComposerStageProps> = ({
               </div>
             )}
 
+            {/* Visual Anchor-to Connection Line (shows live tether between attached element & target) */}
+            {(() => {
+              const links: Array<{ from: MeasuredRect; to: MeasuredRect; side: string }> = [];
+              for (const elMeta of cardMeta.elements) {
+                const cfg = activeCardCfg?.elements?.[elMeta.id];
+                if (!cfg || cfg.mode !== 'anchored' || !cfg.attachTo) continue;
+                if (selectedEl !== elMeta.id && selectedEl !== cfg.attachTo) continue;
+                const childRect = elRects[elMeta.id];
+                const targetRect = elRects[cfg.attachTo];
+                if (!childRect || !targetRect) continue;
+                links.push({
+                  from: targetRect,
+                  to: childRect,
+                  side: cfg.attachSide ?? 'right',
+                });
+              }
+              if (links.length === 0) return null;
+              return (
+                <svg
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 overflow-visible"
+                  width={stageWidth}
+                  height={stageHeight}
+                  style={{ zIndex: 90 }}
+                >
+                  {links.map((link, idx) => {
+                    const x1 =
+                      link.side === 'right'
+                        ? link.from.left + link.from.width
+                        : link.side === 'left'
+                          ? link.from.left
+                          : link.from.left + link.from.width / 2;
+                    const y1 =
+                      link.side === 'bottom'
+                        ? link.from.top + link.from.height
+                        : link.side === 'top'
+                          ? link.from.top
+                          : link.from.top + link.from.height / 2;
+                    const x2 =
+                      link.side === 'right'
+                        ? link.to.left
+                        : link.side === 'left'
+                          ? link.to.left + link.to.width
+                          : link.to.left + link.to.width / 2;
+                    const y2 =
+                      link.side === 'bottom'
+                        ? link.to.top
+                        : link.side === 'top'
+                          ? link.to.top + link.to.height
+                          : link.to.top + link.to.height / 2;
+                    return (
+                      <g key={idx}>
+                        <line
+                          x1={x1}
+                          y1={y1}
+                          x2={x2}
+                          y2={y2}
+                          stroke="var(--color-secondary)"
+                          strokeWidth="1.5"
+                          strokeDasharray="3 2"
+                        />
+                        <circle cx={x1} cy={y1} r="3" fill="var(--color-secondary)" />
+                        <circle
+                          cx={x2}
+                          cy={y2}
+                          r="3"
+                          fill="var(--color-background)"
+                          stroke="var(--color-secondary)"
+                          strokeWidth="1.5"
+                        />
+                      </g>
+                    );
+                  })}
+                </svg>
+              );
+            })()}
+
             {/* Live Snap Guides */}
             {snapGuides.map((guide, i) =>
               guide.axis === 'x' ? (
@@ -1029,7 +1114,14 @@ export const CardComposerStage: React.FC<CardComposerStageProps> = ({
               if (!rect) return null;
               const isSelected = selectedEl === elMeta.id;
               const label = t(elMeta.labelKey as TranslationKey);
-              const configuredZ = activeCardCfg?.elements?.[elMeta.id]?.zIndex ?? 0;
+              const configuredEl = activeCardCfg?.elements?.[elMeta.id];
+              const configuredZ = configuredEl?.zIndex ?? 0;
+              const attachedTargetMeta = configuredEl?.attachTo
+                ? cardMeta.elements.find((e) => e.id === configuredEl.attachTo)
+                : undefined;
+              const badgeLabel = attachedTargetMeta
+                ? `${label} → ${t(attachedTargetMeta.labelKey as TranslationKey)}`
+                : label;
               const baseHitboxZ = elMeta.defaultMode === 'anchored' ? 20 : 10;
               const hitboxZ = isSelected ? 100 : Math.max(1, baseHitboxZ + configuredZ);
 
@@ -1073,7 +1165,7 @@ export const CardComposerStage: React.FC<CardComposerStageProps> = ({
                         : 'var(--color-on-secondary)',
                     }}
                   >
-                    {label}
+                    {badgeLabel}
                   </span>
 
                   {/* Active Rotation & Scale Handles */}

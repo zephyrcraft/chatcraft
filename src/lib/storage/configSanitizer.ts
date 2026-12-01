@@ -1,5 +1,5 @@
 import { DEFAULT_THEME_CONFIG } from '../../data/presets';
-import { CARD_COMPOSER_CARDS } from '../../engine/css/cardComposer';
+import { CARD_COMPOSER_CARDS, wouldCreateAttachCycle } from '../../engine/css/cardComposer';
 import { sanitizeCssColor as sanitizeColor, sanitizeOptionalCssColor as sanitizeOptionalColor } from '../colorValidation';
 import { sanitizeCssImageUrl } from '../imageCodec';
 import type {
@@ -21,6 +21,9 @@ const CARD_IMAGE_MODES = ['fill', 'frame'] as const;
 const BORDER_STYLES = ['solid', 'dashed', 'dotted'] as const;
 const BORDER_RADIUS_STYLES = ['square', 'uniform', 'bubble-bl', 'bubble-br', 'bubble-tl', 'diagonal', 'custom'] as const;
 const SHADOW_PRESETS = ['none', 'soft', 'hard', 'neon'] as const;
+const CARD_ORNAMENTS = ['none', 'sparkles', 'hud-brackets', 'washi-tape', 'pixel-heart', 'crown'] as const;
+const ANIMATED_BORDERS = ['none', 'rainbow', 'neon-pulse', 'gold-shimmer'] as const;
+const EMOTE_ANIMATIONS = ['none', 'pop', 'wiggle', 'float'] as const;
 const FONT_SOURCES = ['google', 'custom'] as const;
 const AUTHOR_TRANSFORMS = ['none', 'uppercase', 'lowercase', 'capitalize'] as const;
 const AVATAR_SHAPES = ['circle', 'rounded', 'square'] as const;
@@ -148,6 +151,8 @@ function mergeEvent(base: SpecialEventConfig, incoming: unknown): SpecialEventCo
 const COMPOSER_MODES = ['anchored', 'flow'] as const;
 const COMPOSER_ANCHOR_X = ['left', 'center', 'right'] as const;
 const COMPOSER_ANCHOR_Y = ['top', 'bottom'] as const;
+const COMPOSER_ATTACH_SIDES = ['right', 'left', 'top', 'bottom'] as const;
+const COMPOSER_ATTACH_ALIGNS = ['start', 'center', 'end'] as const;
 const COMPOSER_TEXT_ALIGNS = ['left', 'center', 'right'] as const;
 const COMPOSER_SHADOW_PRESETS = ['none', 'hard', 'soft', 'neon'] as const;
 const COMPOSER_CORNER_STYLES = ['square', 'uniform', 'bubble-bl', 'bubble-br', 'bubble-tl', 'diagonal', 'custom'] as const;
@@ -198,6 +203,18 @@ function sanitizeCardComposer(incoming: unknown): CardComposerConfig | undefined
         skewY: Math.round(clampNumber(rawEl.skewY, -45, 45, 0)),
         zIndex: Math.round(clampNumber(rawEl.zIndex, -10, 50, 0)),
       };
+
+      if (
+        sanitizedMode === 'anchored' &&
+        typeof rawEl.attachTo === 'string' &&
+        rawEl.attachTo !== elMeta.id &&
+        cardMeta.elements.some((m) => m.id === rawEl.attachTo)
+      ) {
+        cleanEl.attachTo = rawEl.attachTo as CardComposerElementId;
+        cleanEl.attachSide = sanitizeEnum(rawEl.attachSide, COMPOSER_ATTACH_SIDES, 'right');
+        cleanEl.attachAlign = sanitizeEnum(rawEl.attachAlign, COMPOSER_ATTACH_ALIGNS, 'center');
+        cleanEl.attachGap = Math.round(clampNumber(rawEl.attachGap, -40, 120, 6));
+      }
 
       if (rawEl.opacity !== undefined) {
         const clampedOpacity = Math.round(clampNumber(rawEl.opacity, 0, 100, 100));
@@ -373,6 +390,23 @@ function sanitizeCardComposer(incoming: unknown): CardComposerConfig | undefined
       hasElements = true;
     }
 
+    // Strip any circular attachTo chains (collect first so order doesn't partially break cycles)
+    const cyclicIds = cardMeta.elements
+      .filter((elMeta) => {
+        const el = cleanElements[elMeta.id];
+        return Boolean(el?.attachTo && wouldCreateAttachCycle(cleanElements, elMeta.id, el.attachTo));
+      })
+      .map((elMeta) => elMeta.id);
+    for (const cyclicId of cyclicIds) {
+      const el = cleanElements[cyclicId];
+      if (el) {
+        delete el.attachTo;
+        delete el.attachSide;
+        delete el.attachAlign;
+        delete el.attachGap;
+      }
+    }
+
     const cardWidth =
       typeof rawCard.cardWidth === 'number' && Number.isFinite(rawCard.cardWidth)
         ? Math.round(clampNumber(rawCard.cardWidth, 160, 1920, 360))
@@ -517,6 +551,21 @@ export function mergeWithDefaults(partial: unknown): ChatThemeConfig {
     ...(borderRadiusCorners !== undefined ? { borderRadiusCorners } : {}),
     shadowPreset: sanitizeEnum(layoutIn.shadowPreset, SHADOW_PRESETS, base.layout.shadowPreset),
     shadowColor: sanitizeColor(layoutIn.shadowColor, base.layout.shadowColor),
+    ...(layoutIn.cardOrnament !== undefined
+      ? { cardOrnament: sanitizeEnum(layoutIn.cardOrnament, CARD_ORNAMENTS, 'none') }
+      : {}),
+    ...(layoutIn.cardOrnamentColor !== undefined
+      ? { cardOrnamentColor: sanitizeColor(layoutIn.cardOrnamentColor, '#5EEAD4') }
+      : {}),
+    ...(layoutIn.animatedBorder !== undefined
+      ? { animatedBorder: sanitizeEnum(layoutIn.animatedBorder, ANIMATED_BORDERS, 'none') }
+      : {}),
+    ...(layoutIn.animatedBorderColor !== undefined
+      ? { animatedBorderColor: sanitizeColor(layoutIn.animatedBorderColor, '#5EEAD4') }
+      : {}),
+    ...(layoutIn.holoSweep !== undefined
+      ? { holoSweep: sanitizeBool(layoutIn.holoSweep, false) }
+      : {}),
     edgeFadeEnabled: sanitizeBool(layoutIn.edgeFadeEnabled, base.layout.edgeFadeEnabled ?? false),
     edgeFadeSize: clampNumber(layoutIn.edgeFadeSize, 0, 45, base.layout.edgeFadeSize ?? 18),
     hideHeader: sanitizeBool(layoutIn.hideHeader, base.layout.hideHeader),
@@ -594,6 +643,15 @@ export function mergeWithDefaults(partial: unknown): ChatThemeConfig {
     avatarBorderColor: sanitizeColor(metaIn.avatarBorderColor, base.avatarAndMeta.avatarBorderColor),
     showBadges: sanitizeBool(metaIn.showBadges, base.avatarAndMeta.showBadges),
     badgeSize: clampNumber(metaIn.badgeSize, 10, 48, base.avatarAndMeta.badgeSize),
+    ...(metaIn.badgeGap !== undefined
+      ? { badgeGap: Math.round(clampNumber(metaIn.badgeGap, 0, 16, 4)) }
+      : {}),
+    ...(metaIn.badgeGlow !== undefined
+      ? { badgeGlow: sanitizeBool(metaIn.badgeGlow, false) }
+      : {}),
+    ...(metaIn.emoteAnimation !== undefined
+      ? { emoteAnimation: sanitizeEnum(metaIn.emoteAnimation, EMOTE_ANIMATIONS, 'none') }
+      : {}),
     showTimestamp: sanitizeBool(metaIn.showTimestamp, base.avatarAndMeta.showTimestamp),
     timestampColor: sanitizeColor(metaIn.timestampColor, base.avatarAndMeta.timestampColor),
     timestampSize: clampNumber(metaIn.timestampSize, 8, 32, base.avatarAndMeta.timestampSize),

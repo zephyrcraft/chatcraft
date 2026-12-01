@@ -757,6 +757,71 @@ export const CardSurfaceSection: React.FC<CardSurfaceSectionProps> = ({
           value={layout.shadowColor}
           onChange={(v) => updateLayout('shadowColor', v)}
         />
+        <SegmentedControl
+          label={t('layout.ornamentTitle')}
+          value={layout.cardOrnament ?? 'none'}
+          columns={3}
+          options={[
+            { value: 'none', label: t('layout.ornamentNone') },
+            { value: 'sparkles', label: t('layout.ornamentSparkles') },
+            { value: 'hud-brackets', label: t('layout.ornamentHud') },
+            { value: 'washi-tape', label: t('layout.ornamentTape') },
+            { value: 'pixel-heart', label: t('layout.ornamentHeart') },
+            { value: 'crown', label: t('layout.ornamentCrown') },
+          ]}
+          onChange={(v) =>
+            onChangeLayout({
+              cardOrnament: v,
+              ...(v !== 'none' && !layout.cardOrnamentColor
+                ? { cardOrnamentColor: layout.accentBorderLeftColor || '#5EEAD4' }
+                : {}),
+            })
+          }
+        />
+        {layout.cardOrnament && layout.cardOrnament !== 'none' && (
+          <ColorControl
+            label={t('layout.ornamentColor')}
+            value={layout.cardOrnamentColor ?? '#5EEAD4'}
+            onChange={(v) => updateLayout('cardOrnamentColor', v)}
+          />
+        )}
+        <SegmentedControl
+          label={t('layout.animatedBorder')}
+          value={layout.animatedBorder ?? 'none'}
+          columns={2}
+          options={[
+            { value: 'none', label: t('layout.animBorderNone') },
+            { value: 'rainbow', label: t('layout.animBorderRainbow') },
+            { value: 'neon-pulse', label: t('layout.animBorderNeon') },
+            { value: 'gold-shimmer', label: t('layout.animBorderGold') },
+          ]}
+          onChange={(v) =>
+            onChangeLayout({
+              animatedBorder: v,
+              ...(v !== 'none' && layout.borderWidth === 0 ? { borderWidth: 2 } : {}),
+              ...((v === 'neon-pulse' || v === 'gold-shimmer') && !layout.animatedBorderColor
+                ? {
+                    animatedBorderColor:
+                      v === 'gold-shimmer'
+                        ? '#F59E0B'
+                        : layout.accentBorderLeftColor || '#5EEAD4',
+                  }
+                : {}),
+            })
+          }
+        />
+        {(layout.animatedBorder === 'neon-pulse' || layout.animatedBorder === 'gold-shimmer') && (
+          <ColorControl
+            label={t('layout.animatedBorderColor')}
+            value={layout.animatedBorderColor ?? layout.borderColor ?? '#5EEAD4'}
+            onChange={(v) => updateLayout('animatedBorderColor', v)}
+          />
+        )}
+        <ToggleControl
+          label={t('layout.holoSweep')}
+          checked={Boolean(layout.holoSweep)}
+          onChange={(v) => updateLayout('holoSweep', v)}
+        />
         <ToggleControl
           label={t('layout.edgeFadeEnabled')}
           checked={Boolean(layout.edgeFadeEnabled)}

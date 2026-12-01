@@ -22,7 +22,27 @@ export {
 } from './storage/presetStorage';
 
 const ACTIVE_CONFIG_KEY = 'chatcraft_active_config_v3';
+const ACTIVE_PRESET_ID_KEY = 'chatcraft_active_preset_id_v1';
 export const TOUR_COMPLETED_KEY = 'chatcraft_tour_completed_v1';
+
+export function loadActivePresetId(fallback: string | null): string | null {
+  try {
+    const raw = localStorage.getItem(ACTIVE_PRESET_ID_KEY);
+    if (raw === null) return fallback;
+    if (raw === '') return null;
+    return raw;
+  } catch {
+    return fallback;
+  }
+}
+
+export function saveActivePresetId(id: string | null): void {
+  try {
+    localStorage.setItem(ACTIVE_PRESET_ID_KEY, id ?? '');
+  } catch {
+    // Ignore storage quota or private mode errors gracefully
+  }
+}
 
 export function loadActiveConfig(): ChatThemeConfig {
   try {

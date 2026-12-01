@@ -87,16 +87,16 @@ export function extractPaletteFromImage(imageSrc: string): Promise<ExtractedPale
         const avgG = sumG / count;
         const avgB = sumB / count;
 
-        // Deepen average color into a readable dark card surface
-        const cardBg = rgbToHex(avgR * 0.16 + 10, avgG * 0.16 + 12, avgB * 0.16 + 16);
+        // Deepen average color into a readable, hue-rich dark card surface
+        const cardBg = rgbToHex(avgR * 0.28 + 10, avgG * 0.28 + 12, avgB * 0.28 + 16);
         const borderColor = rgbToHex(
-          bestAccent[0] * 0.38 + 24,
-          bestAccent[1] * 0.38 + 24,
-          bestAccent[2] * 0.38 + 28
+          bestAccent[0] * 0.55 + 24,
+          bestAccent[1] * 0.55 + 24,
+          bestAccent[2] * 0.55 + 28
         );
         // Ensure accent is bright enough on dark card
         const accLum = brightness(...bestAccent);
-        const boost = accLum < 0.45 ? 1.45 : 1;
+        const boost = accLum < 0.5 ? 1.45 : 1;
         const accentColor = rgbToHex(
           bestAccent[0] * boost,
           bestAccent[1] * boost,

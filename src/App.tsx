@@ -40,6 +40,7 @@ import {
   importAllPresetsFromJson,
   renameSavedPreset,
   loadActiveConfig,
+  loadActivePresetId,
   loadBuiltInOverrides,
   loadSavedPresets,
   markTourCompleted,
@@ -48,6 +49,7 @@ import {
   restoreAllBuiltInOverrides,
   restoreBuiltInOverride,
   saveActiveConfig,
+  saveActivePresetId,
   saveBuiltInOverride,
   saveCustomPreset,
   updateSavedPreset,
@@ -69,20 +71,41 @@ import type {
 
 const ChatCraftWorkspace: React.FC = () => {
   const { locale, setLocale, t } = useI18n();
-  const [config, setConfig] = useState<ChatThemeConfig>(() => loadActiveConfig());
-  const [baselineConfig, setBaselineConfig] = useState<ChatThemeConfig>(() =>
-    mergeWithDefaults(DEFAULT_THEME_CONFIG)
-  );
-  const [past, setPast] = useState<ChatThemeConfig[]>([]);
-  const [future, setFuture] = useState<ChatThemeConfig[]>([]);
-  const lastHistoryPushRef = useRef<number>(0);
-  const [activePresetId, setActivePresetId] = useState<string | null>(DEFAULT_PRESET_ID);
-  const [importedJsonName, setImportedJsonName] = useState<string | null>(null);
-  const [pendingImportName, setPendingImportName] = useState<string | null>(null);
   const [savedPresets, setSavedPresets] = useState<SavedPreset[]>(() => loadSavedPresets());
   const [builtInOverrides, setBuiltInOverrides] = useState<Record<string, ChatThemeConfig>>(() =>
     loadBuiltInOverrides()
   );
+  const [activePresetId, setActivePresetId] = useState<string | null>(() => {
+    const stored = loadActivePresetId(DEFAULT_PRESET_ID);
+    if (stored === null) return null;
+    const isBuiltIn = BUILT_IN_PRESETS.some((p) => p.id === stored);
+    if (isBuiltIn) return stored;
+    const initialSaved = loadSavedPresets();
+    if (initialSaved.some((p) => p.id === stored)) return stored;
+    return DEFAULT_PRESET_ID;
+  });
+  const [config, setConfig] = useState<ChatThemeConfig>(() => loadActiveConfig());
+  const [baselineConfig, setBaselineConfig] = useState<ChatThemeConfig>(() => {
+    const stored = loadActivePresetId(DEFAULT_PRESET_ID);
+    if (stored) {
+      const overrides = loadBuiltInOverrides();
+      if (overrides[stored]) return mergeWithDefaults(overrides[stored]);
+      const builtIn = BUILT_IN_PRESETS.find((p) => p.id === stored);
+      if (builtIn) return mergeWithDefaults(builtIn.config);
+      const saved = loadSavedPresets().find((p) => p.id === stored);
+      if (saved) return mergeWithDefaults(saved.config);
+    }
+    return mergeWithDefaults(DEFAULT_THEME_CONFIG);
+  });
+  const [past, setPast] = useState<ChatThemeConfig[]>([]);
+  const [future, setFuture] = useState<ChatThemeConfig[]>([]);
+  const lastHistoryPushRef = useRef<number>(0);
+  const [importedJsonName, setImportedJsonName] = useState<string | null>(null);
+  const [pendingImportName, setPendingImportName] = useState<string | null>(null);
+  useEffect(() => {
+    saveActivePresetId(activePresetId);
+  }, [activePresetId]);
+
   const [guideOpen, setGuideOpen] = useState(false);
   const [donateOpen, setDonateOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);

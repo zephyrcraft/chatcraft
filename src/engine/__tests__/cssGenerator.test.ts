@@ -10,6 +10,7 @@ import {
   resolveCornerRadii,
   sanitizeFontFamily,
 } from '../cssGenerator';
+import { applyCardRecipeToCard, mergeCardLayoutOnly } from '../css/cardRecipes';
 import { BUILT_IN_PRESETS, DEFAULT_THEME_CONFIG } from '../../data/presets';
 import {
   clearComposerOverridesForTab,
@@ -1172,5 +1173,163 @@ describe('cssGenerator', () => {
     expect(css).toContain('yt-live-chat-text-message-renderer:nth-child(3n+1)');
     expect(css).toContain('yt-live-chat-text-message-renderer:nth-child(3n+2)');
     expect(css).toContain('yt-live-chat-text-message-renderer:nth-child(3n+3)');
+  });
+
+  it('emits scoped CSS Anchor Positioning when an element attaches dynamically to a sibling element', () => {
+    const css = generateYouTubeChatCss({
+      ...DEFAULT_THEME_CONFIG,
+      cardComposer: {
+        member: {
+          elements: {
+            badges: {
+              mode: 'anchored',
+              anchorX: 'left',
+              anchorY: 'top',
+              attachTo: 'author',
+              attachSide: 'right',
+              attachAlign: 'center',
+              attachGap: 6,
+              x: 0,
+              y: 0,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 2,
+            },
+          },
+        },
+      },
+    });
+
+    // Scopes anchor-name per chat card so multiple messages never collide
+    expect(css).toContain('anchor-scope: all !important;');
+    // Emits anchor-name on target even when author itself has no manual overrides
+    expect(css).toContain('yt-live-chat-text-message-renderer[author-type="member"] yt-live-chat-author-chip #author-name {\n  anchor-name: --cc-author !important;\n}');
+    // Tethers badges dynamically to the right edge of author
+    expect(css).toContain('position-anchor: --cc-author !important;');
+    expect(css).toContain('left: calc(anchor(right) + 6px) !important;');
+    expect(css).toContain('top: anchor(center) !important;');
+    expect(css).toContain('transform: translateY(-50%) !important;');
+  });
+
+  it('ignores circular attachTo chains during CSS generation', () => {
+    const css = generateYouTubeChatCss({
+      ...DEFAULT_THEME_CONFIG,
+      cardComposer: {
+        member: {
+          elements: {
+            author: {
+              mode: 'anchored',
+              anchorX: 'left',
+              anchorY: 'top',
+              attachTo: 'badges',
+              attachSide: 'left',
+              attachAlign: 'center',
+              attachGap: 4,
+              x: 0,
+              y: 0,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 1,
+            },
+            badges: {
+              mode: 'anchored',
+              anchorX: 'left',
+              anchorY: 'top',
+              attachTo: 'author',
+              attachSide: 'right',
+              attachAlign: 'center',
+              attachGap: 6,
+              x: 0,
+              y: 0,
+              rotate: 0,
+              scale: 1,
+              skewX: 0,
+              skewY: 0,
+              zIndex: 2,
+            },
+          },
+        },
+      },
+    });
+
+    expect(css).not.toContain('position-anchor:');
+    expect(css).not.toContain('anchor-scope:');
+  });
+
+  it('emits corner ornaments, animated borders, holo sweep, badge gap/glow, and emote animations', () => {
+    const css = generateYouTubeChatCss({
+      ...DEFAULT_THEME_CONFIG,
+      layout: {
+        ...DEFAULT_THEME_CONFIG.layout,
+        cardOrnament: 'hud-brackets',
+        cardOrnamentColor: '#5EEAD4',
+        animatedBorder: 'rainbow',
+        holoSweep: true,
+      },
+      avatarAndMeta: {
+        ...DEFAULT_THEME_CONFIG.avatarAndMeta,
+        badgeGap: 8,
+        badgeGlow: true,
+        emoteAnimation: 'wiggle',
+      },
+    });
+
+    expect(css).toContain('yt-live-chat-text-message-renderer::after');
+    expect(css).toContain('yt-live-chat-text-message-renderer::before');
+    expect(css).toContain('@keyframes chatcraft-border-rainbow');
+    expect(css).toContain('@keyframes chatcraft-holo-sweep');
+    expect(css).toContain('gap: 8px !important;');
+    expect(css).toContain('drop-shadow(0 0 5px rgba(255, 255, 255, 0.55))');
+    expect(css).toContain('@keyframes chatcraft-emote-wiggle');
+  });
+
+  it('applies Card Structure Recipes and Layout-Only copy without overwriting visual styles', () => {
+    const existingMember = {
+      elements: {
+        author: {
+          mode: 'anchored' as const,
+          anchorX: 'left' as const,
+          anchorY: 'top' as const,
+          x: 0,
+          y: 0,
+          rotate: 0,
+          scale: 1,
+          skewX: 0,
+          skewY: 0,
+          zIndex: 1,
+          textColor: '#F472B6',
+        },
+      },
+    };
+    const withRecipe = applyCardRecipeToCard('member', 'nameplate', existingMember);
+    expect(withRecipe.elements.author?.textColor).toBe('#F472B6');
+    expect(withRecipe.elements.badges?.attachTo).toBe('author');
+    expect(withRecipe.elements.badges?.attachSide).toBe('right');
+
+    const ownerExisting = {
+      elements: {
+        author: {
+          mode: 'anchored' as const,
+          anchorX: 'left' as const,
+          anchorY: 'top' as const,
+          x: 0,
+          y: 0,
+          rotate: 0,
+          scale: 1,
+          skewX: 0,
+          skewY: 0,
+          zIndex: 1,
+          textColor: '#FBBF24',
+        },
+      },
+    };
+    const mergedOwner = mergeCardLayoutOnly('owner', withRecipe, ownerExisting);
+    expect(mergedOwner.elements.author?.x).toBe(52);
+    expect(mergedOwner.elements.author?.textColor).toBe('#FBBF24');
+    expect(mergedOwner.elements.badges?.attachTo).toBe('author');
   });
 });
