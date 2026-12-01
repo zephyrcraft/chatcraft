@@ -10,14 +10,15 @@ Try it live: [trychatcraft.vercel.app](https://trychatcraft.vercel.app/)
 
 ## What it does
 
-- 16 built-in presets: 12 landscape themes ordered from darkest to lightest, plus 4 vertical themes made for YouTube Shorts and vertical streams. You can also save custom presets to `localStorage` and back them up or restore them as JSON.
-- Three message layouts (1-line inline, 2-line stacked, and horizontal bottom ticker), with top-down or bottom-up flow, custom corner styles, 2-color gradient backgrounds, card background images or frames, backdrop blur, shadows, accent bars, and edge fade masks.
-- Palette extraction from an uploaded image and built-in WCAG contrast checks so text stays readable on stream.
-- Interactive Google Fonts picker (with automatic `@import`) or local system fonts, separate author font support, text outlines, text glow, emote sizing, avatars, role badges, and timestamps.
+- 12 WCAG AA-verified built-in presets (from YouTube Default and Cozy Talk to Anime Pop, Carbon Apex, Velvet Petal, and compact/horizontal styles) with search, category filters, favorites, local Update/Restore, `Save as New` / `Start from Blank` workflows, inline rename for saved presets, and JSON import/export.
+- Freeform Card Composer (`Component` tab) with a lazy-loaded, resizable Split View (`30%–70%`) to drag, resize, rotate, reorder layers, and style individual pieces across all 8 chat card types.
+- Three message layouts (1-line inline, 2-line stacked, and horizontal bottom ticker), with top-down or bottom-up flow, square/custom corner styles, 2-color gradient backgrounds, alternating row colors (up to 6), surface patterns, card background images or frames, backdrop blur, shadows, accent bars, and edge fade masks.
+- Palette extraction from an uploaded image, custom portal color picker, isolated Studio Theme customization, and built-in WCAG contrast checks so text stays readable on stream.
+- Interactive Google Fonts picker (with automatic `@import`) or local system fonts, separate author font support, text outlines, text glow, text gradients, emote sizing, avatars, role badges, and timestamps.
 - Separate styling for Regular, Member, Moderator, and Owner roles (name pills, custom tags, and card highlights), plus Super Chat, Super Sticker, Membership, and Gift / Jewels cards.
-- Entrance animations, easing presets, and auto-hide exit animations built with OBS-compatible `@keyframes`, along with a Custom CSS tab for manual tweaks.
-- Isolated `iframe` preview mirroring YouTube's Live Chat DOM (`yt-live-chat-*` and `yt-gift-message-view-model`) with vertical and horizontal 1080p viewports, zoom/pan/fullscreen, custom gameplay backdrops, PNG preview export, Auto-Stream (`1x`, `2x`, `Raid`), manual event triggers, a test message composer, and an optional Onyx studio pet overlay.
-- Bilingual Command Palette (`Ctrl+K`), Undo/Redo (`Ctrl+Z` / `Ctrl+Y`), Pretty or Minified CSS output, one-click copy and `.css` download, shareable URL hashes with an import confirmation prompt, an in-app OBS guide, and an English/Indonesian (`EN`/`ID`) toggle.
+- Entrance animations, easing presets, and auto-hide exit animations built with OBS-compatible `@keyframes`, along with a Custom CSS tab featuring a live syntax checker.
+- Isolated `iframe` preview mirroring YouTube's Live Chat DOM (`yt-live-chat-*` and `yt-gift-message-view-model`) with 16:9 and 9:16 scene mockups, zoom/pan/fullscreen, container-aware HUD, custom backdrops, PNG preview export, Auto-Stream (`1x`, `2x`, `Raid`), manual event triggers, a custom chat composer (with optional custom username), and an optional Onyx studio pet overlay.
+- Bilingual Command Palette (`Ctrl+K`) with global shortcuts, Undo/Redo (`Ctrl+Z` / `Ctrl+Y`), Pretty or Minified CSS output, one-click copy and `.css` download, shareable URL hashes with an import confirmation prompt, an in-app OBS guide, a 7-step Quick Tour (`Alt+G`), and an English/Indonesian (`EN`/`ID`) toggle (`Alt+L`).
 
 ## Tech stack
 
