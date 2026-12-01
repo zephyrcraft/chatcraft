@@ -409,7 +409,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                   } ${
                     selected
                       ? `font-semibold${!collapsed ? ' border-b-2 sm:border-b-0 sm:border-l-2' : ''}`
-                      : 'hover:bg-white/[0.07] hover:text-slate-100'
+                      : 'hover:bg-white/[0.07] hover:text-[var(--color-foreground)]'
                   }`}
                   style={{
                     backgroundColor: selected ? 'var(--color-secondary-subtle)' : undefined,
@@ -464,7 +464,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                       aria-label={collapsed ? t('header.importJson') : undefined}
                       title={collapsed ? t('header.importJson') : undefined}
                       onClick={() => fileInputRef.current?.click()}
-                      className={`inline-flex h-8 items-center whitespace-nowrap text-xs font-medium transition-colors duration-150 hover:bg-white/[0.07] hover:text-slate-100 ${
+                      className={`inline-flex h-8 items-center whitespace-nowrap text-xs font-medium transition-colors duration-150 hover:bg-white/[0.07] hover:text-[var(--color-foreground)] ${
                         collapsed ? 'w-8 justify-center px-0' : 'gap-2 px-2.5 text-left'
                       }`}
                       style={{ color: 'var(--color-muted-foreground)' }}
@@ -480,7 +480,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     aria-label={collapsed ? t('header.exportJson') : undefined}
                     title={collapsed ? t('header.exportJson') : undefined}
                     onClick={onExportJson}
-                    className={`inline-flex h-8 items-center whitespace-nowrap text-xs font-medium transition-colors duration-150 hover:bg-white/[0.07] hover:text-slate-100 ${
+                    className={`inline-flex h-8 items-center whitespace-nowrap text-xs font-medium transition-colors duration-150 hover:bg-white/[0.07] hover:text-[var(--color-foreground)] ${
                       collapsed ? 'w-8 justify-center px-0' : 'gap-2 px-2.5 text-left'
                     }`}
                     style={{ color: 'var(--color-muted-foreground)' }}
@@ -512,7 +512,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                           ? 'Sembunyikan Onyx'
                           : 'Hide Onyx'
                     }
-                    className={`inline-flex h-8 items-center whitespace-nowrap text-xs font-medium transition-colors duration-150 hover:bg-white/[0.07] hover:text-slate-100 ${
+                    className={`inline-flex h-8 items-center whitespace-nowrap text-xs font-medium transition-colors duration-150 hover:bg-white/[0.07] hover:text-[var(--color-foreground)] ${
                       collapsed ? 'w-8 justify-center px-0' : 'gap-2 px-2.5 text-left'
                     }`}
                     style={{
@@ -580,7 +580,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
           >
             <div
               key={activeTab}
-              className={`flex flex-col gap-2 p-3 animate-panel-in ${
+              className={`flex flex-col gap-3 p-3 animate-panel-in ${
                 activeTab === 'customCss' ? 'flex-1 min-h-0' : ''
               }`}
             >
@@ -592,7 +592,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     borderColor: 'var(--color-border)',
                   }}
                 >
-                  <span className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: 'var(--color-muted-foreground)' }}>
+                  <span className="flex items-center gap-1 text-[11px] font-medium" style={{ color: 'var(--color-muted-foreground)' }}>
                     <span
                       className="inline-block h-1.5 w-1.5 shrink-0"
                       style={{ borderRadius: '9999px', backgroundColor: 'var(--color-accent)' }}
@@ -648,7 +648,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     }}
                   >
                     <span
-                      className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium leading-snug"
+                      className="flex min-w-0 items-center gap-1 text-[11px] font-medium leading-snug"
                       style={{ color: 'var(--color-accent)' }}
                     >
                       <span

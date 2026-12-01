@@ -320,10 +320,10 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
   const isTwoSectionEvent = activeCard === 'superchat' || activeCard === 'membership';
 
   return (
-    <div className="flex flex-col gap-2 text-xs">
-      {/* Section 1: 8-Card Selector (p-2 gap-2, var(--color-card) matching other tabs) */}
+    <div className="flex flex-col gap-3 text-xs">
+      {/* Section 1: 8-Card Selector (p-3 matching SectionCard rhythm) */}
       <div
-        className="flex flex-col gap-2 border p-2"
+        className="flex flex-col gap-2 border p-3"
         style={{
           backgroundColor: 'var(--color-card)',
           borderColor: 'var(--color-border)',
@@ -358,7 +358,7 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                 {copyMenuOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 top-full z-40 mt-1.5 w-44 border p-1.5 shadow-2xl flex flex-col gap-1 animate-panel-in"
+                    className="absolute right-0 top-full z-40 mt-1.5 w-44 border p-2 shadow-2xl flex flex-col gap-1 animate-panel-in"
                     style={{
                       backgroundColor: 'var(--color-card)',
                       borderColor: 'var(--color-border)',
@@ -409,7 +409,7 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-2 gap-1">
           {CARD_COMPOSER_CARDS.map((card) => {
             const active = activeCard === card.kind;
             const modified = hasCardOverrides(config.cardComposer?.[card.kind]);
@@ -425,7 +425,7 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                   onSelectEl(null);
                   setCopyMenuOpen(false);
                 }}
-                className={`inline-flex h-8 items-center justify-between gap-1.5 border px-2 text-xs font-medium transition-colors ${
+                className={`inline-flex h-8 items-center justify-between gap-2 border px-2 text-xs font-medium transition-colors ${
                   active
                     ? 'font-semibold'
                     : 'hover:bg-white/[0.07] hover:text-[var(--color-foreground)]'
@@ -468,7 +468,7 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
       >
         <div className="flex items-center justify-between gap-2">
           <span
-            className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-tight"
+            className="inline-flex items-center gap-1 text-xs font-semibold tracking-tight"
             style={{ color: 'var(--color-muted-foreground)' }}
           >
             <Layers className="h-3 w-3" aria-hidden="true" />
@@ -576,7 +576,7 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                     aria-pressed={isSelected}
                     title={isHidden ? t('composer.hiddenInMenu') : undefined}
                     onClick={() => onSelectEl(elMeta.id)}
-                    className={`inline-flex flex-1 min-w-0 items-center gap-1.5 text-left truncate ${
+                    className={`inline-flex flex-1 min-w-0 items-center gap-2 text-left truncate ${
                       isHidden ? 'opacity-50' : ''
                     }`}
                   >
@@ -595,7 +595,7 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                       />
                     )}
                   </button>
-                  <span className="inline-flex items-center gap-0.5 shrink-0">
+                  <span className="inline-flex items-center gap-1 shrink-0">
                     <button
                       type="button"
                       aria-label={`${label} ${t('composer.bringForward')}`}
@@ -640,7 +640,7 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
             {/* Header: Anchor / Flow-Safe + Copy/Paste Style + Reset */}
             <div className="flex items-center justify-between gap-2 p-2">
               {selectedCfg.mode === 'anchored' ? (
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1">
                   <span
                     className="text-xs font-medium"
                     style={{ color: 'var(--color-muted-foreground)' }}
@@ -648,7 +648,7 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                     {t('composer.anchor')}
                   </span>
                   <div
-                    className="grid grid-cols-3 gap-0.5 border p-0.5"
+                    className="grid grid-cols-3 gap-1 border p-1"
                     style={{
                       backgroundColor: 'var(--color-background)',
                       borderColor: 'var(--color-border)',
@@ -699,7 +699,7 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                 </span>
               )}
 
-              <div className="inline-flex items-center gap-0.5">
+              <div className="inline-flex items-center gap-1">
                 <button
                   type="button"
                   aria-label={t('composer.copyStyle')}
@@ -814,7 +814,7 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                 (selectedCfg.opacity !== undefined && selectedCfg.opacity < 100)
               }
             >
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-3 gap-1">
                 {(
                   [
                     [
@@ -916,7 +916,7 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                     );
                   })}
                 </div>
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-2 gap-1">
                   <CompactNumberCell
                     key={`${activeCard}-${selectedEl}-ringW`}
                     label={t('composer.mediaRing')}
@@ -971,14 +971,14 @@ export const ComponentTab: React.FC<ComponentTabProps> = ({
                     )}
                   />
                 </div>
-                <div className="flex items-center justify-between gap-1.5">
+                <div className="flex items-center justify-between gap-2">
                   <span
                     className="text-xs font-medium"
                     style={{ color: 'var(--color-muted-foreground)' }}
                   >
                     {t('composer.mediaGlow')}
                   </span>
-                  <div className="inline-flex items-center gap-1.5">
+                  <div className="inline-flex items-center gap-1">
                     {selectedCfg.media?.glowEnabled && (
                       <StudioColorPicker
                         ariaLabel={`${t(selectedMeta.labelKey as TranslationKey)} ${t('composer.mediaGlow')} Color`}

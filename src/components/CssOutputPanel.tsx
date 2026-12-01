@@ -35,7 +35,7 @@ function renderHighlightedLine(line: string, index: number): React.ReactNode {
   const trimmed = displayLine.trim();
   if (trimmed.startsWith('/*') || trimmed.startsWith('*') || trimmed.startsWith('*/')) {
     return (
-      <span key={index} className="text-zinc-500 italic">
+      <span key={index} className="italic opacity-65" style={{ color: 'var(--color-muted-foreground)' }}>
         {displayLine}
         {'\n'}
       </span>
@@ -43,7 +43,7 @@ function renderHighlightedLine(line: string, index: number): React.ReactNode {
   }
   if (trimmed.startsWith('@import') || trimmed.startsWith('@keyframes')) {
     return (
-      <span key={index} className="text-zinc-100 font-semibold">
+      <span key={index} className="font-semibold" style={{ color: 'var(--color-foreground)' }}>
         {displayLine}
         {'\n'}
       </span>
@@ -55,23 +55,23 @@ function renderHighlightedLine(line: string, index: number): React.ReactNode {
     return (
       <span key={index}>
         {indent}
-        <span className="text-zinc-200">{prop}</span>
-        <span className="text-zinc-500">{sep}</span>
-        <span className="text-zinc-400">{rest}</span>
+        <span style={{ color: 'var(--color-foreground)' }}>{prop}</span>
+        <span className="opacity-65" style={{ color: 'var(--color-muted-foreground)' }}>{sep}</span>
+        <span style={{ color: 'var(--color-muted-foreground)' }}>{rest}</span>
         {'\n'}
       </span>
     );
   }
   if (trimmed.endsWith('{') || trimmed === '}') {
     return (
-      <span key={index} className="text-zinc-200 font-medium">
+      <span key={index} className="font-medium" style={{ color: 'var(--color-foreground)' }}>
         {displayLine}
         {'\n'}
       </span>
     );
   }
   return (
-    <span key={index} className="text-zinc-300">
+    <span key={index} className="opacity-90" style={{ color: 'var(--color-foreground)' }}>
       {displayLine}
       {'\n'}
     </span>
@@ -173,7 +173,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
               onClick={handleDownload}
               aria-label={t('output.download')}
               title={t('output.download')}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-[var(--color-muted-foreground)] transition-colors hover:bg-white/[0.07] hover:text-slate-100"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-[var(--color-muted-foreground)] transition-colors hover:bg-white/[0.07] hover:text-[var(--color-foreground)]"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -184,7 +184,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
               aria-pressed={minified}
               aria-label={minified ? t('output.minified') : t('output.pretty')}
               title={minified ? t('output.minified') : t('output.pretty')}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center transition-colors hover:bg-white/[0.07] hover:text-slate-100"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center transition-colors hover:bg-white/[0.07] hover:text-[var(--color-foreground)]"
               style={{
                 color: minified ? 'var(--color-accent)' : 'var(--color-muted-foreground)',
               }}
@@ -248,7 +248,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
 
             <div className="flex items-center gap-2 shrink-0">
               <span
-                className="font-mono-code inline-flex h-8 items-center gap-1.5 px-1 text-[11px] font-medium shrink-0 select-none"
+                className="font-mono-code inline-flex h-8 items-center gap-2 px-1 text-[11px] font-medium shrink-0 select-none"
                 style={{ color: 'var(--color-muted-foreground)' }}
               >
                 <Code2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -261,7 +261,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
                 type="button"
                 onClick={() => setMinified((v) => !v)}
                 aria-pressed={minified}
-                className="inline-flex h-8 items-center gap-1.5 px-2.5 text-[11px] font-medium transition-colors hover:bg-white/[0.07] hover:text-[var(--color-foreground)]"
+                className="inline-flex h-8 items-center gap-2 px-2.5 text-[11px] font-medium transition-colors hover:bg-white/[0.07] hover:text-[var(--color-foreground)]"
                 style={{
                   backgroundColor: minified ? 'var(--color-secondary-subtle)' : undefined,
                   color: minified ? 'var(--color-secondary)' : 'var(--color-muted-foreground)',
@@ -280,7 +280,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
                 onClick={handleDownload}
                 aria-label={t('output.download')}
                 title={t('output.download')}
-                className="inline-flex h-8 box-border items-center gap-1.5 border px-2.5 text-[11px] font-medium transition-colors hover:bg-white/[0.08] hover:border-white/25"
+                className="inline-flex h-8 box-border items-center gap-2 border px-2.5 text-[11px] font-medium transition-colors hover:bg-white/[0.08] hover:border-white/25"
                 style={{
                   backgroundColor: 'var(--color-muted)',
                   borderColor: 'var(--color-border)',

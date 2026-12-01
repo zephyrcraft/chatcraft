@@ -81,7 +81,7 @@ export const EventsTab: React.FC<EventsTabProps> = ({
                   <button
                     type="button"
                     onClick={onTestSuperChatTiers}
-                    className="inline-flex h-8 w-full items-center justify-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 text-[11px] font-semibold transition-colors hover:bg-white/10"
+                    className="inline-flex h-8 w-full items-center justify-center gap-2 border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 text-[11px] font-semibold transition-colors hover:bg-white/10"
                     style={{ color: 'var(--color-accent)' }}
                   >
                     <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

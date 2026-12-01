@@ -76,7 +76,7 @@ export const RolesTab: React.FC<RolesTabProps> = ({ roles, onUpdateRole }) => {
                 />
               </>
             )}
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1">
               <span
                 id={`role-tag-${roleKey}-label`}
                 className="block text-xs font-medium"

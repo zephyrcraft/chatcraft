@@ -48,7 +48,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
   ) => onChangeAnimation({ [key]: value } as Partial<ChatThemeConfig['animation']>);
 
   return (
-    <div className="flex flex-col gap-3">
+    <>
       <div
         role="tablist"
         aria-label={t('tab.animation')}
@@ -63,10 +63,10 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
           role="tab"
           aria-selected={subTab === 'entrance'}
           onClick={() => onSubTabChange('entrance')}
-          className={`inline-flex h-8 items-center justify-center gap-1.5 text-xs transition-colors duration-150 ${
+          className={`inline-flex h-8 items-center justify-center gap-2 text-xs transition-colors duration-150 ${
             subTab === 'entrance'
               ? 'font-semibold'
-              : 'font-medium hover:bg-white/[0.06] hover:text-slate-100'
+              : 'font-medium hover:bg-white/[0.06] hover:text-[var(--color-foreground)]'
           }`}
           style={{
             backgroundColor: subTab === 'entrance' ? 'var(--color-secondary-subtle)' : undefined,
@@ -85,10 +85,10 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
           role="tab"
           aria-selected={subTab === 'exit'}
           onClick={() => onSubTabChange('exit')}
-          className={`inline-flex h-8 items-center justify-center gap-1.5 text-xs transition-colors duration-150 ${
+          className={`inline-flex h-8 items-center justify-center gap-2 text-xs transition-colors duration-150 ${
             subTab === 'exit'
               ? 'font-semibold'
-              : 'font-medium hover:bg-white/[0.06] hover:text-slate-100'
+              : 'font-medium hover:bg-white/[0.06] hover:text-[var(--color-foreground)]'
           }`}
           style={{
             backgroundColor: subTab === 'exit' ? 'var(--color-secondary-subtle)' : undefined,
@@ -124,7 +124,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
             unit="ms"
             onChange={(v) => updateAnimation('durationMs', v)}
           />
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1">
             <span className="text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
               {t('anim.easing')}
             </span>
@@ -162,7 +162,7 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
                     className={`${opt.full ? 'col-span-2 ' : ''}inline-flex h-7 items-center justify-center px-2 text-xs transition-colors duration-150 ${
                       active
                         ? 'font-bold'
-                        : 'font-medium hover:bg-white/[0.06] hover:text-slate-100'
+                        : 'font-medium hover:bg-white/[0.06] hover:text-[var(--color-foreground)]'
                     }`}
                     style={{
                       backgroundColor: active ? 'var(--color-secondary-subtle)' : undefined,
@@ -495,6 +495,6 @@ export const AnimationTab: React.FC<AnimationTabProps> = ({
           />
         </SectionCard>
       )}
-    </div>
+    </>
   );
 };

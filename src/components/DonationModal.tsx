@@ -80,7 +80,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({ open, onClose }) =
           borderColor: 'var(--color-border)',
         }}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           <div
             className="flex h-8 w-8 shrink-0 items-center justify-center"
             style={{

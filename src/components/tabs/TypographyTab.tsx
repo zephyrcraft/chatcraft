@@ -48,7 +48,7 @@ export const TypographyTab: React.FC<TypographyTabProps> = ({
             onChange={(v) => updateTypography('fontFamily', v)}
           />
         ) : (
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1">
             <span id="custom-font-label" className="block text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
               {t('typo.customFont')}
             </span>
@@ -99,7 +99,7 @@ export const TypographyTab: React.FC<TypographyTabProps> = ({
                 onChange={(v) => updateTypography('authorFontFamily', v)}
               />
             ) : (
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1">
                 <span id="custom-author-font-label" className="block text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
                   {t('typo.authorCustomFont')}
                 </span>

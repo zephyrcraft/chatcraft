@@ -7,7 +7,7 @@ export const SectionCard: React.FC<{ title: string; children: React.ReactNode }>
   children,
 }) => (
   <section
-    className="flex flex-col gap-3 border p-3"
+    className="flex flex-col gap-2 border p-3"
     style={{
       backgroundColor: 'var(--color-card)',
       borderColor: 'var(--color-border)',
@@ -19,7 +19,7 @@ export const SectionCard: React.FC<{ title: string; children: React.ReactNode }>
     >
       {title}
     </h3>
-    <div className="flex flex-col gap-3">{children}</div>
+    <div className="flex flex-col gap-2">{children}</div>
   </section>
 );
 
@@ -71,7 +71,7 @@ export const SliderControl: React.FC<{
   };
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-2 text-xs">
         <span id={labelId} className="font-medium" style={{ color: 'var(--color-foreground)' }}>
           {label}
@@ -250,7 +250,7 @@ export const SelectControl: React.FC<{
   }, [open]);
 
   return (
-    <div ref={rootRef} className="relative flex flex-col gap-1.5">
+    <div ref={rootRef} className="relative flex flex-col gap-1">
       <span id={labelId} className="block text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
         {label}
       </span>
@@ -333,7 +333,7 @@ export function SegmentedControl<T extends string = string>({
 }) {
   const labelId = useId();
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1">
       <span id={labelId} className="block text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
         {label}
       </span>
@@ -357,10 +357,10 @@ export function SegmentedControl<T extends string = string>({
               aria-checked={isActive}
               title={opt.label}
               onClick={() => onChange(opt.value)}
-              className={`inline-flex h-8 min-w-0 items-center justify-center gap-1.5 px-2 text-[11px] transition-colors duration-150 ${
+              className={`inline-flex h-8 min-w-0 items-center justify-center gap-2 px-2 text-[11px] transition-colors duration-150 ${
                 isActive
                   ? 'font-semibold'
-                  : 'font-medium hover:bg-white/[0.06] hover:text-slate-100'
+                  : 'font-medium hover:bg-white/[0.06] hover:text-[var(--color-foreground)]'
               }`}
               style={{
                 backgroundColor: isActive ? 'var(--color-muted)' : undefined,
@@ -400,7 +400,7 @@ export function CardSelectControl<T extends string = string>({
 }) {
   const labelId = useId();
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1">
       <span id={labelId} className="block text-xs font-medium" style={{ color: 'var(--color-foreground)' }}>
         {label}
       </span>
@@ -419,7 +419,7 @@ export function CardSelectControl<T extends string = string>({
               aria-checked={isActive}
               title={opt.label}
               onClick={() => onChange(opt.value)}
-              className={`group flex flex-col items-center gap-1.5 border p-2 text-center transition-colors duration-150 ${
+              className={`group flex flex-col items-center gap-1 border p-2 text-center transition-colors duration-150 ${
                 isActive
                   ? 'bg-[var(--color-card)]'
                   : 'bg-[var(--color-background)] border-[var(--color-border)] hover:bg-white/[0.06] hover:border-white/25'

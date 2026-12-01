@@ -344,7 +344,7 @@ export const StudioColorPicker: React.FC<StudioColorPickerProps> = ({
             </div>
 
             {/* Hex Input Row */}
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <span
                 className="h-7 w-7 shrink-0 border"
                 style={{

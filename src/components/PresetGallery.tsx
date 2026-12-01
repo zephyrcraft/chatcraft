@@ -204,10 +204,10 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
           role="tab"
           aria-selected={subTab === 'builtIn'}
           onClick={() => setSubTab('builtIn')}
-          className={`inline-flex h-8 items-center justify-center gap-1.5 text-xs transition-colors duration-150 ${
+          className={`inline-flex h-8 items-center justify-center gap-2 text-xs transition-colors duration-150 ${
             subTab === 'builtIn'
               ? 'font-semibold'
-              : 'font-medium hover:bg-white/[0.06] hover:text-slate-100'
+              : 'font-medium hover:bg-white/[0.06] hover:text-[var(--color-foreground)]'
           }`}
           style={{
             backgroundColor: subTab === 'builtIn' ? 'var(--color-secondary-subtle)' : undefined,
@@ -232,10 +232,10 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
           role="tab"
           aria-selected={subTab === 'saved'}
           onClick={() => setSubTab('saved')}
-          className={`inline-flex h-8 items-center justify-center gap-1.5 text-xs transition-colors duration-150 ${
+          className={`inline-flex h-8 items-center justify-center gap-2 text-xs transition-colors duration-150 ${
             subTab === 'saved'
               ? 'font-semibold'
-              : 'font-medium hover:bg-white/[0.06] hover:text-slate-100'
+              : 'font-medium hover:bg-white/[0.06] hover:text-[var(--color-foreground)]'
           }`}
           style={{
             backgroundColor: subTab === 'saved' ? 'var(--color-secondary-subtle)' : undefined,
@@ -266,7 +266,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
               >
                 {t('presets.builtInTitle')}
               </h3>
-              <div className="inline-flex items-center gap-1.5 min-w-0">
+              <div className="inline-flex items-center gap-1 min-w-0">
                 {activeBuiltIn && (
                   <span
                     className="text-[11px] font-semibold truncate"
@@ -298,7 +298,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
             <button
               type="button"
               onClick={openSaveAsNew}
-              className="inline-flex h-7 flex-1 items-center justify-center gap-1.5 whitespace-nowrap border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-subtle)] hover:text-[var(--color-accent)]"
+              className="inline-flex h-7 flex-1 items-center justify-center gap-2 whitespace-nowrap border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-subtle)] hover:text-[var(--color-accent)]"
             >
               <Save className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span>{t('presets.saveAsNew')}</span>
@@ -307,7 +307,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
               <button
                 type="button"
                 onClick={onRestoreAllBuiltInPresets}
-                className="inline-flex h-7 flex-1 items-center justify-center gap-1.5 whitespace-nowrap border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-subtle)] hover:text-[var(--color-accent)]"
+                className="inline-flex h-7 flex-1 items-center justify-center gap-2 whitespace-nowrap border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-subtle)] hover:text-[var(--color-accent)]"
               >
                 <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>{t('presets.restoreAll')}</span>
@@ -318,7 +318,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
           {/* Search & Tag Filter Bar */}
           <div className="flex flex-col gap-1">
             <div
-              className="flex h-7 items-center gap-1.5 border px-2"
+              className="flex h-7 items-center gap-1 border px-2"
               style={{
                 backgroundColor: 'var(--color-input-bg)',
                 borderColor: 'var(--color-border)',
@@ -449,11 +449,11 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
                   }
                 >
                   <div
-                    className="p-1.5 border border-white/10"
+                    className="p-2 border border-white/10"
                     style={{ backgroundColor: preset.previewColors.bg }}
                   >
                     <div
-                      className="px-2 py-1 text-[11px] font-semibold flex items-center gap-1.5 border-l-2"
+                      className="px-2 py-1 text-[11px] font-semibold flex items-center gap-1 border-l-2"
                       style={{
                         backgroundColor: previewCardBg,
                         color: previewText,
@@ -477,7 +477,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
                           e.stopPropagation();
                           selectPreset();
                         }}
-                        className="inline-flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left active:!transform-none"
+                        className="inline-flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left active:!transform-none"
                       >
                         <span
                           className="text-xs font-semibold truncate"
@@ -627,7 +627,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
             <button
               type="button"
               onClick={onStartFromBlank}
-              className="inline-flex h-8 w-full items-center justify-center gap-1.5 border border-dashed border-[var(--color-border)] bg-[var(--color-background)] px-2.5 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-subtle)] hover:text-[var(--color-accent)]"
+              className="inline-flex h-8 w-full items-center justify-center gap-2 border border-dashed border-[var(--color-border)] bg-[var(--color-background)] px-2.5 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-subtle)] hover:text-[var(--color-accent)]"
             >
               <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{t('presets.startFromBlank')}</span>
@@ -652,7 +652,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
                   <button
                     type="button"
                     onClick={() => importAllInputRef.current?.click()}
-                    className="inline-flex h-8 items-center justify-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-medium text-[var(--color-foreground)] transition-colors hover:bg-white/10"
+                    className="inline-flex h-8 items-center justify-center gap-2 border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-medium text-[var(--color-foreground)] transition-colors hover:bg-white/10"
                   >
                     <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{t('presets.importAll')}</span>
@@ -664,7 +664,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
                   type="button"
                   disabled={savedPresets.length === 0}
                   onClick={onExportAllPresets}
-                  className="inline-flex h-8 items-center justify-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-medium text-[var(--color-foreground)] transition-colors hover:bg-white/10 disabled:opacity-40"
+                  className="inline-flex h-8 items-center justify-center gap-2 border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-medium text-[var(--color-foreground)] transition-colors hover:bg-white/10 disabled:opacity-40"
                 >
                   <Upload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{t('presets.exportAll')}</span>
@@ -715,11 +715,11 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
                     }
                   >
                     <div
-                      className="p-1.5 border border-white/10"
+                      className="p-2 border border-white/10"
                       style={{ backgroundColor: '#0B0C0E' }}
                     >
                       <div
-                        className="px-2 py-1 text-[11px] font-semibold flex items-center gap-1.5 border-l-2"
+                        className="px-2 py-1 text-[11px] font-semibold flex items-center gap-1 border-l-2"
                         style={{
                           backgroundColor: cardBg,
                           color: textColor,
@@ -803,7 +803,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
                               selectSaved();
                             }}
                             title={item.name}
-                            className="inline-flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left active:!transform-none"
+                            className="inline-flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left active:!transform-none"
                           >
                             <span
                               className="text-xs font-semibold truncate"

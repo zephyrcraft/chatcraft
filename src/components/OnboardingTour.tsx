@@ -607,7 +607,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
                 ref={primaryBtnRef}
                 type="button"
                 onClick={handleNext}
-                className="inline-flex h-8 items-center justify-center gap-1.5 px-3.5 text-[11px] font-bold transition-opacity hover:opacity-90"
+                className="inline-flex h-8 items-center justify-center gap-2 px-3.5 text-[11px] font-bold transition-opacity hover:opacity-90"
                 style={{
                   backgroundColor: 'var(--color-accent)',
                   color: 'var(--color-on-accent)',
@@ -627,7 +627,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
                 {t('tour.skip')}
               </button>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 {!isFirstSpotlight && (
                   <button
                     type="button"
@@ -642,7 +642,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
                   ref={primaryBtnRef}
                   type="button"
                   onClick={handleNext}
-                  className="inline-flex h-8 items-center justify-center gap-1.5 px-3 text-[11px] font-bold transition-opacity hover:opacity-90"
+                  className="inline-flex h-8 items-center justify-center gap-2 px-3 text-[11px] font-bold transition-opacity hover:opacity-90"
                   style={{
                     backgroundColor: 'var(--color-accent)',
                     color: 'var(--color-on-accent)',

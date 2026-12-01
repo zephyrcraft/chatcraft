@@ -1652,7 +1652,7 @@ export const StudioPetOverlay: React.FC<StudioPetOverlayProps> = ({
             onClick={handleShowPet}
             title={labels.show}
             aria-label={labels.show}
-            className="pointer-events-auto fixed bottom-3 left-3 inline-flex h-7 items-center gap-1.5 border px-2 text-[11px] font-mono-code transition-colors hover:brightness-110"
+            className="pointer-events-auto fixed bottom-3 left-3 inline-flex h-7 items-center gap-1 border px-2 text-[11px] font-mono-code transition-colors hover:brightness-110"
             style={{
               backgroundColor: 'var(--color-card)',
               borderColor: 'var(--color-border)',

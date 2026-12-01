@@ -226,7 +226,7 @@ export const InspectorAccordion: React.FC<InspectorAccordionProps> = ({
       onClick={onToggle}
       className="flex items-center justify-between gap-2 text-left transition-opacity hover:opacity-90"
     >
-      <span className="inline-flex min-w-0 items-center gap-1.5">
+      <span className="inline-flex min-w-0 items-center gap-1">
         <span
           className="text-xs font-semibold tracking-tight truncate"
           style={{ color: open ? 'var(--color-foreground)' : 'var(--color-muted-foreground)' }}
@@ -244,7 +244,7 @@ export const InspectorAccordion: React.FC<InspectorAccordionProps> = ({
           />
         )}
       </span>
-      <span className="inline-flex items-center gap-1.5 shrink-0">
+      <span className="inline-flex items-center gap-1 shrink-0">
         {badge}
         <ChevronDown
           className={`h-3 w-3 transition-transform duration-150 ${open ? '' : '-rotate-90'}`}

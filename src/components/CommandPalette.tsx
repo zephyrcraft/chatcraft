@@ -799,7 +799,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                           borderLeft: isActive ? '2px solid var(--color-secondary)' : '2px solid transparent',
                         }}
                       >
-                        <span className="flex items-center gap-2.5 min-w-0">
+                        <span className="flex items-center gap-2 min-w-0">
                           <span
                             className="shrink-0"
                             style={{

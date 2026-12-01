@@ -64,7 +64,7 @@ export const ObsGuideModal: React.FC<ObsGuideModalProps> = ({
           }}
         >
           <div className="flex-1 min-w-0 h-8 overflow-x-auto px-3 py-2 flex items-center">
-            <code className="font-mono-code text-[11px] text-slate-200 whitespace-nowrap select-all">
+            <code className="font-mono-code text-[11px] text-[var(--color-foreground)] whitespace-nowrap select-all">
               {YOUTUBE_POPOUT_TEMPLATE}
             </code>
           </div>
@@ -128,7 +128,7 @@ export const ObsGuideModal: React.FC<ObsGuideModalProps> = ({
                   }}
                 >
                   <span
-                    className="flex items-center gap-1.5 min-w-0 truncate"
+                    className="flex items-center gap-1 min-w-0 truncate"
                     style={{ color: isActive ? 'var(--color-foreground)' : 'var(--color-muted-foreground)' }}
                   >
                     <span className="truncate">{item.label}</span>
@@ -233,7 +233,7 @@ export const ObsGuideModal: React.FC<ObsGuideModalProps> = ({
               borderColor: 'var(--color-border)',
             }}
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <span
                 className="font-mono-code inline-flex items-center justify-center border px-1.5 py-0.5 text-[10px] font-semibold tracking-wider"
                 style={{

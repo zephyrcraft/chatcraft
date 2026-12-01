@@ -98,7 +98,7 @@ export const PreviewMessageBar: React.FC<PreviewMessageBarProps> = ({
                 color: 'var(--color-foreground)',
               }}
             >
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1">
                 <span
                   className="inline-block h-1.5 w-1.5 shrink-0"
                   style={{ backgroundColor: TRIGGER_DOT_COLORS[customMsgRole], borderRadius: '9999px' }}
@@ -144,7 +144,7 @@ export const PreviewMessageBar: React.FC<PreviewMessageBarProps> = ({
                         fontWeight: active ? 600 : 500,
                       }}
                     >
-                      <span className="inline-flex items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1">
                         <span
                           className="inline-block h-1.5 w-1.5 shrink-0"
                           style={{ backgroundColor: TRIGGER_DOT_COLORS[opt.value], borderRadius: '9999px' }}
@@ -234,7 +234,7 @@ export const PreviewMessageBar: React.FC<PreviewMessageBarProps> = ({
               key={kind}
               type="button"
               onClick={() => onAppendMessage(kind)}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap bg-white/[0.03] px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.08]"
+              className="inline-flex h-8 shrink-0 items-center gap-2 whitespace-nowrap bg-white/[0.03] px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.08]"
               style={{
                 color: 'var(--color-foreground)',
               }}
@@ -251,7 +251,7 @@ export const PreviewMessageBar: React.FC<PreviewMessageBarProps> = ({
             type="button"
             onClick={onStressTest}
             title={t('preview.stressTestHint')}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap bg-white/[0.03] px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.08]"
+            className="inline-flex h-8 shrink-0 items-center gap-2 whitespace-nowrap bg-white/[0.03] px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.08]"
             style={{
               color: 'var(--color-foreground)',
             }}
@@ -266,7 +266,7 @@ export const PreviewMessageBar: React.FC<PreviewMessageBarProps> = ({
           onClick={() => setCustomComposerOpen((v) => !v)}
           aria-pressed={customComposerOpen}
           title={t('preview.customMsgPlaceholder')}
-          className={`shrink-0 inline-flex h-8 items-center gap-1.5 whitespace-nowrap border px-2.5 text-[11px] font-medium transition-colors duration-150 ${
+          className={`shrink-0 inline-flex h-8 items-center gap-2 whitespace-nowrap border px-2.5 text-[11px] font-medium transition-colors duration-150 ${
             customComposerOpen
               ? 'border-[var(--color-secondary)] bg-[var(--color-secondary-subtle)] text-[var(--color-secondary)] font-semibold'
               : 'border-[var(--color-border)] bg-[var(--color-muted)] text-[var(--color-foreground)] hover:bg-white/[0.08] hover:border-white/25'

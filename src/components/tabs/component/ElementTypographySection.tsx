@@ -83,7 +83,7 @@ export const ElementTypographySection: React.FC<ElementTypographySectionProps> =
                   }
                 >
                   {/* 1. Font Family (Auto = follows global Typography) */}
-                  <div className="flex items-center justify-between gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
                     <span
                       className="text-xs font-medium shrink-0"
                       style={{ color: 'var(--color-muted-foreground)' }}
@@ -117,7 +117,7 @@ export const ElementTypographySection: React.FC<ElementTypographySectionProps> =
                   </div>
 
                   {/* 2. Sizing: Size | Weight | Line Height | Tracking */}
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-2 gap-1">
                     <CompactNumberCell
                       key={`${activeCard}-${selectedEl}-fontSize`}
                       label="Sz"
@@ -179,7 +179,7 @@ export const ElementTypographySection: React.FC<ElementTypographySectionProps> =
                   </div>
 
                   {/* 3. Text Transform (4-way matching TypographyTab) + Italic */}
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1">
                     <div
                       className="grid flex-1 grid-cols-4 border"
                       style={{
@@ -291,8 +291,8 @@ export const ElementTypographySection: React.FC<ElementTypographySectionProps> =
                   </div>
 
                   {/* 5. Text Color + Text Gradient */}
-                  <div className="flex items-center justify-between gap-1.5">
-                    <div className="inline-flex items-center gap-1.5 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="inline-flex items-center gap-1 min-w-0">
                       <StudioColorPicker
                         ariaLabel={`${t(selectedMeta.labelKey as TranslationKey)} ${t('composer.textColor')}`}
                         value={selectedCfg.textColor ?? '#FFFFFF'}
@@ -349,7 +349,7 @@ export const ElementTypographySection: React.FC<ElementTypographySectionProps> =
                     </div>
 
                     {!selectedCfg.box?.enabled && (
-                      <div className="inline-flex items-center gap-1.5 shrink-0">
+                      <div className="inline-flex items-center gap-1 shrink-0">
                         <span
                           className="text-xs font-medium"
                           style={{ color: 'var(--color-muted-foreground)' }}
@@ -387,7 +387,7 @@ export const ElementTypographySection: React.FC<ElementTypographySectionProps> =
                   </div>
 
                   {!selectedCfg.box?.enabled && selectedCfg.textGradient && (
-                    <div className="grid grid-cols-2 gap-1.5">
+                    <div className="grid grid-cols-2 gap-1">
                       <StudioColorPicker
                         ariaLabel={`${t(selectedMeta.labelKey as TranslationKey)} ${t('composer.textGradient')} Color 2`}
                         value={selectedCfg.textGradientColor2 ?? '#5EEAD4'}
@@ -442,7 +442,7 @@ export const ElementTypographySection: React.FC<ElementTypographySectionProps> =
                   )}
 
                   {/* 6. Outline & Glow (matches TypographyTab 1:1) */}
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-2 gap-1">
                     <div className="flex items-center gap-1 min-w-0">
                       <div className="flex-1 min-w-0">
                         <CompactNumberCell
@@ -523,7 +523,7 @@ export const ElementTypographySection: React.FC<ElementTypographySectionProps> =
                   </div>
 
                   {/* 7. Prefix & Suffix (component-specific) */}
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-2 gap-1">
                     <label
                       className="flex h-7 min-w-0 items-center justify-between gap-1 border px-1.5 focus-within:border-[var(--color-secondary)]"
                       style={{

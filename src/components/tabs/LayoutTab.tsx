@@ -139,7 +139,7 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
               label: t('layout.flowHorizontal'),
               preview: (
                 <div
-                  className="flex h-10 w-full items-end gap-1 border p-1.5"
+                  className="flex h-10 w-full items-end gap-1 border p-2"
                   style={{
                     backgroundColor: 'var(--color-input-bg)',
                     borderColor: 'var(--color-border)',
@@ -286,8 +286,8 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
               : ['#1B1726', '#132022', '#141B2D'];
           const fallbackPalette = ['#1B1726', '#132022', '#141B2D', '#231624', '#1E293B', '#271E16'];
           return (
-            <div className="flex flex-col gap-1.5">
-              <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-1">
                 {colors.map((hex, idx) => (
                   <div
                     key={idx}
@@ -374,7 +374,7 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
         />
         {layout.cardImageEnabled && (
           <div
-            className="flex flex-col gap-2 border p-2.5"
+            className="flex flex-col gap-2 border p-2"
             style={{
               backgroundColor: 'var(--color-background)',
               borderColor: 'var(--color-border)',
@@ -407,7 +407,7 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
                   label: t('layout.cardImageFrame'),
                   preview: (
                     <div
-                      className="relative flex h-10 w-full items-center justify-center p-1.5"
+                      className="relative flex h-10 w-full items-center justify-center p-2"
                       style={{
                         border: '3px solid var(--color-accent)',
                         backgroundColor: 'var(--color-input-bg)',
@@ -439,7 +439,7 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
               <button
                 type="button"
                 onClick={() => cardImageInputRef.current?.click()}
-                className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:bg-white/10"
+                className="inline-flex h-8 flex-1 items-center justify-center gap-2 border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:bg-white/10"
               >
                 <ImagePlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{t('layout.cardImageUpload')}</span>
@@ -462,7 +462,7 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
 
             {safeCardImageUrl && (
               <div
-                className="flex items-center gap-2 border p-1.5"
+                className="flex items-center gap-2 border p-2"
                 style={{
                   backgroundColor: 'var(--color-card)',
                   borderColor: 'var(--color-border)',
@@ -496,7 +496,7 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
               <button
                 type="button"
                 onClick={() => void handleMatchColorsFromImage()}
-                className="inline-flex h-8 w-full items-center justify-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 text-[11px] font-semibold text-[var(--color-accent)] transition-colors hover:bg-white/10"
+                className="inline-flex h-8 w-full items-center justify-center gap-2 border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 text-[11px] font-semibold text-[var(--color-accent)] transition-colors hover:bg-white/10"
               >
                 <Wand2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{t('layout.matchColors')}</span>
@@ -709,7 +709,7 @@ export const LayoutTab: React.FC<LayoutTabProps> = ({
             });
           };
           return (
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-2 gap-1">
               {(
                 [
                   ['tl', 'TL', corners.tl, t('layout.cornerTL')],

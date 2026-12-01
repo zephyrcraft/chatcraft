@@ -152,7 +152,7 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
             aria-expanded={openMenu === 'backdrop'}
             aria-haspopup="menu"
             onClick={() => toggleToolbarMenu('backdrop', backdropBtnRef.current)}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors hover:bg-white/[0.06] hover:border-white/25"
+            className="inline-flex h-8 shrink-0 items-center gap-2 border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors hover:bg-white/[0.06] hover:border-white/25"
             style={{
               backgroundColor: 'var(--color-background)',
               borderColor: openMenu === 'backdrop' ? 'var(--color-secondary)' : 'var(--color-border)',
@@ -219,7 +219,7 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
             aria-haspopup="menu"
             aria-label={t('preview.viewport')}
             onClick={() => toggleToolbarMenu('canvas', canvasBtnRef.current)}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors hover:bg-white/[0.06] hover:border-white/25"
+            className="inline-flex h-8 shrink-0 items-center gap-2 border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors hover:bg-white/[0.06] hover:border-white/25"
             style={{
               backgroundColor: 'var(--color-background)',
               borderColor:
@@ -274,7 +274,7 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
             <button
               type="button"
               onClick={() => onStreamModeChange((m) => (m === '1x' ? 'off' : '1x'))}
-              className="inline-flex h-full w-[68px] shrink-0 items-center justify-center gap-1.5 text-[11px] font-medium transition-colors hover:bg-white/[0.07]"
+              className="inline-flex h-full w-[68px] shrink-0 items-center justify-center gap-1 text-[11px] font-medium transition-colors hover:bg-white/[0.07]"
               style={{
                 backgroundColor: streamMode === '1x' ? 'var(--color-secondary-subtle)' : undefined,
                 color: streamMode === '1x' ? 'var(--color-secondary)' : 'var(--color-muted-foreground)',
@@ -297,7 +297,7 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
             <button
               type="button"
               onClick={() => onStreamModeChange((m) => (m === '2x' ? 'off' : '2x'))}
-              className="inline-flex h-full items-center gap-1.5 px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.07]"
+              className="inline-flex h-full items-center gap-1 px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.07]"
               style={{
                 backgroundColor: streamMode === '2x' ? 'var(--color-secondary-subtle)' : undefined,
                 color: streamMode === '2x' ? 'var(--color-secondary)' : 'var(--color-muted-foreground)',
@@ -311,7 +311,7 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
             <button
               type="button"
               onClick={() => onStreamModeChange((m) => (m === 'raid' ? 'off' : 'raid'))}
-              className="inline-flex h-full items-center gap-1.5 px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.07]"
+              className="inline-flex h-full items-center gap-1 px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.07]"
               style={{
                 backgroundColor: streamMode === 'raid' ? 'var(--color-destructive)' : undefined,
                 color: streamMode === 'raid' ? 'var(--color-on-destructive)' : 'var(--color-muted-foreground)',
@@ -406,7 +406,7 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
                 bgFileInputRef.current?.click();
                 setOpenMenu(null);
               }}
-              className="mt-1 inline-flex h-8 w-full items-center justify-center gap-1.5 whitespace-nowrap border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:bg-white/10"
+              className="mt-1 inline-flex h-8 w-full items-center justify-center gap-2 whitespace-nowrap border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:bg-white/10"
             >
               <ImagePlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="truncate">{t('preview.uploadBg')}</span>
@@ -500,7 +500,7 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
 
           {viewport.preset === 'custom' && (
             <div
-              className="-mx-2 flex items-center justify-between gap-1.5 border-t px-2 pt-2 text-[11px]"
+              className="-mx-2 flex items-center justify-between gap-2 border-t px-2 pt-2 text-[11px]"
               style={{ borderColor: 'var(--color-border)' }}
             >
               <input

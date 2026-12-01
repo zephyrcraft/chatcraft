@@ -102,7 +102,7 @@ export const ElementSurfaceSection: React.FC<ElementSurfaceSectionProps> = ({
                       {boxCfg.enabled && (
                         <div className="flex flex-col gap-2">
                           {/* Row 1: Fill Color + Fill Opacity */}
-                          <div className="grid grid-cols-2 gap-1.5">
+                          <div className="grid grid-cols-2 gap-1">
                             <StudioColorPicker
                               ariaLabel={`${t(selectedMeta.labelKey as TranslationKey)} ${t('composer.boxFill')}`}
                               value={boxCfg.bgColor}
@@ -149,7 +149,7 @@ export const ElementSurfaceSection: React.FC<ElementSurfaceSectionProps> = ({
                           </div>
 
                           {/* Row 2: Gradient Toggle + Color 2 & Angle */}
-                          <div className="flex items-center justify-between gap-1.5">
+                          <div className="flex items-center justify-between gap-2">
                             <span
                               className="text-xs font-medium"
                               style={{ color: 'var(--color-muted-foreground)' }}
@@ -184,7 +184,7 @@ export const ElementSurfaceSection: React.FC<ElementSurfaceSectionProps> = ({
                           </div>
 
                           {boxCfg.useGradient && (
-                            <div className="grid grid-cols-2 gap-1.5">
+                            <div className="grid grid-cols-2 gap-1">
                               <StudioColorPicker
                                 ariaLabel={`${t(selectedMeta.labelKey as TranslationKey)} ${t('composer.boxGradColor2')}`}
                                 value={boxCfg.gradientColor2 ?? '#5EEAD4'}
@@ -287,7 +287,7 @@ export const ElementSurfaceSection: React.FC<ElementSurfaceSectionProps> = ({
                           </div>
 
                           {/* Row 3: Dense 2×2 Grid for PadX, PadY, Rad, Blur (matches LayoutTab order: Blur & Radius before Border) */}
-                          <div className="grid grid-cols-2 gap-1.5">
+                          <div className="grid grid-cols-2 gap-1">
                             <CompactNumberCell
                               key={`${activeCard}-${selectedEl}-paddingX`}
                               label={t('composer.boxPadX')}
@@ -345,14 +345,14 @@ export const ElementSurfaceSection: React.FC<ElementSurfaceSectionProps> = ({
                           </div>
 
                           {/* Row 4: Visual Corner Style Picker (matches LayoutTab 1:1!) */}
-                          <div className="flex flex-col gap-1.5">
+                          <div className="flex flex-col gap-1">
                             <span
                               className="text-xs font-medium"
                               style={{ color: 'var(--color-muted-foreground)' }}
                             >
                               {t('composer.boxCorner')}
                             </span>
-                            <div className="grid grid-cols-3 gap-1.5">
+                            <div className="grid grid-cols-3 gap-1">
                               {(
                                 [
                                   ['square', t('layout.cornerSquare'), '0px', false],
@@ -393,7 +393,7 @@ export const ElementSurfaceSection: React.FC<ElementSurfaceSectionProps> = ({
                                           : {}),
                                       });
                                     }}
-                                    className="flex flex-col items-center gap-1 border p-1.5 transition-colors hover:bg-white/[0.06]"
+                                    className="flex flex-col items-center gap-1 border p-2 transition-colors hover:bg-white/[0.06]"
                                     style={{
                                       backgroundColor: active
                                         ? 'var(--color-secondary-subtle)'
@@ -427,7 +427,7 @@ export const ElementSurfaceSection: React.FC<ElementSurfaceSectionProps> = ({
                             </div>
 
                             {activeCornerStyle === 'custom' && (
-                              <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                              <div className="grid grid-cols-2 gap-1 pt-0.5">
                                 {(
                                   [
                                     ['tl', 'TL', resolvedCorners.tl],
@@ -460,7 +460,7 @@ export const ElementSurfaceSection: React.FC<ElementSurfaceSectionProps> = ({
                           </div>
 
                           {/* Row 5: Border Width + Border Color + Visual Border Style (matches LayoutTab 1:1!) */}
-                          <div className="grid grid-cols-2 gap-1.5">
+                          <div className="grid grid-cols-2 gap-1">
                             <CompactNumberCell
                               key={`${activeCard}-${selectedEl}-borderWidth`}
                               label={t('composer.boxBorderWidth')}
@@ -509,7 +509,7 @@ export const ElementSurfaceSection: React.FC<ElementSurfaceSectionProps> = ({
                           </div>
 
                           {boxCfg.borderWidth > 0 && (
-                            <div className="grid grid-cols-3 gap-1.5">
+                            <div className="grid grid-cols-3 gap-1">
                               {(
                                 [
                                   ['solid', t('layout.borderSolid')],
@@ -526,7 +526,7 @@ export const ElementSurfaceSection: React.FC<ElementSurfaceSectionProps> = ({
                                     onClick={() =>
                                       commitElementBoxPatch(selectedEl, { borderStyle: stVal })
                                     }
-                                    className="flex flex-col items-center gap-1 border p-1.5 transition-colors hover:bg-white/[0.06]"
+                                    className="flex flex-col items-center gap-1 border p-2 transition-colors hover:bg-white/[0.06]"
                                     style={{
                                       backgroundColor: active
                                         ? 'var(--color-secondary-subtle)'
@@ -561,7 +561,7 @@ export const ElementSurfaceSection: React.FC<ElementSurfaceSectionProps> = ({
                           )}
 
                           {/* Row 6: Accent Bars (Left & Right — matches LayoutTab 1:1) */}
-                          <div className="grid grid-cols-2 gap-1.5">
+                          <div className="grid grid-cols-2 gap-1">
                             <div className="flex items-center gap-1 min-w-0">
                               <div className="flex-1 min-w-0">
                                 <CompactNumberCell
@@ -626,7 +626,7 @@ export const ElementSurfaceSection: React.FC<ElementSurfaceSectionProps> = ({
                           </div>
 
                           {/* Row 7: Visual Drop Shadow Picker (matches LayoutTab 1:1 order: None | Soft | Hard | Neon) */}
-                          <div className="flex flex-col gap-1.5">
+                          <div className="flex flex-col gap-1">
                             <div className="flex items-center justify-between gap-1">
                               <span
                                 className="text-xs font-medium"
@@ -645,7 +645,7 @@ export const ElementSurfaceSection: React.FC<ElementSurfaceSectionProps> = ({
                                 />
                               )}
                             </div>
-                            <div className="grid grid-cols-2 gap-1.5">
+                            <div className="grid grid-cols-2 gap-1">
                               {(
                                 [
                                   ['none', t('layout.shadowNone'), 'none'],
@@ -678,7 +678,7 @@ export const ElementSurfaceSection: React.FC<ElementSurfaceSectionProps> = ({
                                         shadowColor: boxCfg.shadowColor ?? '#000000',
                                       })
                                     }
-                                    className="flex flex-col items-center gap-1 border p-1.5 transition-colors hover:bg-white/[0.06]"
+                                    className="flex flex-col items-center gap-1 border p-2 transition-colors hover:bg-white/[0.06]"
                                     style={{
                                       backgroundColor: active
                                         ? 'var(--color-secondary-subtle)'

@@ -116,9 +116,9 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
           </h1>
         </div>
 
-        <div className="flex flex-nowrap items-center gap-1.5 p-2 shrink-0">
+        <div className="flex flex-nowrap items-center gap-1 p-2 shrink-0">
           {/* Desktop actions (md and up) */}
-          <div className="hidden md:inline-flex items-center gap-1.5">
+          <div className="hidden md:inline-flex items-center gap-1">
             <div className="inline-flex items-center">
               <button
                 type="button"
@@ -159,7 +159,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
               type="button"
               title={t('header.reset')}
               onClick={onReset}
-              className="inline-flex h-8 items-center gap-1.5 px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.07] hover:text-[var(--color-foreground)]"
+              className="inline-flex h-8 items-center gap-2 px-2 text-[11px] font-medium transition-colors hover:bg-white/[0.07] hover:text-[var(--color-foreground)]"
               style={{ color: 'var(--color-muted-foreground)' }}
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -171,7 +171,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
               aria-label={t('header.switchLang')}
               title={t('header.switchLang')}
               onClick={() => setLocale(locale === 'en' ? 'id' : 'en')}
-              className="inline-flex h-8 items-center gap-1.5 px-2 text-[11px] font-semibold transition-colors hover:bg-white/[0.07] hover:text-[var(--color-foreground)]"
+              className="inline-flex h-8 items-center gap-2 px-2 text-[11px] font-semibold transition-colors hover:bg-white/[0.07] hover:text-[var(--color-foreground)]"
               style={{ color: 'var(--color-muted-foreground)' }}
             >
               <Globe className="h-3.5 w-3.5" aria-hidden="true" />
@@ -301,13 +301,13 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
                               aria-label={t('studioTheme.accent')}
                               aria-expanded={open}
                               onClick={toggle}
-                              className="flex h-8 cursor-pointer items-center justify-between gap-1.5 border px-2"
+                              className="flex h-8 cursor-pointer items-center justify-between gap-2 border px-2"
                               style={{
                                 backgroundColor: 'var(--color-input-bg)',
                                 borderColor: open ? 'var(--color-accent)' : 'var(--color-border)',
                               }}
                             >
-                              <span className="inline-flex items-center gap-1.5 min-w-0">
+                              <span className="inline-flex items-center gap-1 min-w-0">
                                 <span
                                   className="h-3.5 w-3.5 shrink-0 border"
                                   style={{
@@ -349,13 +349,13 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
                               aria-label={t('studioTheme.background')}
                               aria-expanded={open}
                               onClick={toggle}
-                              className="flex h-8 cursor-pointer items-center justify-between gap-1.5 border px-2"
+                              className="flex h-8 cursor-pointer items-center justify-between gap-2 border px-2"
                               style={{
                                 backgroundColor: 'var(--color-input-bg)',
                                 borderColor: open ? 'var(--color-accent)' : 'var(--color-border)',
                               }}
                             >
-                              <span className="inline-flex items-center gap-1.5 min-w-0">
+                              <span className="inline-flex items-center gap-1 min-w-0">
                                 <span
                                   className="h-3.5 w-3.5 shrink-0 border"
                                   style={{
@@ -411,7 +411,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
               data-tour="obs-guide-btn"
               title={t('header.obsGuide')}
               onClick={onOpenGuide}
-              className="inline-flex h-8 items-center gap-1.5 border px-2.5 text-[11px] font-medium transition-colors hover:bg-white/[0.08] hover:border-white/25"
+              className="inline-flex h-8 items-center gap-2 border px-2.5 text-[11px] font-medium transition-colors hover:bg-white/[0.08] hover:border-white/25"
               style={{
                 backgroundColor: 'var(--color-muted)',
                 borderColor: 'var(--color-border)',
@@ -429,7 +429,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
               data-tour="copy-css-btn"
               title={`${t('output.copy')} (Ctrl+Shift+C)`}
               onClick={onCopyCss}
-              className="inline-flex h-8 w-[100px] shrink-0 items-center justify-center gap-1.5 text-[11px] font-bold transition-opacity hover:opacity-90"
+              className="inline-flex h-8 w-[100px] shrink-0 items-center justify-center gap-2 text-[11px] font-bold transition-opacity hover:opacity-90"
               style={{
                 backgroundColor: 'var(--color-accent)',
                 color: 'var(--color-on-accent)',
@@ -472,7 +472,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
               <div
                 role="menu"
                 aria-label="More actions"
-                className="absolute right-0 top-full z-40 mt-2 w-48 border p-1.5 shadow-2xl flex flex-col gap-1 animate-panel-in"
+                className="absolute right-0 top-full z-40 mt-2 w-48 border p-2 shadow-2xl flex flex-col gap-1 animate-panel-in"
                 style={{
                   backgroundColor: 'var(--color-card)',
                   borderColor: 'var(--color-border)',
@@ -487,7 +487,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
                       onUndo?.();
                       setMobileMenuOpen(false);
                     }}
-                    className="inline-flex h-8 items-center justify-center gap-1.5 border text-[11px] font-medium transition-colors hover:bg-white/[0.07] disabled:opacity-35"
+                    className="inline-flex h-8 items-center justify-center gap-2 border text-[11px] font-medium transition-colors hover:bg-white/[0.07] disabled:opacity-35"
                     style={{
                       backgroundColor: 'var(--color-background)',
                       borderColor: 'var(--color-border)',
@@ -505,7 +505,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
                       onRedo?.();
                       setMobileMenuOpen(false);
                     }}
-                    className="inline-flex h-8 items-center justify-center gap-1.5 border text-[11px] font-medium transition-colors hover:bg-white/[0.07] disabled:opacity-35"
+                    className="inline-flex h-8 items-center justify-center gap-2 border text-[11px] font-medium transition-colors hover:bg-white/[0.07] disabled:opacity-35"
                     style={{
                       backgroundColor: 'var(--color-background)',
                       borderColor: 'var(--color-border)',
@@ -585,9 +585,9 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
                 {studioTheme && onStudioThemeChange && (
                   <>
                     <div className="my-0.5 h-px w-full" style={{ backgroundColor: 'var(--color-border)' }} />
-                    <div className="flex flex-col gap-1.5 px-2 py-1">
+                    <div className="flex flex-col gap-1 px-2 py-1">
                       <span
-                        className="inline-flex items-center gap-1.5 text-[10px] font-semibold"
+                        className="inline-flex items-center gap-1 text-[10px] font-semibold"
                         style={{ color: 'var(--color-muted-foreground)' }}
                       >
                         <Palette className="h-3 w-3 shrink-0" aria-hidden="true" />

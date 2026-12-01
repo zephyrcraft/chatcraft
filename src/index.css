@@ -39,12 +39,6 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.65);
   --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.75);
-  /* Studio IDE 4px Spacing Scale */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
 }
 
 @layer base {

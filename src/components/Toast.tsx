@@ -20,7 +20,7 @@ export const Toast: React.FC<{ toast: ToastState | null; onDismiss?: () => void 
       key={`${toast.tone}:${toast.message}`}
       role="status"
       aria-live="polite"
-      className="animate-toast-in fixed bottom-4 right-4 z-50 overflow-hidden flex items-center gap-2.5 border border-l-4 px-3.5 py-2.5 text-xs font-medium shadow-2xl backdrop-blur-md"
+      className="animate-toast-in fixed bottom-4 right-4 z-50 overflow-hidden flex items-center gap-2 border border-l-4 px-3.5 py-2.5 text-xs font-medium shadow-2xl backdrop-blur-md"
       style={{
         backgroundColor: 'color-mix(in srgb, var(--color-card) 95%, transparent)',
         borderColor: 'var(--color-border)',

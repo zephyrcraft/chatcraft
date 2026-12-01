@@ -423,7 +423,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
         {readability && !readability.readable && (
           <div
             role="status"
-            className="pointer-events-none absolute top-3 left-1/2 z-20 -translate-x-1/2 inline-flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 border px-2.5 py-1 text-[11px] font-medium shadow-md"
+            className="pointer-events-none absolute top-3 left-1/2 z-20 -translate-x-1/2 inline-flex max-w-[calc(100%-1.5rem)] items-center gap-1 border px-2.5 py-1 text-[11px] font-medium shadow-md"
             style={{
               backgroundColor: 'rgba(17, 19, 22, 0.92)',
               borderColor: '#F59E0B',
@@ -441,7 +441,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
         {flashCheck && readability?.readable && (
           <div
             role="status"
-            className="pointer-events-none absolute top-3 left-1/2 z-20 -translate-x-1/2 inline-flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 border px-2.5 py-1 text-[11px] font-semibold shadow-md"
+            className="pointer-events-none absolute top-3 left-1/2 z-20 -translate-x-1/2 inline-flex max-w-[calc(100%-1.5rem)] items-center gap-1 border px-2.5 py-1 text-[11px] font-semibold shadow-md"
             style={{
               backgroundColor: 'rgba(17, 19, 22, 0.92)',
               borderColor: 'var(--color-success)',
@@ -529,7 +529,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
                 onPointerMove={layout.moveMockupDrag}
                 onPointerUp={layout.endMockupDrag}
                 onPointerCancel={layout.endMockupDrag}
-                className="group absolute flex cursor-grab active:cursor-grabbing flex-col items-center justify-center gap-2 border-2 border-dashed border-white/35 bg-zinc-900/80 text-white/75 select-none"
+                className="group absolute flex cursor-grab active:cursor-grabbing flex-col items-center justify-center gap-2 border-2 border-dashed border-white/35 bg-black/75 text-white/75 select-none"
                 style={{
                   left: `${Math.min(layout.webcamPos.x, Math.max(0, layout.sceneCanvasW - layout.webcamSize.width))}px`,
                   top: `${Math.min(layout.webcamPos.y, Math.max(0, layout.sceneCanvasH - layout.webcamSize.height))}px`,
