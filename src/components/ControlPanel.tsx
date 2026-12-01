@@ -73,6 +73,7 @@ interface ControlPanelProps {
   activePresetId: string | null;
   importedJsonName?: string | null;
   navigateTabSignal?: { tab: ControlTabId; nonce: number } | null;
+  savePresetSignal?: number;
   savedPresets: SavedPreset[];
   builtInOverrides?: Record<string, ChatThemeConfig>;
   onChange: (next: ChatThemeConfig) => void;
@@ -121,6 +122,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   activePresetId,
   importedJsonName,
   navigateTabSignal,
+  savePresetSignal = 0,
   savedPresets,
   builtInOverrides,
   onChange,
@@ -165,6 +167,12 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
     setActiveTab(navigateTabSignal.tab);
     setCollapsed(false);
   }, [navigateTabSignal]);
+
+  useEffect(() => {
+    if (!savePresetSignal) return;
+    setActiveTab('presets');
+    setCollapsed(false);
+  }, [savePresetSignal]);
 
   const modifiedTabs = useMemo<Record<TabId, boolean>>(
     () => ({
@@ -688,6 +696,11 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                   onDeleteCustomPreset={onDeleteCustomPreset}
                   onExportAllPresets={onExportAllPresets}
                   onImportAllPresetsFile={onImportAllPresetsFile}
+                  focusSaveSignal={savePresetSignal}
+                  onStartFromBlank={() => {
+                    onSelectPreset('youtube-default', structuredClone(DEFAULT_THEME_CONFIG));
+                    setActiveTab('layout');
+                  }}
                 />
               )}
 

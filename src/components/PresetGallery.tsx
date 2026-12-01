@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Download, Pencil, RotateCcw, Save, Search, Star, Trash2, Upload, X } from 'lucide-react';
+import { Check, Download, Pencil, Plus, RotateCcw, Save, Search, Star, Trash2, Upload, X } from 'lucide-react';
 import { BUILT_IN_PRESETS } from '../data/presets';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -38,6 +38,8 @@ interface PresetGalleryProps {
   onDeleteCustomPreset: (id: string) => void;
   onExportAllPresets?: () => void;
   onImportAllPresetsFile?: (file: File) => void;
+  onStartFromBlank?: () => void;
+  focusSaveSignal?: number;
 }
 
 export const PresetGallery: React.FC<PresetGalleryProps> = ({
@@ -55,6 +57,8 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
   onDeleteCustomPreset,
   onExportAllPresets,
   onImportAllPresetsFile,
+  onStartFromBlank,
+  focusSaveSignal = 0,
 }) => {
   const { t } = useI18n();
   const [presetName, setPresetName] = useState('');
@@ -65,6 +69,8 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
   const importAllInputRef = useRef<HTMLInputElement | null>(null);
+  const saveInputRef = useRef<HTMLInputElement | null>(null);
+  const lastFocusSaveSignalRef = useRef(focusSaveSignal);
   const skipBlurCommitRef = useRef(false);
   const activeRenameRef = useRef<{ id: string; originalName: string; draft: string } | null>(null);
   const onRenameRef = useRef(onRenameSavedPreset);
@@ -110,6 +116,48 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
   const activeBuiltIn = BUILT_IN_PRESETS.find((p) => p.id === activePresetId);
   const activeSaved = savedPresets.find((p) => p.id === activePresetId);
   const hasAnyBuiltInOverrides = Object.keys(builtInOverrides).length > 0;
+
+  const openSaveAsNew = () => {
+    const existingNames = new Set(savedPresets.map((p) => p.name.trim().toLowerCase()));
+    let suggested = '';
+    if (activeBuiltIn && activeBuiltIn.id !== 'youtube-default') {
+      const base = t('presets.defaultCopyFormat').replace(
+        '{name}',
+        t(activeBuiltIn.nameKey as TranslationKey)
+      );
+      suggested = base;
+      let idx = 2;
+      while (existingNames.has(suggested.toLowerCase())) {
+        suggested = `${base} ${idx}`;
+        idx += 1;
+      }
+    } else {
+      const prefix = t('presets.defaultCustomPrefix');
+      let idx = 1;
+      suggested = `${prefix} ${idx}`;
+      while (existingNames.has(suggested.toLowerCase())) {
+        idx += 1;
+        suggested = `${prefix} ${idx}`;
+      }
+    }
+    setPresetName(suggested);
+    setSubTab('saved');
+    window.requestAnimationFrame(() => {
+      const input = saveInputRef.current;
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    });
+  };
+
+  useEffect(() => {
+    if (focusSaveSignal > lastFocusSaveSignalRef.current) {
+      lastFocusSaveSignalRef.current = focusSaveSignal;
+      openSaveAsNew();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusSaveSignal]);
 
   const filteredBuiltInPresets = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -217,7 +265,15 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
             >
               {t('presets.builtInTitle')}
             </h3>
-            <div className="inline-flex items-center gap-2 min-w-0">
+            <div className="inline-flex items-center gap-1.5 min-w-0">
+              <button
+                type="button"
+                onClick={openSaveAsNew}
+                className="inline-flex h-6 shrink-0 items-center gap-1 border border-[var(--color-border)] bg-[var(--color-background)] px-1.5 text-[10px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-subtle)] hover:text-[var(--color-accent)]"
+              >
+                <Save className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                <span>{t('presets.saveAsNew')}</span>
+              </button>
               {hasAnyBuiltInOverrides && onRestoreAllBuiltInPresets && (
                 <button
                   type="button"
@@ -537,6 +593,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
 
           <form onSubmit={handleSave} className="flex gap-2">
             <input
+              ref={saveInputRef}
               type="text"
               value={presetName}
               onChange={(e) => setPresetName(e.target.value)}
@@ -560,6 +617,17 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
               {t('presets.saveButton')}
             </button>
           </form>
+
+          {onStartFromBlank && (
+            <button
+              type="button"
+              onClick={onStartFromBlank}
+              className="inline-flex h-8 w-full items-center justify-center gap-1.5 border border-dashed border-[var(--color-border)] bg-[var(--color-background)] px-2.5 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-subtle)] hover:text-[var(--color-accent)]"
+            >
+              <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('presets.startFromBlank')}</span>
+            </button>
+          )}
 
           {(onExportAllPresets || onImportAllPresetsFile) && (
             <div className="grid grid-cols-2 gap-2">

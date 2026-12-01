@@ -91,6 +91,7 @@ const ChatCraftWorkspace: React.FC = () => {
     tab: ControlTabId;
     nonce: number;
   } | null>(null);
+  const [savePresetSignal, setSavePresetSignal] = useState(0);
   const [previewViewport, setPreviewViewport] = useState<ViewportSize>({
     width: 400,
     height: 600,
@@ -635,6 +636,7 @@ const ChatCraftWorkspace: React.FC = () => {
               activePresetId={activePresetId}
               importedJsonName={importedJsonName}
               navigateTabSignal={navigateTabSignal}
+              savePresetSignal={savePresetSignal}
               savedPresets={savedPresets}
               builtInOverrides={builtInOverrides}
               onChange={handleConfigChange}
@@ -745,6 +747,7 @@ const ChatCraftWorkspace: React.FC = () => {
             onUndo={handleUndo}
             onRedo={handleRedo}
             onReset={handleReset}
+            onSavePreset={() => setSavePresetSignal((n) => n + 1)}
             onShareUrl={handleShareUrl}
             onExportJson={handleExportJson}
             onImportJson={() => quickImportInputRef.current?.click()}

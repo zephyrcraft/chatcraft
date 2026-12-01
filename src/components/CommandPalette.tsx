@@ -18,6 +18,7 @@ import {
   Play,
   Redo2,
   RotateCcw,
+  Save,
   Search,
   Share2,
   Sparkles,
@@ -58,6 +59,7 @@ interface CommandPaletteProps {
   onUndo: () => void;
   onRedo: () => void;
   onReset: () => void;
+  onSavePreset?: () => void;
   onShareUrl: () => void;
   onExportJson: () => void;
   onImportJson?: () => void;
@@ -303,6 +305,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onUndo,
   onRedo,
   onReset,
+  onSavePreset,
   onShareUrl,
   onExportJson,
   onImportJson,
@@ -485,7 +488,19 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             },
           ]
         : []),
-      // 3. Share, file I/O, studio preferences & help
+      // 3. Save, share, file I/O, studio preferences & help
+      ...(onSavePreset
+        ? [
+            {
+              id: 'act-save-preset',
+              group: 'actions' as const,
+              label: t('cmd.actionSavePreset'),
+              keywords: `${bilingualKeywords('cmd.actionSavePreset')} save preset new custom simpan baru`.toLowerCase(),
+              icon: <Save className="h-3.5 w-3.5" />,
+              run: onSavePreset,
+            },
+          ]
+        : []),
       {
         id: 'act-share',
         group: 'actions',
@@ -623,6 +638,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     onUndo,
     onRedo,
     onReset,
+    onSavePreset,
     onShareUrl,
     onExportJson,
     onImportJson,
