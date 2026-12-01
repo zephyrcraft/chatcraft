@@ -458,6 +458,9 @@ const ChatCraftWorkspace: React.FC = () => {
     } else if (mod && e.shiftKey && key === 'c') {
       e.preventDefault();
       void handleCopyCss();
+    } else if (mod && e.shiftKey && key === 's') {
+      e.preventDefault();
+      setSavePresetSignal((n) => n + 1);
     } else if (e.altKey && e.shiftKey && !mod && key === 'r') {
       e.preventDefault();
       handleReset();

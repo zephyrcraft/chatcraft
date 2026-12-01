@@ -495,6 +495,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               id: 'act-save-preset',
               group: 'actions' as const,
               label: t('cmd.actionSavePreset'),
+              shortcut: 'Ctrl+Shift+S',
               keywords: `${bilingualKeywords('cmd.actionSavePreset')} save preset new custom simpan baru`.toLowerCase(),
               icon: <Save className="h-3.5 w-3.5" />,
               run: onSavePreset,
