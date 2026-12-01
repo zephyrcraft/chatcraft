@@ -350,7 +350,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="grid grid-cols-3 gap-1">
               {(
                 [
                   ['all', t('presets.filterAll')],
@@ -368,7 +368,7 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setActiveFilter(tag)}
-                    className="inline-flex h-6 items-center gap-1 border px-1.5 text-[10px] font-semibold transition-colors hover:bg-white/[0.06]"
+                    className="inline-flex h-6 items-center justify-center gap-1 whitespace-nowrap border px-1.5 text-[10px] font-semibold transition-colors hover:bg-white/[0.06]"
                     style={{
                       backgroundColor: active
                         ? 'var(--color-secondary-subtle)'
