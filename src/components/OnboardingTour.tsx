@@ -7,6 +7,7 @@ export type TourStepId =
   | 'welcome'
   | 'control-panel'
   | 'component-composer'
+  | 'component-panel'
   | 'preview-toolbar'
   | 'preview-message-bar'
   | 'copy-css'
@@ -41,6 +42,13 @@ const TOUR_STEPS: readonly TourStepDefinition[] = [
     preferredPlacement: 'right',
     titleKey: 'tour.stepComponentTitle',
     bodyKey: 'tour.stepComponentBody',
+  },
+  {
+    id: 'component-panel',
+    selectors: ['#panel-component', '[data-tour="control-panel"]'],
+    preferredPlacement: 'right',
+    titleKey: 'tour.stepComponentPanelTitle',
+    bodyKey: 'tour.stepComponentPanelBody',
   },
   {
     id: 'preview-toolbar',

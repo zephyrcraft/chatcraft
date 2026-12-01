@@ -473,6 +473,9 @@ const en = {
   'tour.stepComponentTitle': 'Component Editor (Split View)',
   'tour.stepComponentBody':
     'Open the Component tab to unlock Split View. Freely drag, tilt, resize, layer, and style every single piece of all 8 chat cards.',
+  'tour.stepComponentPanelTitle': 'Customize Every Card Piece',
+  'tour.stepComponentPanelBody':
+    'Pick any of the 8 chat cards, drag layers to reorder them, then fine-tune position, rotation, typography, box surface, and motion right here.',
   'tour.step2Title': 'Live Preview & OBS Canvas',
   'tour.step2Body':
     'Swap the background or drop in a screenshot of your game, match your OBS size, test a busy raid, or save a PNG.',
@@ -1059,6 +1062,9 @@ const id: Record<TranslationKey, string> = {
   'tour.stepComponentTitle': 'Editor Komponen (Split View)',
   'tour.stepComponentBody':
     'Buka tab Komponen untuk masuk ke tampilan Split View. Bebas geser, miringkan, ubah ukuran, atur layer, dan poles tiap bagian dari 8 jenis kartu chat.',
+  'tour.stepComponentPanelTitle': 'Atur Tiap Bagian Kartu',
+  'tour.stepComponentPanelBody':
+    'Pilih salah satu dari 8 jenis kartu chat, geser urutan layer, lalu atur posisi, rotasi, tipografi, tampilan kotak, hingga animasi langsung dari panel ini.',
   'tour.step2Title': 'Live Preview & Ukuran OBS',
   'tour.step2Body':
     'Ganti latar atau pasang screenshot game kamu, samakan ukuran dengan OBS, coba mode rame (Raid), atau simpan jadi PNG.',

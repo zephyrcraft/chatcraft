@@ -198,7 +198,13 @@ const ChatCraftWorkspace: React.FC = () => {
   }, [tourOpen, guideOpen, donateOpen, commandOpen, handleCloseTour]);
 
   const handleTourBeforeStep = useCallback((stepId: TourStepId) => {
-    if (stepId === 'control-panel') {
+    if (stepId === 'component-panel') {
+      setNavigateTabSignal((prev) => ({ tab: 'component', nonce: (prev?.nonce ?? 0) + 1 }));
+    } else if (
+      stepId === 'control-panel' ||
+      stepId === 'component-composer' ||
+      stepId === 'preview-toolbar'
+    ) {
       setNavigateTabSignal((prev) => ({ tab: 'presets', nonce: (prev?.nonce ?? 0) + 1 }));
     }
   }, []);
