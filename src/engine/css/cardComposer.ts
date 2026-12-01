@@ -420,6 +420,51 @@ function appendPseudoSelector(scopedSelector: string, pseudo: '::before' | '::af
     .join(',\n');
 }
 
+export const CARD_DOM_ORDER: Record<PreviewMessageKind, readonly CardComposerElementId[]> = {
+  regular: ['avatar', 'timestamp', 'author', 'message'],
+  member: ['avatar', 'timestamp', 'author', 'badges', 'message'],
+  moderator: ['avatar', 'timestamp', 'author', 'badges', 'message'],
+  owner: ['avatar', 'timestamp', 'author', 'badges', 'message'],
+  superchat: ['avatar', 'author', 'amount', 'message'],
+  supersticker: ['author', 'amount', 'sticker'],
+  membership: ['avatar', 'author', 'subtext', 'message'],
+  gift: ['avatar', 'giftText', 'giftIcon'],
+};
+
+/**
+ * Per W3C CSS Anchor Positioning (Acceptable Anchor Element):
+ * When both elements are `position: absolute` in the same containing block,
+ * the anchor target MUST precede the anchored element in YouTube's DOM tree order.
+ * In-flow targets (`undefined` or `mode: 'flow'`) are always valid anchors.
+ */
+export function isAnchorBlockedByDomOrder(
+  kind: PreviewMessageKind,
+  elements: Partial<Record<CardComposerElementId, CardComposerElementConfig>> | undefined,
+  elId: CardComposerElementId,
+  targetId: CardComposerElementId
+): boolean {
+  const targetCfg = elements?.[targetId];
+  // In-flow targets are laid out before out-of-flow absolute elements -> always acceptable
+  if (!targetCfg || targetCfg.mode !== 'anchored') return false;
+  const order = CARD_DOM_ORDER[kind];
+  const elIdx = order.indexOf(elId);
+  const targetIdx = order.indexOf(targetId);
+  if (elIdx === -1 || targetIdx === -1) return false;
+  return targetIdx > elIdx;
+}
+
+export function canAttachToTarget(
+  kind: PreviewMessageKind,
+  elements: Partial<Record<CardComposerElementId, CardComposerElementConfig>> | undefined,
+  elId: CardComposerElementId,
+  targetId: CardComposerElementId
+): boolean {
+  if (elId === targetId) return false;
+  if (wouldCreateAttachCycle(elements, elId, targetId)) return false;
+  if (isAnchorBlockedByDomOrder(kind, elements, elId, targetId)) return false;
+  return true;
+}
+
 export function wouldCreateAttachCycle(
   elements: Partial<Record<CardComposerElementId, CardComposerElementConfig>> | undefined,
   elId: CardComposerElementId,
@@ -835,7 +880,7 @@ export function buildCardComposerCss(cardComposer?: CardComposerConfig): string 
       if (!elCfg || elCfg.mode !== 'anchored' || !elCfg.attachTo) continue;
       if (
         validElementIds.has(elCfg.attachTo) &&
-        !wouldCreateAttachCycle(cardCfg.elements, elMeta.id, elCfg.attachTo)
+        canAttachToTarget(cardMeta.kind, cardCfg.elements, elMeta.id, elCfg.attachTo)
       ) {
         resolvedAttachTo.set(elMeta.id, elCfg.attachTo);
         anchorTargets.add(elCfg.attachTo);

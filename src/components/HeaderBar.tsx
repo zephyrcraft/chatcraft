@@ -89,7 +89,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
 
   return (
     <header
-      className="sticky top-0 z-50 shrink-0 border-b"
+      className="sticky top-0 z-40 shrink-0 border-b"
       style={{
         backgroundColor: 'var(--color-card)',
         borderColor: 'var(--color-border)',

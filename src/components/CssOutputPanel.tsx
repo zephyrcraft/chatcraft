@@ -414,7 +414,7 @@ export const CssOutputPanel: React.FC<CssOutputPanelProps> = React.memo(({
                       color: 'var(--color-secondary)',
                     }}
                   >
-                    OBS 31+ · Anchor
+                    OBS 31.1+ · Anchor
                   </span>
                 )}
                 {obsDiagnostics.highBlur && (

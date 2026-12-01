@@ -544,7 +544,7 @@ const en = {
   'presets.autoThemeHint': 'Upload a VTuber model, banner, or avatar to generate a WCAG-safe palette',
   'preview.hypeBurst': 'Hype',
   'preview.hypeBurstHint': 'Simulate a rapid chat burst (6 messages) to test animations & scroll',
-  'output.obsAnchorHint': 'Uses CSS Anchor Positioning — requires OBS Studio 31+',
+  'output.obsAnchorHint': 'Uses CSS Anchor Positioning (anchor-scope) — requires OBS Studio 31.1+ (Chromium 131+)',
   'output.obsBlurHint': 'High backdrop blur may use more GPU in OBS',
   'output.obsFontsLabel': 'Fonts',
   'composer.resetElement': 'Reset',
@@ -560,6 +560,9 @@ const en = {
   'composer.attachAlignCenter': 'Center',
   'composer.attachAlignEnd': 'End',
   'composer.attachGap': 'Gap',
+  'composer.anchorDomOrderTag': 'DOM order',
+  'composer.anchorDomBlockedHint':
+    'In YouTube Live Chat HTML, this element appears after the selected element, so Chromium/OBS cannot anchor to it while it is positioned.',
   'composer.flowSafe': 'Flow-Safe',
   'composer.flowSafeHint': 'Keeps the message flowing naturally so the card grows taller for long chats',
   'composer.bringForward': 'Bring forward',

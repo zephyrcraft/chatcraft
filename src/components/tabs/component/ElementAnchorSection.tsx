@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Check, ChevronDown, Link2 } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, Link2 } from 'lucide-react';
 import {
+  isAnchorBlockedByDomOrder,
   wouldCreateAttachCycle,
   type CardComposerCardMeta,
 } from '../../../engine/css/cardComposer';
@@ -88,7 +89,11 @@ export const ElementAnchorSection: React.FC<ElementAnchorSectionProps> = ({
     setDropdownOpen(false);
   }, [activeCard, selectedEl]);
 
-  const attachOptions: Array<{ value: 'card' | CardComposerElementId; label: string }> = [
+  const attachOptions: Array<{
+    value: 'card' | CardComposerElementId;
+    label: string;
+    blockedByDom?: boolean;
+  }> = [
     { value: 'card', label: t('composer.anchorCard') },
     ...cardMeta.elements
       .filter(
@@ -99,11 +104,21 @@ export const ElementAnchorSection: React.FC<ElementAnchorSectionProps> = ({
       .map((el) => ({
         value: el.id,
         label: t(el.labelKey as TranslationKey),
+        blockedByDom: isAnchorBlockedByDomOrder(
+          activeCard,
+          activeCardCfg?.elements,
+          selectedEl,
+          el.id
+        ),
       })),
   ];
 
   const currentTarget = selectedCfg.attachTo ?? 'card';
   const currentOption = attachOptions.find((o) => o.value === currentTarget) ?? attachOptions[0];
+  const isCurrentBlockedByDom = Boolean(
+    selectedCfg.attachTo &&
+      isAnchorBlockedByDomOrder(activeCard, activeCardCfg?.elements, selectedEl, selectedCfg.attachTo)
+  );
   const isElementAttached = Boolean(selectedCfg.attachTo);
   const activeSide: CardComposerAttachSide = selectedCfg.attachSide ?? 'right';
   const activeAlign: CardComposerAttachAlign = selectedCfg.attachAlign ?? 'center';
@@ -188,14 +203,21 @@ export const ElementAnchorSection: React.FC<ElementAnchorSectionProps> = ({
             >
               {attachOptions.map((opt) => {
                 const active = opt.value === currentTarget;
+                const blocked = Boolean(opt.blockedByDom);
                 return (
                   <button
                     key={opt.value}
                     type="button"
                     role="option"
                     aria-selected={active}
+                    disabled={blocked}
+                    title={blocked ? t('composer.anchorDomBlockedHint') : undefined}
                     onClick={() => handleSelectTarget(opt.value)}
-                    className="flex h-7 w-full items-center justify-between gap-2 px-2 text-[11px] transition-colors hover:bg-white/[0.06]"
+                    className={`flex h-7 w-full items-center justify-between gap-2 px-2 text-[11px] transition-colors ${
+                      blocked
+                        ? 'cursor-not-allowed opacity-45'
+                        : 'hover:bg-white/[0.06]'
+                    }`}
                     style={{
                       backgroundColor: active ? 'var(--color-muted)' : undefined,
                       color: active ? 'var(--color-accent)' : 'var(--color-foreground)',
@@ -203,7 +225,16 @@ export const ElementAnchorSection: React.FC<ElementAnchorSectionProps> = ({
                     }}
                   >
                     <span className="truncate">{opt.label}</span>
-                    {active && <Check className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                    {blocked ? (
+                      <span
+                        className="font-mono-code shrink-0 text-[9px] uppercase"
+                        style={{ color: 'var(--color-muted-foreground)' }}
+                      >
+                        {t('composer.anchorDomOrderTag')}
+                      </span>
+                    ) : (
+                      active && <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    )}
                   </button>
                 );
               })}
@@ -241,8 +272,33 @@ export const ElementAnchorSection: React.FC<ElementAnchorSectionProps> = ({
         )}
       </div>
 
+      {/* Inline warning if an existing attachTo became blocked after target was positioned */}
+      {isCurrentBlockedByDom && (
+        <div
+          role="status"
+          className="flex items-start justify-between gap-2 border px-2 py-1.5 text-[11px] leading-snug"
+          style={{
+            backgroundColor: 'rgba(245,158,11,0.1)',
+            borderColor: 'rgba(245,158,11,0.35)',
+            color: '#FBBF24',
+          }}
+        >
+          <span className="inline-flex items-start gap-1.5">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{t('composer.anchorDomBlockedHint')}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => handleSelectTarget('card')}
+            className="shrink-0 border border-amber-400/40 px-1.5 py-0.5 text-[10px] font-semibold transition-colors hover:bg-amber-400/15"
+          >
+            {t('composer.anchorCard')}
+          </button>
+        </div>
+      )}
+
       {/* Row 2 & 3: Relative Side, Alignment & Gap (only when attached to another element) */}
-      {isElementAttached && (
+      {isElementAttached && !isCurrentBlockedByDom && (
         <>
           <div
             className="grid h-8 grid-cols-4 border"

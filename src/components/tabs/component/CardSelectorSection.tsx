@@ -74,10 +74,9 @@ export const CardSelectorSection: React.FC<CardSelectorSectionProps> = ({
                   aria-expanded={copyMenuOpen}
                   aria-haspopup="menu"
                   onClick={() => setCopyMenuOpen((v) => !v)}
-                  className="inline-flex h-6 items-center gap-1 border bg-[var(--color-background)] px-1.5 text-[11px] font-medium text-[var(--color-foreground)] transition-colors duration-150 hover:bg-white/[0.08] hover:border-white/25"
-                  style={{
-                    borderColor: copyMenuOpen ? 'var(--color-secondary)' : 'var(--color-border)',
-                  }}
+                  className={`inline-flex h-6 items-center gap-1 border bg-[var(--color-background)] px-1.5 text-[11px] font-medium text-[var(--color-foreground)] transition-colors duration-150 hover:bg-white/[0.08] hover:border-white/25 ${
+                    copyMenuOpen ? 'border-[var(--color-secondary)]' : 'border-[var(--color-border)]'
+                  }`}
                 >
                   <Copy className="h-2.5 w-2.5" aria-hidden="true" />
                   <span>{t('composer.copyFrom')}</span>
@@ -162,18 +161,11 @@ export const CardSelectorSection: React.FC<CardSelectorSectionProps> = ({
                   onSelectEl(null);
                   setCopyMenuOpen(false);
                 }}
-                className={`inline-flex h-8 items-center justify-between gap-2 border px-2 text-xs font-medium transition-colors ${
+                className={`inline-flex h-8 items-center justify-between gap-2 border px-2 text-xs transition-colors duration-150 ${
                   active
-                    ? 'font-semibold'
-                    : 'hover:bg-white/[0.07] hover:text-[var(--color-foreground)]'
+                    ? 'border-[var(--color-secondary)] bg-[var(--color-secondary-subtle)] font-semibold text-[var(--color-secondary)] hover:brightness-110'
+                    : 'border-[var(--color-border)] bg-[var(--color-background)] font-medium text-[var(--color-muted-foreground)] hover:bg-white/[0.08] hover:border-white/25 hover:text-[var(--color-foreground)]'
                 } ${hiddenCard && !active ? 'opacity-55' : ''}`}
-                style={{
-                  backgroundColor: active
-                    ? 'var(--color-secondary-subtle)'
-                    : 'var(--color-background)',
-                  borderColor: active ? 'var(--color-secondary)' : 'var(--color-border)',
-                  color: active ? 'var(--color-secondary)' : 'var(--color-muted-foreground)',
-                }}
               >
                 <span className="truncate">{t(card.labelKey as TranslationKey)}</span>
                 <span className="inline-flex items-center gap-1 shrink-0">
@@ -212,7 +204,7 @@ export const CardSelectorSection: React.FC<CardSelectorSectionProps> = ({
                   key={recipe.id}
                   type="button"
                   onClick={() => handleApplyRecipe(recipe.id)}
-                  className="inline-flex h-7 items-center justify-center border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-medium text-[var(--color-foreground)] transition-colors duration-150 hover:bg-white/[0.08] hover:border-[var(--color-secondary)] hover:text-[var(--color-secondary)]"
+                  className="inline-flex h-7 items-center justify-center border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-medium text-[var(--color-foreground)] transition-colors duration-150 hover:bg-white/[0.08] hover:border-white/25"
                 >
                   {t(recipe.labelKey)}
                 </button>

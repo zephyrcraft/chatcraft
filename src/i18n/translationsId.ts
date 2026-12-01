@@ -544,7 +544,7 @@ export const idTranslations: Record<TranslationKey, string> = {
   'presets.autoThemeHint': 'Unggah model VTuber, banner, atau avatar untuk buat palet otomatis aman WCAG',
   'preview.hypeBurst': 'Hype',
   'preview.hypeBurstHint': 'Simulasikan chat ramai cepat (6 pesan) untuk uji animasi & scroll',
-  'output.obsAnchorHint': 'Memakai CSS Anchor Positioning — butuh OBS Studio 31+',
+  'output.obsAnchorHint': 'Memakai CSS Anchor Positioning (anchor-scope) — butuh OBS Studio 31.1+ (Chromium 131+)',
   'output.obsBlurHint': 'Blur kaca tinggi dapat memakai GPU lebih besar di OBS',
   'output.obsFontsLabel': 'Font',
   'composer.resetElement': 'Reset',
@@ -560,6 +560,9 @@ export const idTranslations: Record<TranslationKey, string> = {
   'composer.attachAlignCenter': 'Tengah',
   'composer.attachAlignEnd': 'Akhir',
   'composer.attachGap': 'Jarak',
+  'composer.anchorDomOrderTag': 'Urutan DOM',
+  'composer.anchorDomBlockedHint':
+    'Di HTML YouTube Live Chat, elemen ini muncul setelah elemen yang dipilih, sehingga Chromium/OBS tidak bisa menempelkan anchor saat target diposisikan.',
   'composer.flowSafe': 'Flow-Safe',
   'composer.flowSafeHint': 'Biar pesan tetap ngalir natural, jadi tinggi kartunya ikut memanjang otomatis kalau ada chat panjang',
   'composer.bringForward': 'Maju 1 layer',

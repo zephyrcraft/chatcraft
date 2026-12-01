@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_THEME_CONFIG } from '../../../data/presets';
+import { canAttachToTarget, createDefaultElementConfig } from '../../css/cardComposer';
 import {
   applyComposerLayoutOnlyToAllTextRoles,
   isCardHiddenByConfig,
@@ -122,5 +123,27 @@ describe('Composer Domain module', () => {
     });
     expect(snapped.x).toBe(48);
     expect(snapped.guides).toContainEqual({ axis: 'x', pos: 148 });
+  });
+
+  it('blocks DOM-order-invalid CSS Anchor Positioning pairs when target is positioned', () => {
+    const anchoredAuthor = createDefaultElementConfig('anchored');
+    const anchoredTime = createDefaultElementConfig('anchored');
+    const anchoredAvatar = createDefaultElementConfig('anchored');
+
+    // Time (#timestamp) precedes Author (#author-name) in YouTube DOM -> blocked when Author is absolute
+    expect(
+      canAttachToTarget('regular', { author: anchoredAuthor, timestamp: anchoredTime }, 'timestamp', 'author')
+    ).toBe(false);
+
+    // Allowed when Author is still in-flow (not positioned)
+    expect(canAttachToTarget('regular', { timestamp: anchoredTime }, 'timestamp', 'author')).toBe(true);
+
+    // Allowed when target precedes element in YouTube DOM (Avatar -> Time, or Time -> Author reversed)
+    expect(
+      canAttachToTarget('regular', { avatar: anchoredAvatar, timestamp: anchoredTime }, 'timestamp', 'avatar')
+    ).toBe(true);
+    expect(
+      canAttachToTarget('regular', { author: anchoredAuthor, timestamp: anchoredTime }, 'author', 'timestamp')
+    ).toBe(true);
   });
 });
