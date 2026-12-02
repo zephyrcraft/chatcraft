@@ -432,7 +432,11 @@ export function isLikelyConfigObject(value: unknown): value is Record<string, un
     value.version === 1 ||
     isRecord(value.layout) ||
     isRecord(value.typography) ||
-    isRecord(value.roles)
+    isRecord(value.avatarAndMeta) ||
+    isRecord(value.roles) ||
+    isRecord(value.events) ||
+    isRecord(value.animation) ||
+    isRecord(value.cardComposer)
   );
 }
 

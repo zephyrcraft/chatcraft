@@ -1,0 +1,140 @@
+# ChatCraft
+
+> ChatCraft (https://trychatcraft.vercel.app/) is a browser-based CSS studio for styling YouTube Live Chat overlays in OBS Studio. Use this specification to generate valid ChatCraft theme JSON that users can paste directly into ChatCraft.
+
+## Output Rules
+
+- Output ONLY a single valid JSON object (no `//` comments, no trailing commas).
+- Wrap the theme as `{ "name": "<Theme Name>", "config": { ... } }`.
+- Partial JSON is encouraged: omit any section or field you want left at default. ChatCraft deep-merges defaults automatically.
+- Use 6-digit hex colors (`#RRGGBB`); control card transparency via `layout.containerBgOpacity` (`0..100`). Ensure readable WCAG AA contrast (>= 4.5:1) between `typography.messageColor` / role `authorColor` and `layout.containerBgColor`.
+- Leave `customCss` omitted or empty (`""`) unless the user explicitly asks for custom CSS.
+
+## Schema Reference (`config`)
+
+### `layout`
+- alignment: "left" | "right"
+- messageLayout: "inline" | "stacked" | "horizontal"
+- chatDirection: "bottom-up" | "top-down"
+- inlineSeparator: "none" | "colon" | "dash" | "arrow" | "dot"
+- messageGap: number (0..64), paddingX: number (0..64), paddingY: number (0..64), maxWidth: number (20..100), maxMessageLines: number (0..10, 0 = unlimited)
+- containerBgColor: hex, containerBgOpacity: number (0..100)
+- useGradientBg: boolean, gradientColor2: hex, gradientAngle: number (0..360)
+- paletteCycleEnabled: boolean, paletteCycleColors: hex[] (up to 6)
+- surfacePattern: "none" | "dots" | "grid" | "stripes" | "scanline"
+- backdropBlur: number (0..32)
+- borderWidth: number (0..16), borderColor: hex, borderStyle: "solid" | "dashed" | "dotted"
+- accentBorderLeftWidth: number (0..24), accentBorderLeftColor: hex, accentBorderRightWidth: number (0..24), accentBorderRightColor: hex
+- borderRadius: number (0..64), borderRadiusStyle: "square" | "uniform" | "bubble-bl" | "bubble-br" | "bubble-tl" | "diagonal" | "custom", borderRadiusCorners: { tl, tr, br, bl } (0..64, when "custom")
+- shadowPreset: "none" | "soft" | "hard" | "neon", shadowColor: hex
+- cardOrnament: "none" | "sparkles" | "hud-brackets" | "washi-tape" | "pixel-heart" | "crown", cardOrnamentColor: hex
+- animatedBorder: "none" | "rainbow" | "neon-pulse" | "gold-shimmer", animatedBorderColor: hex, holoSweep: boolean
+- edgeFadeEnabled: boolean, edgeFadeSize: number (0..45)
+- hideHeader / hideInput / hideTicker / hidePinned / hideSystemMessages: boolean
+
+### `typography`
+- fontSource: "google" | "custom"
+- fontFamily: string (recommended Google Fonts: "Inter", "Plus Jakarta Sans", "Poppins", "Nunito", "Montserrat", "Space Grotesk", "JetBrains Mono", "Fredoka", "Noto Sans", "Roboto")
+- useSeparateAuthorFont: boolean, authorFontSource: "google" | "custom", authorFontFamily: string
+- authorSize: number (10..48), authorWeight: number (400..900), messageSize: number (10..48), messageWeight: number (400..900), emoteSize: number (12..64), lineHeight: number (1..2.5)
+- messageColor: hex, textAlign: "left" | "center" | "right"
+- textGradientEnabled: boolean, textGradientColor2: hex, textGradientAngle: number (0..360)
+- authorTransform: "none" | "uppercase" | "lowercase" | "capitalize", authorItalic: boolean, messageItalic: boolean, letterSpacing: number (-2..6)
+- textOutlineWidth: number (0..8), textOutlineColor: hex, authorOutlineWidth: number (0..8)
+- textGlowEnabled: boolean, textGlowBlur: number (0..30), textGlowColor: hex
+
+### `avatarAndMeta`
+- showAvatar: boolean, avatarSize: number (12..96), avatarShape: "circle" | "rounded" | "square", avatarBorderWidth: number (0..12), avatarBorderColor: hex
+- showBadges: boolean, badgeSize: number (10..48), badgeGap: number (0..16), badgeGlow: boolean
+- emoteAnimation: "none" | "pop" | "wiggle" | "float"
+- showTimestamp: boolean, timestampColor: hex, timestampSize: number (8..32)
+
+### `roles` (`regular`, `member`, `moderator`, `owner`)
+- Each role: { authorColor: hex, usePill: boolean, pillBgColor: hex, useMessageOverride?: boolean, messageColorOverride?: hex, useCardHighlight?: boolean, cardBgColor?: hex, cardBorderColor?: hex, tagText?: string (<=12 chars), tagTextColor?: hex, tagBgColor?: hex, hideAvatar?: boolean, hideBadges?: boolean }
+
+### `events` (`superChat`, `superSticker`, `membership`, `gift`)
+- Each event: { show: boolean, borderRadius: number (0..64), scale: number (0.5..2), useCustomBg: boolean, customBgColor: hex, customHeaderBgColor?: hex, customTextColor: hex, shimmer?: boolean }
+
+### `animation`
+- entrance: "none" | "fade" | "slide-up" | "slide-down" | "slide-left" | "slide-right" | "pop" | "zoom-in" | "zoom-out" | "blur-in" | "flip-x" | "wipe-right"
+- durationMs: number (0..5000), easing: "auto" | "smooth" | "snappy" | "bouncy" | "linear"
+- autoHideEnabled: boolean, exitStyle: "none" | "fade" | "slide-up" | "slide-down" | "slide-left" | "slide-right" | "pop" | "zoom-in" | "zoom-out" | "blur-out" | "flip-x" | "wipe-left", autoHideDelaySec: number (1..300), autoHideFadeMs: number (0..5000)
+
+### `customCss` (optional)
+- String of raw OBS-safe CSS (default `""`). Omit unless specifically requested.
+
+## Example Output
+
+```json
+{
+  "name": "Midnight Matcha",
+  "config": {
+    "layout": {
+      "messageLayout": "stacked",
+      "alignment": "left",
+      "messageGap": 8,
+      "paddingX": 14,
+      "paddingY": 10,
+      "containerBgColor": "#16211B",
+      "containerBgOpacity": 92,
+      "borderWidth": 1,
+      "borderColor": "#4ADE80",
+      "borderStyle": "solid",
+      "borderRadius": 16,
+      "borderRadiusStyle": "bubble-bl",
+      "shadowPreset": "soft",
+      "shadowColor": "#000000",
+      "surfacePattern": "dots",
+      "cardOrnament": "sparkles",
+      "cardOrnamentColor": "#86EFAC",
+      "animatedBorder": "none"
+    },
+    "typography": {
+      "fontSource": "google",
+      "fontFamily": "Plus Jakarta Sans",
+      "authorSize": 13,
+      "authorWeight": 700,
+      "messageSize": 15,
+      "messageWeight": 500,
+      "lineHeight": 1.4,
+      "messageColor": "#ECFDF5",
+      "textOutlineWidth": 0
+    },
+    "avatarAndMeta": {
+      "showAvatar": true,
+      "avatarSize": 28,
+      "avatarShape": "circle",
+      "showBadges": true,
+      "showTimestamp": false
+    },
+    "roles": {
+      "regular": {
+        "authorColor": "#A7F3D0",
+        "usePill": false,
+        "pillBgColor": "#1E293B"
+      },
+      "member": {
+        "authorColor": "#6EE7B7",
+        "usePill": true,
+        "pillBgColor": "#064E3B"
+      },
+      "moderator": {
+        "authorColor": "#93C5FD",
+        "usePill": true,
+        "pillBgColor": "#1E3A8A"
+      },
+      "owner": {
+        "authorColor": "#FDE68A",
+        "usePill": true,
+        "pillBgColor": "#78350F"
+      }
+    },
+    "animation": {
+      "entrance": "slide-up",
+      "durationMs": 280,
+      "easing": "smooth",
+      "autoHideEnabled": false
+    }
+  }
+}
+```
