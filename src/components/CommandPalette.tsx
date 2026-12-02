@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
+  Bot,
   Camera,
   Code2,
   Compass,
@@ -64,6 +65,7 @@ interface CommandPaletteProps {
   onShareUrl: () => void;
   onExportJson: () => void;
   onImportJson?: () => void;
+  onOpenAiTheme?: () => void;
   onOpenGuide: () => void;
   onOpenTour?: () => void;
 }
@@ -311,6 +313,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onShareUrl,
   onExportJson,
   onImportJson,
+  onOpenAiTheme,
   onOpenGuide,
   onOpenTour,
 }) => {
@@ -526,6 +529,19 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             },
           ]
         : []),
+      ...(onOpenAiTheme
+        ? [
+            {
+              id: 'act-ai-theme',
+              group: 'actions' as const,
+              label: t('command.openAiTheme'),
+              shortcut: getStudioShortcutBadge('open-ai-theme'),
+              keywords: `${bilingualKeywords('command.openAiTheme')} ai llm llms.txt prompt json generate chatgpt claude gemini`.toLowerCase(),
+              icon: <Bot className="h-3.5 w-3.5" />,
+              run: onOpenAiTheme,
+            },
+          ]
+        : []),
       {
         id: 'act-export',
         group: 'actions',
@@ -645,6 +661,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     onShareUrl,
     onExportJson,
     onImportJson,
+    onOpenAiTheme,
     onOpenGuide,
     onOpenTour,
   ]);

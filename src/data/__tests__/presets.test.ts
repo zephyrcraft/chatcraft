@@ -5,10 +5,10 @@ import { createSampleMessage } from '../sampleMessages';
 import { evaluateBrightReadability } from '../../lib/contrast';
 
 describe('presets and catalogs', () => {
-  it('provides 12 distinct built-in presets starting with YouTube Default and Cozy Talk', () => {
-    expect(BUILT_IN_PRESETS).toHaveLength(12);
+  it('provides 13 distinct built-in presets starting with YouTube Default and Cozy Talk', () => {
+    expect(BUILT_IN_PRESETS).toHaveLength(13);
     const ids = new Set(BUILT_IN_PRESETS.map((p) => p.id));
-    expect(ids.size).toBe(12);
+    expect(ids.size).toBe(13);
     expect([...ids]).toEqual([
       'youtube-default',
       'cozy-talk',
@@ -19,12 +19,13 @@ describe('presets and catalogs', () => {
       'matcha-bento',
       'synth-cassette',
       'receipt-tape',
-      'obsidian-pill',
+      'frosted-studio',
       'carbon-apex',
-      'velvet-petal',
+      'gilded-grimoire',
+      'y2k-aqua',
     ]);
     const accents = new Set(BUILT_IN_PRESETS.map((p) => p.previewColors.accent.toLowerCase()));
-    expect(accents.size).toBe(12);
+    expect(accents.size).toBe(13);
     for (const preset of BUILT_IN_PRESETS) {
       expect(preset.config.version).toBe(1);
     }
@@ -50,7 +51,7 @@ describe('presets and catalogs', () => {
     }
   });
 
-  it('meets WCAG AA (>= 4.5:1) text & role contrast on dark and bright gameplay for all 12 presets', () => {
+  it('meets WCAG AA (>= 4.5:1) text & role contrast on dark and bright gameplay for all 13 presets', () => {
     const hexToRgb = (hex: string): [number, number, number] => {
       const h = hex.replace('#', '');
       return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];

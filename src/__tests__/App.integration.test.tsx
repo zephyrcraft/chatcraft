@@ -138,4 +138,64 @@ describe('ChatCraft App integration', () => {
     const replayed = await screen.findByTestId('onboarding-tour', {}, { timeout: 2000 });
     expect(replayed).toHaveAttribute('data-tour-step', 'control-panel');
   });
+
+  it('opens LLM.txt modal, bridges to Import modal, routes pasted JSON with customCss through the safety banner, and strips CSS when chosen', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: /LLM\.txt/i }));
+    expect(await screen.findByRole('dialog', {}, { timeout: 4000 })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Open Import|Buka Impor/i }));
+    const pasteBox = await screen.findByLabelText(/^Import$|^Impor$/i, {}, { timeout: 4000 });
+    await user.click(pasteBox);
+    await user.paste(
+      '```json\n{"name":"AI Matcha","config":{"layout":{"borderRadius":22},"customCss":"/* ai-css */ body { color: lime; }"}}\n```'
+    );
+
+    await user.click(screen.getByRole('button', { name: /Apply Theme|Terapkan Tema/i }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByTestId('shared-theme-banner')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^Expand CSS Panel$|^Buka Panel CSS$/i }));
+    expect(screen.getByTestId('css-output-code').textContent).not.toContain('/* ai-css */');
+
+    await user.click(screen.getByRole('button', { name: /Apply Without Custom CSS|Terapkan Tanpa Custom CSS/i }));
+    expect(screen.queryByTestId('shared-theme-banner')).not.toBeInTheDocument();
+    await waitFor(() => {
+      const css = screen.getByTestId('css-output-code').textContent;
+      expect(css).toContain('border-radius: 22px !important;');
+      expect(css).not.toContain('/* ai-css */');
+    });
+  });
+
+  it('persists AI preset when Save as Preset with customCss is confirmed via safety banner, and closes active tour when AI modal opens', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    // Open Quick Tour first, then trigger LLM.txt via Alt+A -> tour should close
+    await user.click(screen.getByRole('button', { name: /Quick Tour|Tur Singkat/i }));
+    expect(await screen.findByTestId('onboarding-tour', {}, { timeout: 2000 })).toBeInTheDocument();
+
+    await user.keyboard('{Alt>}a{/Alt}');
+    expect(await screen.findByRole('dialog', {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.queryByTestId('onboarding-tour')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Open Import|Buka Impor/i }));
+    const pasteBox = await screen.findByLabelText(/^Import$|^Impor$/i, {}, { timeout: 4000 });
+    await user.click(pasteBox);
+    await user.paste(
+      '{"name":"Saved AI Preset","config":{"layout":{"borderRadius":18},"customCss":"/* custom */"}}'
+    );
+    await user.click(screen.getByRole('button', { name: /Save as Preset|Simpan sebagai Preset/i }));
+
+    expect(screen.getByTestId('shared-theme-banner')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Apply Without Custom CSS|Terapkan Tanpa Custom CSS/i }));
+    expect(screen.queryByTestId('shared-theme-banner')).not.toBeInTheDocument();
+
+    // Switch to Saved sub-tab and confirm preset was persisted
+    await user.click(screen.getByRole('tab', { name: /Saved|Tersimpan/i }));
+    expect(screen.getAllByText('Saved AI Preset').length).toBeGreaterThanOrEqual(1);
+  });
 });

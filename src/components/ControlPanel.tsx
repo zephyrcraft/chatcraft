@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeftRight,
+  Bot,
   Code2,
   Download,
   Eye,
@@ -90,6 +92,8 @@ interface ControlPanelProps {
   onExportAllPresets?: () => void;
   onImportAllPresetsFile?: (file: File) => void;
   onPaletteMatched?: (ok: boolean) => void;
+  onOpenAiTheme?: () => void;
+  onOpenImportExport?: () => void;
   onOpenDonate?: () => void;
   petHidden?: boolean;
   onTogglePet?: () => void;
@@ -139,6 +143,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   onExportAllPresets,
   onImportAllPresetsFile,
   onPaletteMatched,
+  onOpenAiTheme,
+  onOpenImportExport,
   onOpenDonate,
   petHidden = false,
   onTogglePet,
@@ -462,7 +468,25 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             })}
           </div>
 
-          {(onImportJsonFile || onExportJson) && (
+          {onOpenAiTheme && (
+            <div className={`flex sm:flex-col gap-2 ${collapsed ? 'items-center' : ''}`}>
+              <button
+                type="button"
+                aria-label={collapsed ? t('presets.aiThemeBtn') : undefined}
+                title={t('presets.aiThemeHint')}
+                onClick={onOpenAiTheme}
+                className={`inline-flex h-8 items-center whitespace-nowrap text-xs font-medium transition-colors duration-150 hover:bg-white/[0.07] hover:text-[var(--color-foreground)] ${
+                  collapsed ? 'w-8 justify-center px-0' : 'gap-2 px-2.5 text-left'
+                }`}
+                style={{ color: 'var(--color-muted-foreground)' }}
+              >
+                <Bot className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {!collapsed && <span className="flex-1 truncate">{t('presets.aiThemeBtn')}</span>}
+              </button>
+            </div>
+          )}
+
+          {(onOpenImportExport || onImportJsonFile || onExportJson || onTogglePet) && (
             <>
               <div
                 data-pet-ledge="sidebar-divider"
@@ -470,48 +494,66 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 style={{ backgroundColor: 'var(--color-border)' }}
               />
               <div className={`flex sm:flex-col gap-2 ${collapsed ? 'items-center' : ''}`}>
-                {onImportJsonFile && (
-                  <>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="application/json,.json"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) onImportJsonFile(file);
-                        e.target.value = '';
-                      }}
-                    />
-                    <button
-                      type="button"
-                      aria-label={collapsed ? t('header.importJson') : undefined}
-                      title={collapsed ? t('header.importJson') : undefined}
-                      onClick={() => fileInputRef.current?.click()}
-                      className={`inline-flex h-8 items-center whitespace-nowrap text-xs font-medium transition-colors duration-150 hover:bg-white/[0.07] hover:text-[var(--color-foreground)] ${
-                        collapsed ? 'w-8 justify-center px-0' : 'gap-2 px-2.5 text-left'
-                      }`}
-                      style={{ color: 'var(--color-muted-foreground)' }}
-                    >
-                      <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      {!collapsed && <span>{t('header.importJson')}</span>}
-                    </button>
-                  </>
-                )}
-                {onExportJson && (
+                {onOpenImportExport ? (
                   <button
                     type="button"
-                    aria-label={collapsed ? t('header.exportJson') : undefined}
-                    title={collapsed ? t('header.exportJson') : undefined}
-                    onClick={onExportJson}
+                    aria-label={collapsed ? t('io.button') : undefined}
+                    title={collapsed ? t('io.button') : undefined}
+                    onClick={onOpenImportExport}
                     className={`inline-flex h-8 items-center whitespace-nowrap text-xs font-medium transition-colors duration-150 hover:bg-white/[0.07] hover:text-[var(--color-foreground)] ${
                       collapsed ? 'w-8 justify-center px-0' : 'gap-2 px-2.5 text-left'
                     }`}
                     style={{ color: 'var(--color-muted-foreground)' }}
                   >
-                    <Upload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    {!collapsed && <span>{t('header.exportJson')}</span>}
+                    <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    {!collapsed && <span className="flex-1 truncate">{t('io.button')}</span>}
                   </button>
+                ) : (
+                  <>
+                    {onImportJsonFile && (
+                      <>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="application/json,.json"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) onImportJsonFile(file);
+                            e.target.value = '';
+                          }}
+                        />
+                        <button
+                          type="button"
+                          aria-label={collapsed ? t('header.importJson') : undefined}
+                          title={collapsed ? t('header.importJson') : undefined}
+                          onClick={() => fileInputRef.current?.click()}
+                          className={`inline-flex h-8 items-center whitespace-nowrap text-xs font-medium transition-colors duration-150 hover:bg-white/[0.07] hover:text-[var(--color-foreground)] ${
+                            collapsed ? 'w-8 justify-center px-0' : 'gap-2 px-2.5 text-left'
+                          }`}
+                          style={{ color: 'var(--color-muted-foreground)' }}
+                        >
+                          <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          {!collapsed && <span>{t('header.importJson')}</span>}
+                        </button>
+                      </>
+                    )}
+                    {onExportJson && (
+                      <button
+                        type="button"
+                        aria-label={collapsed ? t('header.exportJson') : undefined}
+                        title={collapsed ? t('header.exportJson') : undefined}
+                        onClick={onExportJson}
+                        className={`inline-flex h-8 items-center whitespace-nowrap text-xs font-medium transition-colors duration-150 hover:bg-white/[0.07] hover:text-[var(--color-foreground)] ${
+                          collapsed ? 'w-8 justify-center px-0' : 'gap-2 px-2.5 text-left'
+                        }`}
+                        style={{ color: 'var(--color-muted-foreground)' }}
+                      >
+                        <Upload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        {!collapsed && <span>{t('header.exportJson')}</span>}
+                      </button>
+                    )}
+                  </>
                 )}
                 {onTogglePet && (
                   <button

@@ -116,9 +116,9 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
           </h1>
         </div>
 
-        <div className="flex flex-nowrap items-center gap-1 p-2 shrink-0">
+        <div className="flex flex-nowrap items-center gap-2 p-2 shrink-0">
           {/* Desktop actions (md and up) */}
-          <div className="hidden md:inline-flex items-center gap-1">
+          <div className="hidden md:inline-flex items-center gap-2">
             <div className="inline-flex items-center">
               <button
                 type="button"

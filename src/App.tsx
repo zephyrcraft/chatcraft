@@ -12,6 +12,12 @@ import type { StudioPetEvent, StudioPetEventType } from './components/pet/Studio
 import type { TourStepId } from './components/OnboardingTour';
 import { Toast, type ToastState } from './components/Toast';
 
+const AiThemeModal = lazy(() =>
+  import('./components/AiThemeModal').then((m) => ({ default: m.AiThemeModal }))
+);
+const ImportExportModal = lazy(() =>
+  import('./components/ImportExportModal').then((m) => ({ default: m.ImportExportModal }))
+);
 const CommandPalette = lazy(() =>
   import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette }))
 );
@@ -71,8 +77,11 @@ const ChatCraftWorkspace: React.FC = () => {
     builtInOverrides,
   } = useSyncExternalStore(workspace.subscribe, workspace.getState, workspace.getState);
   const [pendingImportName, setPendingImportName] = useState<string | null>(null);
+  const [pendingSavePresetName, setPendingSavePresetName] = useState<string | null>(null);
 
   const [guideOpen, setGuideOpen] = useState(false);
+  const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [ioModalOpen, setIoModalOpen] = useState(false);
   const [donateOpen, setDonateOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
@@ -182,6 +191,8 @@ const ChatCraftWorkspace: React.FC = () => {
 
   const handleOpenTour = useCallback(() => {
     setGuideOpen(false);
+    setAiModalOpen(false);
+    setIoModalOpen(false);
     setDonateOpen(false);
     setCommandOpen(false);
     setTourStartAtWelcome(false);
@@ -194,10 +205,10 @@ const ChatCraftWorkspace: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (tourOpen && (guideOpen || donateOpen || commandOpen)) {
+    if (tourOpen && (guideOpen || aiModalOpen || ioModalOpen || donateOpen || commandOpen)) {
       handleCloseTour();
     }
-  }, [tourOpen, guideOpen, donateOpen, commandOpen, handleCloseTour]);
+  }, [tourOpen, guideOpen, aiModalOpen, ioModalOpen, donateOpen, commandOpen, handleCloseTour]);
 
   const handleTourBeforeStep = useCallback((stepId: TourStepId) => {
     if (stepId === 'component-panel') {
@@ -297,26 +308,6 @@ const ChatCraftWorkspace: React.FC = () => {
 
   const MAX_IMPORT_FILE_BYTES = 2 * 1024 * 1024;
 
-  const handleImportAllPresetsFile = async (file: File) => {
-    try {
-      if (file.size > MAX_IMPORT_FILE_BYTES) {
-        showToast(t('toast.jsonError'), 'error');
-        return;
-      }
-      const text = await file.text();
-      const fallbackName = file.name.replace(/\.json$/i, '').trim() || undefined;
-      const parsed = importAllPresetsFromJson(text, fallbackName);
-      if (!parsed.ok) {
-        showToast(t('toast.jsonError'), 'error');
-        return;
-      }
-      workspace.setSavedPresets(parsed.presets);
-      showToast(t('toast.presetsImported'), 'success');
-    } catch {
-      showToast(t('toast.jsonError'), 'error');
-    }
-  };
-
   const handleExportJson = () => {
     const json = exportConfigToJson(config, activePresetId ?? 'ChatCraft Theme');
     downloadBlob(json, 'chatcraft-theme.json', 'application/json;charset=utf-8');
@@ -337,6 +328,7 @@ const ChatCraftWorkspace: React.FC = () => {
       }
       const sourceLabel = (parsed.name?.trim() || file.name.replace(/\.json$/i, '')).slice(0, 48);
       if (parsed.config.customCss.trim().length > 0) {
+        setPendingSavePresetName(null);
         setPendingImportName(sourceLabel);
         setPendingSharedConfig(parsed.config);
         return;
@@ -346,6 +338,42 @@ const ChatCraftWorkspace: React.FC = () => {
     } catch {
       showToast(t('toast.jsonError'), 'error');
     }
+  };
+
+  const handleImportPresetsRaw = (raw: string, fallbackName?: string): boolean => {
+    const parsed = importAllPresetsFromJson(raw, fallbackName);
+    if (!parsed.ok) {
+      showToast(t('toast.jsonError'), 'error');
+      return false;
+    }
+    workspace.setSavedPresets(parsed.presets);
+    showToast(t('toast.presetsImported'), 'success');
+    return true;
+  };
+
+  const handleApplyAiTheme = (nextConfig: ChatThemeConfig, name?: string) => {
+    const sourceLabel = (name?.trim() || 'AI Theme').slice(0, 48);
+    if (nextConfig.customCss.trim().length > 0) {
+      setPendingSavePresetName(null);
+      setPendingImportName(sourceLabel);
+      setPendingSharedConfig(nextConfig);
+      return;
+    }
+    workspace.applyImportedConfig(nextConfig, sourceLabel);
+    showToast(t('toast.jsonImported'), 'success');
+  };
+
+  const handleSaveAiPreset = (nextConfig: ChatThemeConfig, name: string) => {
+    const cleanName = name.trim().slice(0, 80) || 'AI Theme';
+    if (nextConfig.customCss.trim().length > 0) {
+      setPendingSavePresetName(cleanName);
+      setPendingImportName(cleanName.slice(0, 48));
+      setPendingSharedConfig(nextConfig);
+      return;
+    }
+    workspace.applyImportedConfig(nextConfig, cleanName.slice(0, 48));
+    workspace.saveCustomPreset(cleanName);
+    showToast(t('toast.aiThemeSaved'), 'success');
   };
 
   const handleShareUrl = async () => {
@@ -370,7 +398,7 @@ const ChatCraftWorkspace: React.FC = () => {
           (target.tagName === 'INPUT' &&
             ['text', 'number', 'search', 'url'].includes((target as HTMLInputElement).type)))
     );
-    const anyModalOpen = guideOpen || donateOpen || commandOpen || tourOpen;
+    const anyModalOpen = guideOpen || aiModalOpen || ioModalOpen || donateOpen || commandOpen || tourOpen;
 
     const cmdId = matchStudioShortcut(e, {
       isEditable,
@@ -390,7 +418,8 @@ const ChatCraftWorkspace: React.FC = () => {
       'toggle-language': () => setLocale(locale === 'en' ? 'id' : 'en'),
       'share-url': () => void handleShareUrl(),
       'export-json': handleExportJson,
-      'import-json': () => quickImportInputRef.current?.click(),
+      'import-json': () => setIoModalOpen(true),
+      'open-ai-theme': () => setAiModalOpen(true),
       'test-all-tiers': () => emitPreviewCommand('test-all-tiers'),
       'toggle-flash': () => emitPreviewCommand('toggle-flash'),
       'cycle-scene': () => emitPreviewCommand('cycle-scene'),
@@ -419,17 +448,30 @@ const ChatCraftWorkspace: React.FC = () => {
         ? { ...pendingSharedConfig, customCss: '' }
         : pendingSharedConfig;
       workspace.applyImportedConfig(next, pendingImportName);
+      if (pendingSavePresetName) {
+        workspace.saveCustomPreset(pendingSavePresetName);
+      }
+      const savedPreset = Boolean(pendingSavePresetName);
+      setPendingSavePresetName(null);
       setPendingImportName(null);
       setPendingSharedConfig(null);
       clearUrlHash();
-      showToast(pendingImportName ? t('toast.jsonImported') : t('toast.urlLoaded'), 'success');
+      showToast(
+        savedPreset
+          ? t('toast.aiThemeSaved')
+          : pendingImportName
+            ? t('toast.jsonImported')
+            : t('toast.urlLoaded'),
+        'success'
+      );
     },
-    [pendingSharedConfig, pendingImportName, workspace, clearUrlHash, showToast, t]
+    [pendingSharedConfig, pendingImportName, pendingSavePresetName, workspace, clearUrlHash, showToast, t]
   );
 
   const handleDiscardSharedConfig = useCallback(() => {
     setPendingSharedConfig(null);
     setPendingImportName(null);
+    setPendingSavePresetName(null);
     clearUrlHash();
   }, [clearUrlHash]);
 
@@ -542,10 +584,7 @@ const ChatCraftWorkspace: React.FC = () => {
               onRestoreBuiltInPreset={handleRestoreBuiltInPreset}
               onRestoreAllBuiltInPresets={handleRestoreAllBuiltInPresets}
               onDeleteCustomPreset={handleDeleteCustomPreset}
-              onImportJsonFile={handleImportJsonFile}
-              onExportJson={handleExportJson}
-              onExportAllPresets={handleExportAllPresets}
-              onImportAllPresetsFile={handleImportAllPresetsFile}
+              onOpenImportExport={() => setIoModalOpen(true)}
               onPaletteMatched={(ok) =>
                 showToast(
                   ok ? t('toast.paletteMatched') : t('toast.paletteError'),
@@ -553,6 +592,7 @@ const ChatCraftWorkspace: React.FC = () => {
                   ok ? { label: t('toast.undo'), onAction: handleUndo } : undefined
                 )
               }
+              onOpenAiTheme={() => setAiModalOpen(true)}
               onOpenDonate={() => setDonateOpen(true)}
               petHidden={petHidden}
               onTogglePet={() => setPetHidden((prev) => !prev)}
@@ -626,6 +666,38 @@ const ChatCraftWorkspace: React.FC = () => {
           <DonationModal open={donateOpen} onClose={() => setDonateOpen(false)} />
         )}
 
+        {aiModalOpen && (
+          <AiThemeModal
+            open={aiModalOpen}
+            currentConfig={config}
+            currentPresetName={
+              savedPresets.find((p) => p.id === activePresetId)?.name ?? activePresetId ?? undefined
+            }
+            onClose={() => setAiModalOpen(false)}
+            onOpenImport={() => setIoModalOpen(true)}
+            onPromptCopied={() => showToast(t('toast.aiPromptCopied'), 'success')}
+          />
+        )}
+
+        {ioModalOpen && (
+          <ImportExportModal
+            open={ioModalOpen}
+            currentConfig={config}
+            currentPresetName={
+              savedPresets.find((p) => p.id === activePresetId)?.name ?? activePresetId ?? undefined
+            }
+            savedPresets={savedPresets}
+            onClose={() => setIoModalOpen(false)}
+            onExportCurrentJson={handleExportJson}
+            onExportAllPresets={handleExportAllPresets}
+            onCopyCurrentJson={() => showToast(t('toast.jsonCopied'), 'success')}
+            onFixPromptCopied={() => showToast(t('toast.aiFixPromptCopied'), 'success')}
+            onApplyTheme={handleApplyAiTheme}
+            onSaveAsPreset={handleSaveAiPreset}
+            onImportPresetsRaw={handleImportPresetsRaw}
+          />
+        )}
+
         {commandOpen && (
           <CommandPalette
             open={commandOpen}
@@ -655,6 +727,7 @@ const ChatCraftWorkspace: React.FC = () => {
             onShareUrl={handleShareUrl}
             onExportJson={handleExportJson}
             onImportJson={() => quickImportInputRef.current?.click()}
+            onOpenAiTheme={() => setAiModalOpen(true)}
             onOpenGuide={() => setGuideOpen(true)}
             onOpenTour={handleOpenTour}
           />

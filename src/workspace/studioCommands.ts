@@ -15,6 +15,7 @@ export type StudioCommandId =
   | 'share-url'
   | 'export-json'
   | 'import-json'
+  | 'open-ai-theme'
   | 'test-all-tiers'
   | 'toggle-flash'
   | 'cycle-scene'
@@ -52,6 +53,7 @@ export const STUDIO_SHORTCUTS: readonly ShortcutBinding[] = [
   { id: 'share-url', badge: 'Alt+S', key: 's', alt: true, shift: false, mod: false },
   { id: 'export-json', badge: 'Alt+E', key: 'e', alt: true, shift: false, mod: false },
   { id: 'import-json', badge: 'Alt+I', key: 'i', alt: true, shift: false, mod: false },
+  { id: 'open-ai-theme', badge: 'Alt+A', key: 'a', alt: true, shift: false, mod: false },
   { id: 'test-all-tiers', badge: 'Alt+T', key: 't', alt: true, shift: false, mod: false },
   { id: 'toggle-flash', badge: 'Alt+B', key: 'b', alt: true, shift: false, mod: false },
   { id: 'cycle-scene', badge: 'Alt+V', key: 'v', alt: true, shift: false, mod: false },

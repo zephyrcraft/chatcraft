@@ -364,9 +364,10 @@ export interface PresetDefinition {
     | 'matcha-bento'
     | 'synth-cassette'
     | 'receipt-tape'
-    | 'obsidian-pill'
+    | 'frosted-studio'
     | 'carbon-apex'
-    | 'velvet-petal';
+    | 'gilded-grimoire'
+    | 'y2k-aqua';
   nameKey: string;
   descriptionKey: string;
   previewColors: {

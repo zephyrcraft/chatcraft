@@ -239,9 +239,9 @@ export const PresetGallery: React.FC<PresetGalleryProps> = ({
             type="button"
             onClick={() => autoThemeInputRef.current?.click()}
             title={t('presets.autoThemeHint')}
-            className="inline-flex h-7 w-full items-center justify-center gap-2 whitespace-nowrap border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-subtle)] hover:text-[var(--color-accent)]"
+            className="inline-flex h-8 w-full items-center justify-center gap-2 whitespace-nowrap border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-subtle)] hover:text-[var(--color-accent)]"
           >
-            <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t('presets.autoThemeBtn')}</span>
           </button>
         </>

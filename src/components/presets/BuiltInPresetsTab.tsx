@@ -17,9 +17,10 @@ const PRESET_TAGS: Record<PresetDefinition['id'], ReadonlyArray<'compact' | 'lig
   'matcha-bento': ['light'],
   'synth-cassette': ['dark'],
   'receipt-tape': ['light', 'compact'],
-  'obsidian-pill': ['dark', 'compact'],
+  'frosted-studio': ['dark', 'compact'],
   'carbon-apex': ['dark'],
-  'velvet-petal': ['light'],
+  'gilded-grimoire': ['dark'],
+  'y2k-aqua': ['light'],
 };
 
 export interface BuiltInPresetsTabProps {
@@ -119,18 +120,18 @@ export const BuiltInPresetsTab: React.FC<BuiltInPresetsTabProps> = ({
             <button
               type="button"
               onClick={openSaveAsNew}
-              className="inline-flex h-7 flex-1 items-center justify-center gap-2 whitespace-nowrap border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-subtle)] hover:text-[var(--color-accent)]"
+              className="inline-flex h-8 flex-1 items-center justify-center gap-2 whitespace-nowrap border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-subtle)] hover:text-[var(--color-accent)]"
             >
-              <Save className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <Save className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{t('presets.saveAsNew')}</span>
             </button>
             {hasAnyBuiltInOverrides && onRestoreAllBuiltInPresets && (
               <button
                 type="button"
                 onClick={onRestoreAllBuiltInPresets}
-                className="inline-flex h-7 flex-1 items-center justify-center gap-2 whitespace-nowrap border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-subtle)] hover:text-[var(--color-accent)]"
+                className="inline-flex h-8 flex-1 items-center justify-center gap-2 whitespace-nowrap border border-[var(--color-border)] bg-[var(--color-background)] px-2 text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-subtle)] hover:text-[var(--color-accent)]"
               >
-                <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{t('presets.restoreAll')}</span>
               </button>
             )}
