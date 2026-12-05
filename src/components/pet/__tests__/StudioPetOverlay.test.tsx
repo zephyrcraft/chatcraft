@@ -82,5 +82,12 @@ describe('StudioPetOverlay', () => {
       </I18nProvider>
     );
     expect(screen.getByTestId('studio-pet-bubble')).toBeInTheDocument();
+
+    rerender(
+      <I18nProvider>
+        <StudioPetOverlay petEvent={{ type: 'low-contrast', nonce: 3 }} />
+      </I18nProvider>
+    );
+    expect(screen.getByTestId('studio-pet-bubble')).toBeInTheDocument();
   });
 });

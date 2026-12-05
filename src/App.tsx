@@ -225,6 +225,23 @@ const ChatCraftWorkspace: React.FC = () => {
   const generatedCss = useMemo(() => generateYouTubeChatCss(config), [config]);
   const deferredCss = useDeferredValue(generatedCss);
   const brightReadability = useMemo(() => evaluateBrightReadability(config), [config]);
+  const prevReadableRef = useRef<boolean>(brightReadability.readable);
+  const lastLowContrastPetAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    const wasReadable = prevReadableRef.current;
+    prevReadableRef.current = brightReadability.readable;
+    if (!wasReadable || brightReadability.readable || activePresetId === 'youtube-default') {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const now = Date.now();
+      if (now - lastLowContrastPetAtRef.current < 15_000) return;
+      lastLowContrastPetAtRef.current = now;
+      emitPetEvent('low-contrast');
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [brightReadability.readable, activePresetId, emitPetEvent]);
 
   const handleCopyCss = useCallback(async () => {
     const ok = await copyTextToClipboard(generatedCss);

@@ -60,7 +60,8 @@ export type StudioPetEventType =
   | 'copy-success'
   | 'copy-error'
   | 'preset-change'
-  | 'reset';
+  | 'reset'
+  | 'low-contrast';
 
 export interface StudioPetEvent {
   type: StudioPetEventType;
@@ -267,7 +268,10 @@ export const StudioPetOverlay: React.FC<StudioPetOverlayProps> = ({
   }, [persistNow]);
 
   const triggerSurprised = useCallback(
-    (userTriggered: boolean, customQuipCategory: 'copyError' | 'reset' | 'surprised' = 'surprised') => {
+    (
+      userTriggered: boolean,
+      customQuipCategory: 'copyError' | 'reset' | 'surprised' | 'lowContrast' = 'surprised'
+    ) => {
       const sim = simRef.current;
       const now = performance.now();
       sim.manualSleep = false;
@@ -356,6 +360,8 @@ export const StudioPetOverlay: React.FC<StudioPetOverlayProps> = ({
       showBubble(pickQuip('presetChange'), true);
     } else if (petEvent.type === 'reset') {
       triggerSurprised(true, 'reset');
+    } else if (petEvent.type === 'low-contrast') {
+      triggerSurprised(true, 'lowContrast');
     }
   }, [petEvent, pickQuip, showBubble, triggerSurprised]);
 

@@ -59,24 +59,100 @@ export const MAX_THROW_SPEED = 900;
 
 export const QUIPS = {
   id: {
-    pet: ['Yip! ~', 'Halo, aku Onyx!', 'Selamat datang di rumahku!', 'Kuping radar aktif!', 'Jangan lupa minum~'],
-    copySuccess: ['CSS siap ke OBS!', 'Gas live!', 'Mantap bos!'],
-    copyError: ['Eh gagal copy!', 'Coba lagi ya!'],
-    presetChange: ['Gaya baru nih!', 'Ooh keren!'],
-    reset: ['Mulai ulang!', 'Fresh lagi~'],
-    surprised: ['Whoa!', 'Kaget!'],
-    eat: ['Nyam! Enak!', 'Kriuk! Makasih~', 'Minta lagi dong!'],
-    dizzy: ['Aduh pusing...', 'Bintang-bintang~', 'Ughh...'],
+    pet: [
+      'Heh, kupingku bukan tombol.',
+      'Jangan pegang-pegang, bayar snack dulu.',
+      'Ngapain klik aku? Kerjain tuh CSS.',
+      'Iya iya aku lucu, lanjut edit sana.',
+      'Tanganmu usil amat sih.',
+    ],
+    copySuccess: [
+      'Akhirnya kelar, kirain sampe besok.',
+      'Yakin udah bagus? Yaudah deh, gas.',
+      'Awas lupa paste ke OBS ya.',
+      'Lumayan lah, daripada default doang.',
+    ],
+    copyError: ['Yah gagal copy. Skill issue?', 'Clipboard-mu mogok tuh, coba lagi.'],
+    presetChange: [
+      'Ganti lagi? Labil amat.',
+      'Cie nyontek preset lagi.',
+      'Yang tadi padahal lumayan, terserah deh.',
+      'Pilih satu kek, pusing liatnya.',
+    ],
+    reset: [
+      'Hahaha ulang dari nol lagi.',
+      'Capek-capek bikin malah di-reset.',
+      'Balik awal? Nyerah ya?',
+    ],
+    surprised: [
+      'Woi pelan! Mouse-nya nggak kabur.',
+      'Hati-hati dong, kena kupingku tuh!',
+      'Santai aja kali geraknya.',
+    ],
+    eat: [
+      'Lumayan lah. Kurang satu lagi nih.',
+      'Nyam. Baru ini bener kerjamu.',
+      'Pelit amat ngasihnya cuma satu.',
+    ],
+    dizzy: [
+      'Woi! Kamu kira aku bola?!',
+      'Dendam nih aku, inget ya...',
+      'Pusing tau! Nanti aku laporin mod.',
+    ],
+    lowContrast: [
+      'Mataku sakit, yakin itu kebaca?',
+      'Warnanya tabrakan tuh, serius?',
+      'Penontonmu bakal nyipit liat ini.',
+      'Kontras segini? Ya udah, bukan stream-ku.',
+    ],
   },
   en: {
-    pet: ['Yip! ~', "Hi, I'm Onyx!", 'Welcome to my studio!', 'Radar ears on!', 'Stay hydrated~'],
-    copySuccess: ['OBS ready!', 'Go live!', 'Nice style!'],
-    copyError: ['Copy failed!', 'Oops, try again!'],
-    presetChange: ['Fresh look!', 'Ooh nice preset!'],
-    reset: ['Fresh start!', 'Back to default~'],
-    surprised: ['Whoa!', 'Startled!'],
-    eat: ['Nom nom!', 'Crunchy! Thanks~', 'Yummy!'],
-    dizzy: ['So dizzy...', 'Seeing stars~', 'Oof...'],
+    pet: [
+      'Hey, my ears are not buttons.',
+      'Hands off. Pay in snacks first.',
+      'Quit poking me, finish your CSS.',
+      'Yeah I know I am cute. Keep editing.',
+      'Stop poking, start designing.',
+    ],
+    copySuccess: [
+      'Finally. Thought you would tweak forever.',
+      'Bold choice. Good luck on OBS.',
+      'Do not forget to paste it in OBS.',
+      'Not bad. Better than default, I guess.',
+    ],
+    copyError: ['Copy failed. Skill issue?', 'Your clipboard gave up. Try again.'],
+    presetChange: [
+      'Switching again? Pick a lane.',
+      'Borrowing presets again, huh?',
+      'The last one was fine, whatever.',
+      'Make up your mind already.',
+    ],
+    reset: [
+      'All that work, straight to the bin.',
+      'Back to square one? Classic.',
+      'Starting over again? Really?',
+    ],
+    surprised: [
+      'Slow down! Almost hit my ears!',
+      'Easy there, the mouse is not running away.',
+      'Whoa! Watch where you swing that.',
+    ],
+    eat: [
+      'Not bad. Drop one more.',
+      'Finally doing something right.',
+      'Only one snack? Kinda stingy.',
+    ],
+    dizzy: [
+      'Hey! Do I look like a ball?!',
+      'Remembering this. Watch your back.',
+      'So dizzy... telling the mods on you.',
+    ],
+    lowContrast: [
+      'My eyes hurt. Can anyone read that?',
+      'Bold contrast choice. Good luck.',
+      'Chat is gonna squint at this.',
+      'Readable? Sure, if you say so.',
+    ],
   },
 } as const;
 
